@@ -164,29 +164,45 @@ $('#list').onclick = async e => {
 // After "Mark paid": opens WhatsApp on this phone with a personal message to the
 // resident. The /t/ link shows their ticket image as the preview in the chat.
 function waMessage(o) {
-  const link = new URL(`t/${o.ref}-${o.viewKey}`, location.href).href;
   if (!o.meals) return `Vanakkam ${o.name}! 🌾 We received your festival contribution of ${rupees(o.contribution)} (door ${o.door}). Thank you for making Sankranti 2027 happen!`;
-  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nHere is your Sankranti lunch ticket for door ${o.door}: ${o.meals} meal${o.meals > 1 ? 's' : ''}${o.contribution ? ` (and thank you for your ${rupees(o.contribution)} contribution!)` : ''}.\n${C.mealDetail}\n\n${link}\n\nShow the QR at the dining entry. Happy Pongal!`;
+  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sankranti lunch coupon for door ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat${o.contribution ? `, and thank you for your ${rupees(o.contribution)} contribution!` : '.'}\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
 }
+// Step 1 opens their chat with the message (wa.me carries text only).
+// Step 2 hands the coupon image to WhatsApp via the share menu (phone) or the clipboard (laptop);
+// their chat is then at the top of the list.
 async function showCoupon(o) {
   const msg = waMessage(o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
   let img = '', blob, file;
   if (o.meals) {
     const c = await couponFile(o, o.token); blob = c.blob; file = c.file;
     img = c.cv.toDataURL('image/png');
-    // keep a copy on the server for the link preview (before WhatsApp fetches it)
-    api('saveTicketImage', { ref: o.ref, viewKey: o.viewKey, img: c.cv.toDataURL('image/jpeg', 0.88) }).then(() => { const s = $('#c-wa'); if (s) s.classList.remove('wait'); }).catch(() => {});
+    api('saveTicketImage', { ref: o.ref, viewKey: o.viewKey, img: c.cv.toDataURL('image/jpeg', 0.88) }).catch(() => {});
   }
+  const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+  const canCopy = !!(file && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  const step2 = !o.meals ? '' : canShare ? '<button class="btn primary small" id="c-share">2 · Share coupon image</button>'
+    : canCopy ? '<button class="btn primary small" id="c-copyimg">2 · Copy coupon image</button>' : '<button class="btn primary small" id="c-dl2">2 · Download coupon image</button>';
+  const how = !o.meals ? `Opens a chat with ${esc(o.name)} with the thank-you typed in. Tap send.`
+    : canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
+    : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the coupon: paste it into the chat (Ctrl+V) and send.`;
   $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">${o.meals ? `${o.meals} meals · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
-    ${img ? `<img class="coupon-img" alt="Coupon" src="${img}" style="max-width:300px">` : ''}
-    <div class="row" style="margin-top:14px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="c-wa" target="_blank" rel="noopener" href="${esc(wa)}">Send on WhatsApp</a>` : ''}${o.meals ? '<button class="btn line small" id="c-share">Share image</button><button class="btn line small" id="c-dl">Download</button>' : ''}<button class="btn line small" id="c-copy">Copy message</button></div>
-    <p class="muted" style="margin-top:10px;font-size:14px">Send on WhatsApp opens a chat with ${esc(o.name)} with the message typed in. Tap send.</p>`;
+    ${img ? `<img class="coupon-img" alt="Coupon" src="${img}" style="max-width:260px">` : ''}
+    <p class="muted" style="margin-top:10px;font-size:14px">${how}</p>
+    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="c-wa" target="_blank" rel="noopener" href="${esc(wa)}">${o.meals ? '1 · ' : ''}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
+    <div class="row" style="margin-top:8px;justify-content:center">${o.meals ? '<button class="btn line small" id="c-dl">Download</button>' : ''}<button class="btn line small" id="c-copy">Copy message</button></div>`;
+  const sent = () => api('adminLogWhatsApp', { key, ref: o.ref, by }).then(r => { o.waSentAt = r.at; render(); }).catch(() => {});
   if (o.meals) {
     $('#c-dl').onclick = () => download(blob, file.name);
-    $('#c-share').onclick = async () => { try { if (!await shareFile(file, msg)) { download(blob, file.name); toast('Sharing not supported here, downloaded instead'); } } catch (e) { } };
-  }
+    if ($('#c-dl2')) $('#c-dl2').onclick = () => { download(blob, file.name); sent(); };
+    if ($('#c-share')) $('#c-share').onclick = async () => {
+      try { await navigator.share({ files: [file], text: `Sankranti lunch coupon · ${o.name} · Door ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}` }); sent(); } catch (e) { }
+    };
+    if ($('#c-copyimg')) $('#c-copyimg').onclick = async () => {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Coupon copied. Paste it in the chat.'); sent(); }
+      catch (e) { download(blob, file.name); toast('Could not copy, downloaded instead'); }
+    };
+  } else if ($('#c-wa')) $('#c-wa').addEventListener('click', sent);
   $('#c-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(msg); } };
-  $('#c-wa') && ($('#c-wa').onclick = () => api('adminLogWhatsApp', { key, ref: o.ref, by }).then(r => { o.waSentAt = r.at; render(); }).catch(() => {}));
   dlg.showModal();
 }
 
