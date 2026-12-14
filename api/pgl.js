@@ -70,7 +70,7 @@ module.exports = async (req, res) => {
         insertOrder: o => { db.orders.push(o); db.dirty.add(o.ref); },
         updateOrder: (ref, patch) => { Object.assign(db.orders.find(o => o.ref === ref), patch); db.dirty.add(ref); },
         appendLog: e => { db.log.push(e); db.newLog.push(e); },
-        listLog: ref => db.log.filter(e => e.ref === ref)
+        listLog: ref => ref ? db.log.filter(e => e.ref === ref) : db.log
       },
       now: () => new Date().toISOString(),
       random: () => crypto.randomInt(1 << 30) / (1 << 30),

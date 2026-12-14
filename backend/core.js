@@ -95,6 +95,11 @@ function pglCore(env) {
       return { orders: env.store.listOrders().map(adminOrder).reverse() };
     },
 
+    adminLog: function (p) {
+      requireKey(p.key, 'admin');
+      return { log: env.store.listLog().slice().reverse() };
+    },
+
     adminSetStatus: function (p) {
       requireKey(p.key, 'admin');
       var status = p.status;

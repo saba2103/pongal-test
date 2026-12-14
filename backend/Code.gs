@@ -65,7 +65,7 @@ function sheetStore_() {
       var n = logs.getLastRow() - 1;
       if (n < 1) return [];
       return logs.getRange(2, 1, n, LOG_COLS.length).getValues()
-        .filter(function (r) { return String(r[1]) === ref; })
+        .filter(function (r) { return !ref || String(r[1]) === ref; })
         .map(function (r) { var e = {}; LOG_COLS.forEach(function (c, j) { e[c] = String(r[j]); }); return e; });
     }
   };

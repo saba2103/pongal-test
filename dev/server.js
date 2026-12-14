@@ -16,7 +16,7 @@ const store = {
   insertOrder: o => { const d = load(); d.orders.push(o); save(d); },
   updateOrder: (ref, patch) => { const d = load(); Object.assign(d.orders.find(o => o.ref === ref), patch); save(d); },
   appendLog: e => { const d = load(); d.log.push(e); save(d); },
-  listLog: ref => load().log.filter(e => e.ref === ref)
+  listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log
 };
 const handle = pglCore({
   settings: { adminKey: '1111', scannerKey: '2222', mealPrice: 250, minContribution: 100, maxMeals: 12, eventCode: 'PGL' },

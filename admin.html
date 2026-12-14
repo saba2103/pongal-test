@@ -22,6 +22,15 @@ main{max-width:1000px}
 .order .note{font:600 14px ui-monospace,Menlo,monospace;color:var(--ink);margin:4px 0 0}
 .order .amt{font:500 24px var(--serif);color:var(--olive);text-align:right}
 .order .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.views{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--soft);padding:5px;border-radius:14px;margin-top:16px}
+.views button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:700;color:var(--muted)}
+.views button[aria-selected=true]{background:#fff;color:var(--olive);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+th{font-weight:700;color:var(--muted);font-size:13px;background:#fff}
+td.num,th.num{text-align:right}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em;white-space:normal;text-align:left!important}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
 dialog{border:0;border-radius:18px;padding:20px;max-width:min(480px,94vw);width:100%}
 dialog::backdrop{background:rgba(20,30,20,.5)}
 </style>
@@ -40,12 +49,13 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
   <section id="app" class="hidden">
     <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
     <div class="stats" id="stats"></div>
+    <div class="views" role="tablist" id="views"><button role="tab" data-view="review" aria-selected="true">Review</button><button role="tab" data-view="table" aria-selected="false">All entries</button><button role="tab" data-view="log" aria-selected="false">Activity log</button></div>
     <div class="card">
-      <div class="row between">
+      <div class="row between" id="filters">
         <div class="tabs" id="tabs"></div>
         <input type="search" id="search" placeholder="Search door, name, ref or amount" style="max-width:320px">
       </div>
-      <p class="muted" style="margin-top:10px;font-size:14.5px">Match each UPI credit in the bank app by <b>amount</b> and the <b>note</b> (it starts with the ref code), then mark it paid.</p>
+      <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Match each UPI credit in the bank app by <b>amount</b> and the <b>note</b> (it starts with the ref code), then mark it paid.</p>
       <div id="list" style="margin-top:8px"></div>
     </div>
   </section>
@@ -56,9 +66,9 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { C, $, esc, rupees, dateTime, time, api, statusUrl, couponFile, download, shareFile, toast } = P;
+const { C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, download, shareFile, toast } = P;
 const dlg = $('#dlg');
-let key = localStorage.getItem('pgl-admin') || '', by = localStorage.getItem('pgl-by') || '', orders = [], tab = 'pending';
+let key = localStorage.getItem('pgl-admin') || '', by = localStorage.getItem('pgl-by') || '', orders = [], log = [], tab = 'pending', view = 'review';
 $('#by').value = by;
 
 $('#login-f').onsubmit = async e => {
@@ -69,6 +79,8 @@ $('#login-f').onsubmit = async e => {
 $('#logout').onclick = () => { localStorage.removeItem('pgl-admin'); location.reload(); };
 $('#reload').onclick = () => load();
 $('#search').oninput = render;
+$('#views').onclick = e => { const b = e.target.closest('[data-view]'); if (!b) return; view = b.dataset.view; if (view === 'table' && tab === 'pending') tab = 'all'; render(); if (view === 'log') loadLog(); };
+async function loadLog() { try { log = (await api('adminLog', { key })).log; render(); } catch (e) { toast(e.message, 'bad'); } }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; render(); } };
 
 async function load(fromLogin) {
@@ -76,7 +88,7 @@ async function load(fromLogin) {
     orders = (await api('adminList', { key })).orders;
     localStorage.setItem('pgl-admin', key);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
-    render();
+    render(); if (view === 'log') loadLog();
   } catch (e) {
     if (e.code === 'auth') { localStorage.removeItem('pgl-admin'); $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#login-err').textContent = fromLogin ? e.message : ''; }
     else toast(e.message, 'bad');
@@ -96,7 +108,23 @@ function render() {
   const counts = { pending: pend.length, paid: paid.length, all: orders.length };
   $('#tabs').innerHTML = [['pending', 'Waiting'], ['paid', 'Paid'], ['all', 'All']].map(([t, l]) => `<button class="chip" data-tab="${t}" aria-pressed="${tab === t}">${l} (${counts[t]})</button>`).join('');
   const s = $('#search').value.trim().toUpperCase().replace(/[\s-]/g, '');
-  const list = orders.filter(o => (tab === 'all' || o.status === tab) && (!s || [o.ref, o.door.replace('-', ''), o.name.toUpperCase(), String(o.amount)].some(v => v.includes(s))));
+  const match = o => !s || [o.ref, String(o.door).replace('-', ''), String(o.name).toUpperCase(), String(o.amount)].some(v => v.includes(s));
+  const list = orders.filter(o => (tab === 'all' || o.status === tab) && match(o));
+  $$('#views [data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
+  $('#tabs').classList.toggle('hidden', view === 'log');
+  $('#hint').textContent = view === 'review' ? 'Match each UPI credit in the bank app by amount and the note (it starts with the ref code), then mark it paid.' : view === 'table' ? 'Every booking, newest first. Export CSV opens in Excel or Google Sheets.' : 'Everything that happened: bookings, payments marked, meals served at the entry.';
+  if (view === 'table') {
+    const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
+    const cols = [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Contribution', o => o.contribution ? rupees(o.contribution) : '', 1], ['Amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Note', o => o.note]];
+    $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
+    return;
+  }
+  if (view === 'log') {
+    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}` }[l.action] || l.action);
+    const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase()].some(v => v.includes(s)));
+    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Door</th><th>Ref</th><th>How</th><th>By</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method)}</td><td data-l="By">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
+    return;
+  }
   $('#list').innerHTML = list.length ? list.map(o => `
     <div class="order">
       <div>
@@ -140,6 +168,11 @@ async function showCoupon(o) {
 }
 
 $('#csv').onclick = () => {
+  if (view === 'log') {
+    const cols = ['time', 'action', 'count', 'door', 'ref', 'method', 'by'];
+    const rows = [cols.join(',')].concat(log.map(l => cols.map(c => `"${String(l[c] ?? '').replace(/"/g, '""')}"`).join(',')));
+    return download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-activity.csv');
+  }
   const cols = ['ref', 'door', 'name', 'phone', 'meals', 'used', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy'];
   const rows = [cols.join(',')].concat(orders.map(o => cols.map(c => `"${String(o[c] ?? '').replace(/"/g, '""')}"`).join(',')));
   download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-bookings.csv');
