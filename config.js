@@ -21,6 +21,10 @@ window.PGL = {
   contributionChips: [0, 1, 2, 5],   // TEST amounts; live: [0, 500, 1000, 1500]
   minContribution: 1,
 
+  // WhatsApp number of the committee's ticket bot (WhatsApp Cloud API), with country code,
+  // e.g. "919876543210". "" hides the "Send to my WhatsApp" button. See README.
+  whatsappBot: "",
+
   // Where residents ask questions about payment (shown on pages). null hides it.
   helpText: "Questions? Message the payment desk on the community WhatsApp group."
 };

@@ -55,7 +55,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
         <div class="tabs" id="tabs"></div>
         <input type="search" id="search" placeholder="Search door, name, ref or amount" style="max-width:320px">
       </div>
-      <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Match each UPI credit in the bank app by <b>amount</b> and the <b>note</b> (it starts with the ref code), then mark it paid.</p>
+      <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Payments are confirmed automatically from the bank SMS. Only bookings left here need a look: match them in the bank app by amount, then mark paid.</p>
       <div id="list" style="margin-top:8px"></div>
     </div>
   </section>
@@ -112,17 +112,17 @@ function render() {
   const list = orders.filter(o => (tab === 'all' || o.status === tab) && match(o));
   $$('#views [data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   $('#tabs').classList.toggle('hidden', view === 'log');
-  $('#hint').textContent = view === 'review' ? 'Match each UPI credit in the bank app by amount and the note (it starts with the ref code), then mark it paid.' : view === 'table' ? 'Every booking, newest first. Export CSV opens in Excel or Google Sheets.' : 'Everything that happened: bookings, payments marked, meals served at the entry.';
+  $('#hint').textContent = view === 'review' ? 'Payments are confirmed automatically from the bank SMS. Only bookings left here need a look: match them in the bank app by amount, then mark paid. Unmatched credits are in the Activity log.' : view === 'table' ? 'Every booking, newest first. Export CSV opens in Excel or Google Sheets.' : 'Everything that happened: bookings, payments marked, meals served at the entry.';
   if (view === 'table') {
     const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
-    const cols = [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Contribution', o => o.contribution ? rupees(o.contribution) : '', 1], ['Amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Note', o => o.note]];
+    const cols = [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Contribution', o => o.contribution ? rupees(o.contribution) : '', 1], ['Amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['UTR', o => o.utr], ['WhatsApp', o => dateTime(o.waSentAt)], ['Note', o => o.note]];
     $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
     return;
   }
   if (view === 'log') {
-    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}` }[l.action] || l.action);
-    const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase()].some(v => v.includes(s)));
-    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Door</th><th>Ref</th><th>How</th><th>By</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method)}</td><td data-l="By">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
+    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Ticket sent on WhatsApp' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
+    const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase(), String(l.detail || '').toUpperCase()].some(v => v.includes(s)));
+    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Door</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
     return;
   }
   $('#list').innerHTML = list.length ? list.map(o => `
@@ -169,11 +169,11 @@ async function showCoupon(o) {
 
 $('#csv').onclick = () => {
   if (view === 'log') {
-    const cols = ['time', 'action', 'count', 'door', 'ref', 'method', 'by'];
+    const cols = ['time', 'action', 'count', 'door', 'ref', 'method', 'by', 'detail'];
     const rows = [cols.join(',')].concat(log.map(l => cols.map(c => `"${String(l[c] ?? '').replace(/"/g, '""')}"`).join(',')));
     return download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-activity.csv');
   }
-  const cols = ['ref', 'door', 'name', 'phone', 'meals', 'used', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy'];
+  const cols = ['ref', 'door', 'name', 'phone', 'meals', 'used', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'utr', 'waSentAt'];
   const rows = [cols.join(',')].concat(orders.map(o => cols.map(c => `"${String(o[c] ?? '').replace(/"/g, '""')}"`).join(',')));
   download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-bookings.csv');
 };

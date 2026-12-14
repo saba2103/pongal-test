@@ -24,12 +24,12 @@
   <section id="step1">
     <p class="lbl">Book &amp; pay</p>
     <h1>Lunch coupons and festival contribution</h1>
-    <p class="lead">Pay by any UPI app. Your coupon appears on this phone once the payment desk confirms it.</p>
+    <p class="lead">Pay by any UPI app. Your lunch ticket appears on this phone a few seconds after you pay.</p>
 
     <form id="form" class="card" novalidate>
       <div class="field"><label for="door">Door number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. C-302" required></div>
       <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
-      <div class="field"><label for="phone">WhatsApp number <span class="muted">(optional)</span></label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="So the desk can send your coupon"></div>
+      <div class="field"><label for="phone">WhatsApp number <span class="muted">(optional)</span></label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="To get your ticket on WhatsApp"></div>
 
       <div class="card soft">
         <div class="item">
@@ -57,7 +57,7 @@
   <section id="step2" class="hidden">
     <p class="lbl">Step 2 of 2</p>
     <h1>Pay <span id="p-amount"></span></h1>
-    <p class="lead">Your booking is saved as <b>waiting for payment</b>. Pay the exact amount with the note below, so the desk can match it.</p>
+    <p class="lead">Pay the <b>exact amount, paise included</b>. The paise are unique to your booking, so we can confirm your payment automatically.</p>
     <div class="card">
       <dl class="kv">
         <dt>Pay to</dt><dd id="p-upi"></dd>
@@ -79,8 +79,8 @@
       </div>
     </div>
     <div class="card">
-      <h3 style="font-size:22px">After paying</h3>
-      <p class="muted" style="margin-top:6px">No screenshot needed. A volunteer matches your payment by the note and amount, usually within a few hours. Your coupon then appears on your booking page.</p>
+      <h3 style="font-size:22px">After paying, come back here</h3>
+      <p class="muted" style="margin-top:6px" id="p-wait">No screenshot needed. This page is watching for your payment and shows your ticket as soon as it arrives, usually within a minute.</p>
       <a class="btn line wide" id="p-status" style="margin-top:14px">Go to my booking page</a>
     </div>
     <p class="note" id="help"></p>
@@ -160,8 +160,23 @@ function showPay(o, viewKey, fresh) {
   $('#copy-upi').onclick = () => copy(C.upiId, 'UPI ID copied');
   $('#copy-note').onclick = () => copy(o.note, 'Note copied');
   history.replaceState(null, '', `?ref=${o.ref}&k=${viewKey}#pay`);
+  watch(o.ref, viewKey);
   // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
   if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
+}
+// Checks every few seconds (only while the page is on screen) and jumps to the ticket once paid.
+let watching;
+function watch(ref, viewKey) {
+  clearTimeout(watching);
+  const started = Date.now();
+  const tick = async () => {
+    if (document.visibilityState === 'visible') {
+      try { const r = await api('getOrder', { ref, viewKey }); if (r.order.status !== 'pending') return location.replace(statusUrl(ref, viewKey) + '&new=1'); } catch (e) { }
+    }
+    watching = setTimeout(tick, Date.now() - started < 15 * 60000 ? 4000 : 30000);
+  };
+  watching = setTimeout(tick, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clearTimeout(watching); watching = setTimeout(tick, 800); } });
 }
 async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch (e) { toast(t); } }
 

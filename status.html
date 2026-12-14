@@ -22,10 +22,10 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast } = P;
+const { C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
 const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
 $('#help').textContent = C.helpText || '';
-let timer;
+let timer; const opened = Date.now();
 
 async function load() {
   try {
@@ -35,11 +35,11 @@ async function load() {
     const facts = `<dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Booking</dt><dd>${esc(what)}</dd><dt>Amount</dt><dd>${rupees(o.amount)}</dd><dt>Payment note</dt><dd>${esc(o.note)}</dd><dt>Booked</dt><dd>${dateTime(o.createdAt)}</dd>${o.paidAt ? `<dt>Confirmed</dt><dd>${dateTime(o.paidAt)}</dd>` : ''}</dl>`;
     clearTimeout(timer);
     if (o.status === 'pending') {
-      $('#title').innerHTML = 'Waiting for payment confirmation';
-      $('#lead').textContent = 'Once the payment desk matches your UPI payment, your coupon appears here. This page checks again every minute.';
+      $('#title').innerHTML = 'Waiting for your payment';
+      $('#lead').textContent = `Your ticket appears here automatically a few seconds after ${rupees(o.amount)} reaches us. Paid a different amount? The payment desk will match it by hand.`;
       $('#body').innerHTML = `<div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div></div>`;
       $('#refresh').onclick = load;
-      timer = setTimeout(load, 60000);
+      timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'cancelled') {
       $('#title').textContent = 'This booking was cancelled';
       $('#lead').textContent = 'Contact the payment desk if this looks wrong.';
@@ -49,14 +49,21 @@ async function load() {
       $('#lead').textContent = 'Your contribution is confirmed.';
       $('#body').innerHTML = `<div class="card"><span class="pill paid">Paid</span>${facts}</div>`;
     } else {
-      $('#title').textContent = 'Your lunch coupon is ready';
-      $('#lead').textContent = `Show this QR at the dining entry. It admits ${o.meals} ${o.meals > 1 ? 'people' : 'person'}${o.used ? `, ${o.meals - o.used} left` : ''}. Save it to your gallery in case the network is slow.`;
+      $('#title').textContent = 'Your lunch ticket is ready';
+      $('#lead').textContent = `Show this QR at the dining entry. It admits ${o.meals} ${o.meals > 1 ? 'people' : 'person'}${o.used ? `, ${o.meals - o.used} left` : ''}. Keep the image on your phone in case the network is slow.`;
       const { cv, blob, file } = await couponFile(o, o.token);
-      const img = new Image(); img.className = 'coupon-img'; img.alt = `Lunch coupon for ${o.name}, door ${o.door}, ${o.meals} meals`; img.src = cv.toDataURL('image/png');
-      $('#body').innerHTML = `<div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="dl">Save coupon</button><button class="btn line" id="sh">Share</button></div><div class="card"><span class="pill paid">Paid</span>${facts}</div>`;
+      const img = new Image(); img.className = 'coupon-img'; img.alt = `Lunch ticket for ${o.name}, door ${o.door}, ${o.meals} meals`; img.src = cv.toDataURL('image/png');
+      const wa = waTicketLink(o.ref, viewKey);
+      $('#body').innerHTML = `<div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="dl">Download ticket</button><button class="btn line" id="sh">Share</button>${wa ? `<a class="btn line" id="wa" href="${esc(wa)}" target="_blank" rel="noopener">Send to my WhatsApp</a>` : ''}</div>${wa ? '<p class="note" style="text-align:center">WhatsApp opens with a message typed in. Tap send and your ticket arrives in that chat.</p>' : ''}<div class="card"><span class="pill paid">Paid</span>${facts}</div>`;
       $('#body').prepend(img);
-      if (C.demo) { const d = document.createElement('p'); d.className = 'note'; d.innerHTML = 'Demo: long-press the coupon to save it, or take a screenshot, then use <b>Scan from photo</b> in the Scanner tab. <button class="btn line small" id="cp">Copy coupon code</button>'; $('#body').append(d); $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(o.token); toast('Code copied'); } catch (e) { toast(o.token); } }; }
+      if (C.demo) { const d = document.createElement('p'); d.className = 'note'; d.innerHTML = 'Demo: long-press the coupon to save it, or take a screenshot, then use <b>Scan from photo</b> in the Scanner tab. <button class="btn line small" id="cp">Copy coupon code</button>'; $('#body').append(d); $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(o.token); toast(o.token); } catch (e) { toast(o.token); } }; }
       $('#dl').onclick = () => download(blob, file.name);
+      // Save it once automatically, the first time the ticket shows on this phone.
+      const dlKey = 'pgl-dl-' + o.ref + '-' + o.meals;
+      if (!localStorage.getItem(dlKey) && !C.demo) { localStorage.setItem(dlKey, '1'); setTimeout(() => { download(blob, file.name); toast('Ticket saved to your downloads'); }, 600); }
+      // Keep a copy on the server so the WhatsApp bot can send this exact image.
+      const upKey = 'pgl-up-' + o.ref + '-' + o.meals;
+      if (wa && !localStorage.getItem(upKey)) api('saveTicketImage', { ref: o.ref, viewKey, img: cv.toDataURL('image/jpeg', 0.88) }).then(() => localStorage.setItem(upKey, '1')).catch(() => {});
       $('#sh').onclick = async () => { try { if (!await shareFile(file, 'My Sankranti lunch coupon')) download(blob, file.name); } catch (e) { } };
     }
   } catch (e) {

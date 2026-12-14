@@ -4,7 +4,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const rupees = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+  const rupees = n => { n = Number(n || 0); return '₹' + n.toLocaleString('en-IN', n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); };
   const TZ = { timeZone: 'Asia/Kolkata' };
   const time = iso => iso ? new Date(iso).toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', minute: '2-digit' }) : '';
   const dateTime = iso => iso ? new Date(iso).toLocaleString('en-IN', { ...TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
@@ -158,5 +158,7 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 3200);
   }
 
-  window.P = { C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  // Opens a chat with the committee's WhatsApp bot with "TICKET <ref>-<key>" typed in.
+  const waTicketLink = (ref, viewKey) => C.whatsappBot ? `https://wa.me/${String(C.whatsappBot).replace(/\D/g, '')}?text=${encodeURIComponent(`Send my Sankranti lunch ticket 🎟️ ${ref}-${viewKey}`)}` : '';
+  window.P = { waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();

@@ -1,6 +1,6 @@
 // Local test server: serves the pages and fakes the Google Sheet with a JSON file.
 // Run from the "Makar Sankranti 2027" folder:  node payments/dev/server.js
-// Then open http://localhost:8787/payments/pay.html  (admin PIN 1111, scanner PIN 2222)
+// Then open http://localhost:8787/payments/pay.html  (admin PIN 1111, scanner PIN 2222, SMS key sms)
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
 
@@ -19,7 +19,7 @@ const store = {
   listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log
 };
 const handle = pglCore({
-  settings: { adminKey: '1111', scannerKey: '2222', mealPrice: 250, minContribution: 100, maxMeals: 12, eventCode: 'PGL' },
+  settings: { adminKey: '1111', scannerKey: '2222', mealPrice: 250, minContribution: 100, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms', uniquePaise: true },
   store,
   now: () => new Date().toISOString(),
   random: () => crypto.randomInt(1 << 30) / (1 << 30),
@@ -29,12 +29,18 @@ const handle = pglCore({
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' };
 http.createServer((req, res) => {
-  if (req.method === 'POST' && req.url === '/api') {
+  // /api = the pages; /api?sms=sms = pretend SMS forwarder (POST {"text": "..."})
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api') {
+    const sms = new URLSearchParams(req.url.split('?')[1] || '').get('sms');
     let body = '';
     req.on('data', c => body += c);
     req.on('end', () => {
       let out;
-      try { out = handle(JSON.parse(body)); } catch { out = { ok: false, error: 'Bad request' }; }
+      try {
+        let b = JSON.parse(body);
+        if (sms) b = { action: 'ingestCredit', key: sms, from: b.from, text: b.text };
+        out = b.action === 'saveTicketImage' ? { ok: true } : handle(b);
+      } catch { out = { ok: false, error: 'Bad request' }; }
       setTimeout(() => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(out)); }, 150);
     });
     return;
