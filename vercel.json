@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/t/:id", "destination": "/api/pgl?t=:id" }]
+  "rewrites": [
+    { "source": "/t/:id", "destination": "/api/pgl?t=:id" },
+    { "source": "/pay", "destination": "/pay.html" },
+    { "source": "/contribute", "destination": "/pay.html" }
+  ]
 }

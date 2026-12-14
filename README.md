@@ -6,6 +6,7 @@ Functional build only. The look borrows the festival site's colours and fonts; A
 
 | Page | Who | What it does |
 |---|---|---|
+| `/contribute` (same `pay.html`) | Residents | Contribution only: no meals, contribution required. `/pay` stays for lunch coupons with an optional contribution. |
 | `pay.html` | Residents | Door, name, optional WhatsApp, lunch coupons (count) and festival contribution. "Continue to pay" saves a **waiting** booking then opens the UPI app chooser (Android), GPay/PhonePe/Paytm buttons (iPhone) or a QR (desktop), with amount and note filled in. The page keeps checking and jumps to the ticket as soon as the payment is confirmed. |
 | `status.html` | Residents | Their booking page (private link, also reached from the WhatsApp `/t/` link). "Booking received" card (no QR) until paid, then the ticket image. The ticket downloads automatically once, plus **Download ticket** and **Share**. |
 | `admin.html` | Payment desk (admin PIN) | All bookings, totals, search by door, name, ref, amount. **Mark paid** opens WhatsApp with the ticket message; **Remind** for unpaid ones; cancel / undo. Activity log, CSV export. |
@@ -48,7 +49,9 @@ The pages are static; `api/pgl.js` is the backend (a Vercel function) and stores
    - `SECRET` long random text (signs the coupon QR codes; never change it once coupons go out)
    - `MEAL_PRICE` rupees per meal (`1` for the test), `MIN_CONTRIBUTION` (`1` for the test)
    - Optional extras: `SMS_KEY`, `MATCH_MINUTES`, `WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `WA_CAPTION`, `MEAL_DETAIL`
-3. Redeploy. Open `/pay.html`, `/admin.html`, `/scan.html`.
+3. Redeploy. Open `/pay`, `/contribute`, `/admin.html`, `/scan.html`.
+
+Admin has two tabs: **Coupons** (bookings with meals, coupon amount only) and **Contributions** (contribution amounts only). A booking paid together shows in both with "paid together · bank amount"; marking it paid in either tab marks both. Coupons send the coupon image, contributions send the thank-you creative.
 
 `config.js` holds the UPI ID shown to residents. It is set to a personal UPI ID for the ₹1 trial: switch it to the committee's merchant UPI ID before going live.
 

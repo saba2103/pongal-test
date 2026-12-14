@@ -137,6 +137,37 @@
     return cv;
   }
 
+  // Thank-you creative for contributions (no QR). Ancy's design can replace this.
+  async function thanksCanvas(o) {
+    try { await Promise.all(['600 30px Figtree', '400 80px Fraunces', 'italic 400 40px Fraunces'].map(f => document.fonts.load(f))); } catch (e) { }
+    const W = 1080, H = 1350, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), serif = 'Fraunces, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
+    ctx.fillStyle = COL.cream; ctx.fillRect(0, 0, W, H);
+    kolamBorder(ctx, W, H, 44);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = COL.terra; ctx.font = `600 30px ${sans}`; ctx.fillText(C.eventTitle.toUpperCase().split('').join(' '), W / 2, 180);
+    flower(ctx, W / 2, 330, 90, 12, COL.terra, COL.gold);
+    flower(ctx, W / 2, 330, 44, 8, COL.gold, COL.cream);
+    ctx.fillStyle = COL.olive; ctx.font = `400 120px ${serif}`; ctx.fillText('Thank you', W / 2, 560);
+    let name = o.name; ctx.font = `italic 400 72px ${serif}`;
+    while (ctx.measureText(name).width > W - 220 && name.length > 3) name = name.slice(0, -2) + '…';
+    ctx.fillText(name, W / 2, 670);
+    ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Door ' + o.door, W / 2, 740);
+    const pill = `${rupees(o.contribution)} CONTRIBUTION`; ctx.font = `700 44px ${sans}`;
+    const pw = ctx.measureText(pill).width + 80;
+    ctx.fillStyle = COL.terra; rr(ctx, (W - pw) / 2, 800, pw, 80, 40); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(pill, W / 2, 856);
+    ctx.fillStyle = '#5f6359'; ctx.font = `500 34px ${sans}`;
+    ['for lighting up the Bhogi fire, the Pongal pots,', 'the kids\' games, the prizes and the DJ night.'].forEach((l, i) => ctx.fillText(l, W / 2, 980 + i * 50));
+    ctx.fillStyle = COL.olive; ctx.font = `italic 400 44px ${serif}`; ctx.fillText('Happy Pongal!', W / 2, 1160);
+    return cv;
+  }
+  async function thanksFile(o) {
+    const cv = await thanksCanvas(o);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return { cv, blob, file: new File([blob], `thank-you-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
+  }
   async function couponFile(o, token) {
     const cv = await couponCanvas(o, token);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
@@ -177,5 +208,5 @@
     };
     show();
   }
-  window.P = { phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  window.P = { thanksFile, phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();
