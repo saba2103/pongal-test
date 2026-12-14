@@ -36,6 +36,12 @@ function pglCore(env) {
     // UPI notes are short; keep it under ~40 chars so every app shows it whole.
     return str(S.eventCode + ' ' + ref + ' ' + door + ' ' + name, 40);
   }
+  function markAutoPaid(o, c, info) {
+    var patch = { status: 'paid', paidAt: env.now(), paidBy: 'auto', utr: c.utr, paidAmount: c.amount };
+    env.store.updateOrder(o.ref, patch);
+    for (var k in patch) o[k] = patch[k];
+    log(o, 'status:paid', 0, 'sms', 'auto', info);
+  }
   function paise(n) { return Math.round(+n * 100); }
   // Reads a bank / UPI app credit alert. Returns null for debits and anything else.
   function parseCredit(text) {
@@ -57,7 +63,7 @@ function pglCore(env) {
       ref: o.ref, door: o.door, name: o.name, meals: +o.meals, contribution: +o.contribution,
       amount: +o.amount, note: o.note, status: o.status, createdAt: o.createdAt,
       paidAt: o.paidAt || null, used: +o.used || 0, lastUsedAt: o.lastUsedAt || null,
-      autoPaid: o.paidBy === 'auto'
+      autoPaid: o.paidBy === 'auto', claimedUtr: o.claimedUtr || ''
     };
   }
   function adminOrder(o) {
@@ -66,9 +72,10 @@ function pglCore(env) {
     if (o.status === 'paid' && +o.meals > 0) p.token = tokenFor(o);
     return p;
   }
-  function log(o, action, count, method, by, detail) {
+  function log(o, action, count, method, by, detail, extra) {
     var e = { time: env.now(), ref: o.ref, door: o.door, action: action, count: count || 0, method: method || '', by: str(by, 30) };
     if (detail) e.detail = str(detail, 200);
+    for (var x in extra || {}) e[x] = extra[x];
     env.store.appendLog(e);
   }
 
@@ -147,21 +154,55 @@ function pglCore(env) {
       return env.withLock(function () {
         if (c.utr && env.store.listOrders().some(function (o) { return o.utr === c.utr; })) return { matched: false, reason: 'duplicate', utr: c.utr };
         var pending = env.store.listOrders().filter(function (o) { return o.status === 'pending'; });
+        var since = Date.parse(env.now()) - (S.matchMinutes || 30) * 60000;
+        var same = function (o) { return paise(o.amount) === paise(c.amount); };
+        var recent = function (o) { return Date.parse(o.createdAt) > since || Date.parse(o.payOpenedAt || 0) > since; };
+        // 0) the resident already pasted this UPI ref on their booking page
+        var byClaim = c.utr ? pending.filter(function (o) { return o.claimedUtr === c.utr; }) : [];
         // 1) the note made it into the alert: "PGL K7M3 ..."
         var byRef = pending.filter(function (o) { return new RegExp('\\b' + S.eventCode + '\\W*' + o.ref + '\\b', 'i').test(text); });
-        // 2) otherwise the unique amount
-        var byAmt = pending.filter(function (o) { return paise(o.amount) === paise(c.amount); });
-        var hit = byRef.length === 1 && paise(byRef[0].amount) <= paise(c.amount) ? byRef[0] : byAmt.length === 1 ? byAmt[0] : null;
+        // 2) the amount, among bookings started in the last 30 minutes (old abandoned
+        //    ones would clash), else among all waiting bookings if only one has it
+        var open = pending.filter(function (o) { return same(o) && !o.claimedUtr; });
+        var byAmt = open.filter(recent);
+        if (!byAmt.length) byAmt = open;
+        var hit = byClaim.length === 1 ? byClaim[0] : byRef.length === 1 && paise(byRef[0].amount) <= paise(c.amount) ? byRef[0] : byAmt.length === 1 ? byAmt[0] : null;
         var info = 'Rs ' + c.amount + (c.utr ? ' UTR ' + c.utr : '') + (p.from ? ' via ' + str(p.from, 20) : '');
         if (!hit) {
-          log({ ref: '', door: '' }, 'credit:unmatched', 0, 'sms', 'auto', info + (byAmt.length > 1 ? ' (' + byAmt.length + ' bookings have this amount)' : '') + ' :: ' + text);
+          log({ ref: '', door: '' }, 'credit:unmatched', 0, 'sms', 'auto', info + (byAmt.length > 1 ? ' (' + byAmt.length + ' bookings waiting with this amount)' : '') + ' :: ' + text, { utr: c.utr, amount: c.amount });
           return { matched: false, reason: byAmt.length > 1 ? 'ambiguous' : 'no booking with this amount', amount: c.amount };
         }
-        var patch = { status: 'paid', paidAt: env.now(), paidBy: 'auto', utr: c.utr, paidAmount: c.amount };
-        env.store.updateOrder(hit.ref, patch);
-        for (var k in patch) hit[k] = patch[k];
-        log(hit, 'status:paid', 0, 'sms', 'auto', info);
+        markAutoPaid(hit, c, info);
         return { matched: true, ref: hit.ref };
+      });
+    },
+
+    // Resident pastes the 12-digit UPI ref from their payment app. Matches a credit
+    // that already arrived, or is kept so the next alert with that ref matches.
+    claimUtr: function (p) {
+      var utr = String(p.utr || '').replace(/\D/g, '');
+      if (!/^\d{12}$/.test(utr)) throw err('input', 'The UPI reference is the 12-digit number in your payment app (UTR / UPI Ref No.)');
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey) throw err('notfound', 'Booking not found');
+        if (o.status !== 'pending') return { order: publicOrder(o) };
+        if (env.store.listOrders().some(function (x) { return x.utr === utr || (x.claimedUtr === utr && x.ref !== o.ref); })) throw err('input', 'This UPI reference is already used on another booking. Ask the payment desk.');
+        var credit = env.store.listLog().filter(function (e) { return e.action === 'credit:unmatched' && e.utr === utr; })[0];
+        if (credit && paise(credit.amount) >= paise(o.amount)) {
+          markAutoPaid(o, { utr: utr, amount: credit.amount }, 'Rs ' + credit.amount + ' UTR ' + utr + ' (ref given by resident)');
+        } else {
+          env.store.updateOrder(o.ref, { claimedUtr: utr }); o.claimedUtr = utr;
+          log(o, 'utr:claimed', 0, 'web', o.name, 'UTR ' + utr + (credit ? ' (credit found but amount is Rs ' + credit.amount + ')' : ' (waiting for the bank alert)'));
+        }
+        return { order: publicOrder(o) };
+      });
+    },
+    touchPay: function (p) {
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey || o.status !== 'pending') return {};
+        env.store.updateOrder(o.ref, { payOpenedAt: env.now() });
+        return {};
       });
     },
 

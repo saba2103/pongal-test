@@ -81,6 +81,7 @@
     <div class="card">
       <h3 style="font-size:22px">After paying, come back here</h3>
       <p class="muted" style="margin-top:6px" id="p-wait">No screenshot needed. This page is watching for your payment and shows your ticket as soon as it arrives, usually within a minute.</p>
+      <div id="p-utr" style="margin-top:12px"></div>
       <a class="btn line wide" id="p-status" style="margin-top:14px">Go to my booking page</a>
     </div>
     <p class="note" id="help"></p>
@@ -90,7 +91,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
+const { utrBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
 let meals = 0, contribution = 0, other = false;
 
 $('#meal-label').textContent = C.mealLabel;
@@ -162,6 +163,8 @@ function showPay(o, viewKey, fresh) {
   $('#copy-note').onclick = () => copy(o.note, 'Note copied');
   history.replaceState(null, '', `?ref=${o.ref}&k=${viewKey}#pay`);
   watch(o.ref, viewKey);
+  utrBox($('#p-utr'), o.ref, viewKey, () => location.replace(statusUrl(o.ref, viewKey) + '&new=1'), o.claimedUtr);
+  if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
   // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
   if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
 }

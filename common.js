@@ -160,5 +160,22 @@
 
   // Opens a chat with the committee's WhatsApp bot with "TICKET <ref>-<key>" typed in.
   const waTicketLink = (ref, viewKey) => C.whatsappBot ? `https://wa.me/${String(C.whatsappBot).replace(/\D/g, '')}?text=${encodeURIComponent(`Send my Sankranti lunch ticket 🎟️ ${ref}-${viewKey}`)}` : '';
-  window.P = { waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  // "Paid but no ticket yet?" box: the resident pastes the 12-digit UPI ref (UTR).
+  function utrBox(el, ref, viewKey, onPaid, claimed) {
+    el.innerHTML = `<details${claimed ? ' open' : ''}><summary class="muted" style="cursor:pointer">Paid, but no ticket after 2 minutes?</summary>
+      <p class="muted" style="margin:8px 0">Open your payment app, tap this payment and copy the 12-digit <b>UPI Ref No.</b> (or UTR). Paste it here and we'll match it.</p>
+      <div class="row"><input class="utr-in" inputmode="numeric" maxlength="16" placeholder="12-digit UPI ref" value="${esc(claimed || '')}" style="flex:1;min-width:0"><button class="btn line small utr-go" type="button">Match my payment</button></div>
+      <p class="err utr-err" role="alert"></p><p class="muted utr-ok"></p></details>`;
+    if (claimed) el.querySelector('.utr-ok').textContent = 'Got it. Your ticket appears as soon as the bank confirms this payment.';
+    el.querySelector('.utr-go').onclick = async () => {
+      const b = el.querySelector('.utr-go'), e = el.querySelector('.utr-err'); e.textContent = ''; b.disabled = true;
+      try {
+        const r = await api('claimUtr', { ref, viewKey, utr: el.querySelector('.utr-in').value });
+        if (r.order.status === 'paid') return onPaid();
+        el.querySelector('.utr-ok').textContent = 'Got it. Your ticket appears as soon as the bank confirms this payment.';
+      } catch (x) { e.textContent = x.message; }
+      b.disabled = false;
+    };
+  }
+  window.P = { utrBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();

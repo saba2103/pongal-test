@@ -17,7 +17,11 @@ The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 wi
 
 A UPI link gives the website no proof that someone paid. What does prove it is the bank's **credit alert SMS** on the phone of the account that receives the money. So:
 
-1. Bank alerts rarely include the UPI note, but they always include the amount. If the note does appear (`PGL K7M3`), that is used first; otherwise the one waiting booking with that exact amount is matched. Two waiting bookings with the same amount are left for the desk.
+1. A booking is saved as **waiting** when the resident taps "Continue to pay". Bank alerts rarely include the UPI note, but always include the amount and the 12-digit UPI ref (UTR). The server matches in this order:
+   - a waiting booking where the resident already pasted that UPI ref,
+   - the note, if the alert has it (`PGL K7M3`),
+   - the one waiting booking with that exact amount started in the last 30 minutes (`MATCH_MINUTES`), so old abandoned bookings don't clash; if none is that recent, the one waiting booking with that amount.
+   If two recent bookings share the amount, neither is guessed. Their pages show **"Paid, but no ticket after 2 minutes?"**, where the resident pastes the UPI ref from their payment app and it matches at once.
 2. An Android phone that gets that account's bank SMS runs the free, open-source **SMS to URL Forwarder** app ([F-Droid](https://f-droid.org/packages/tech.bogomolov.incomingsmsgateway/) or [GitHub](https://github.com/bogkonstantin/android_income_sms_gateway_webhook/releases); not on Play Store, Play Protect may warn, choose "Install anyway").
    - Add a rule: sender `*` (or the bank's sender ID, e.g. `HDFCBK` with "regular expression" on), text filter `(?i)credited|received`.
    - URL: `https://YOUR-SITE.vercel.app/api/pgl?sms=SMS_KEY` (`SMS_KEY` = a long random text you also set in Vercel). Keep the default JSON template.

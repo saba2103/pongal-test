@@ -45,7 +45,7 @@ async function lock() {
 }
 const unlock = () => redis([['DEL', P + ':lock']]);
 
-const WRITES = new Set(['createOrder', 'adminSetStatus', 'redeem', 'ingestCredit', 'markWhatsApp']);
+const WRITES = new Set(['createOrder', 'adminSetStatus', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay']);
 const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 
 module.exports = async (req, res) => {
@@ -94,7 +94,7 @@ async function run(body, internal) {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
         mealPrice: num('MEAL_PRICE', 250), minContribution: num('MIN_CONTRIBUTION', 100),
         maxMeals: num('MAX_MEALS', 12), eventCode: process.env.EVENT_CODE || 'PGL',
-        smsKey: process.env.SMS_KEY || ''
+        smsKey: process.env.SMS_KEY || '', matchMinutes: num('MATCH_MINUTES', 30)
       },
       store: {
         listOrders: () => db.orders,
