@@ -134,7 +134,7 @@ function render() {
         <p class="note">${esc(o.note)}</p>
       </div>
       <div class="amt">${rupees(o.amount)}</div>
-      <div class="acts">${o.status === 'pending' ? `<button class="btn ok small" data-act="paid" data-ref="${o.ref}">Mark paid</button>${waNum(o) ? `<button class="btn line small" data-act="remind" data-ref="${o.ref}">${o.remindedAt ? 'Remind again' : 'Remind'}</button>` : ''}<button class="btn line small" data-act="cancelled" data-ref="${o.ref}">Cancel</button>`
+      <div class="acts">${o.status === 'pending' ? `<button class="btn ok small" data-act="paid" data-ref="${o.ref}">Mark paid</button>${waNum(o) ? `<button class="btn line small" data-act="remind" data-ref="${o.ref}">${o.remindedAt ? 'Not received · again' : 'Not received'}</button>` : ''}<button class="btn line small" data-act="cancelled" data-ref="${o.ref}">Cancel</button>`
         : o.status === 'paid' ? `<button class="btn ${o.waSentAt ? 'line' : 'primary'} small" data-act="coupon" data-ref="${o.ref}">${o.waSentAt ? 'Sent ✓ · resend' : 'Send ticket'}</button>${o.used ? '' : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Undo paid</button>`}`
         : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Restore</button>`}</div>
     </div>`).join('') : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
@@ -146,7 +146,7 @@ $('#list').onclick = async e => {
   if (act === 'coupon') return showCoupon(o);
   if (act === 'remind') {
     const pay = new URL(`pay.html?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
-    const msg = `Vanakkam ${o.name}! 🌾 We haven't received your payment of ${rupees(o.amount)} for the Sankranti booking (door ${o.door}, ref ${o.ref}) yet.\n\nIf the payment failed, you can pay here: ${pay}\n\nIf you have already paid, please reply with the UPI ref number from your payment app and we'll sort it out.`;
+    const msg = `Vanakkam ${o.name}! 🌾 We couldn't find your payment of ${rupees(o.amount)} for the Sankranti booking (door ${o.door}, ref ${o.ref}).\n\nIf it didn't go through, please try again here: ${pay}\n\nIf you did pay, just reply with the 12-digit UPI ref from your payment app and we'll sort it out.`;
     window.open(`https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     try { const r = await api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }); o.remindedAt = r.at; render(); } catch (e) { }
     return;

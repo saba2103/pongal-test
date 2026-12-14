@@ -45,12 +45,12 @@ async function load() {
       // already showing the waiting card; don't wipe what they're typing
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'pending') {
-      $('#title').innerHTML = 'Booking received';
-      $('#lead').textContent = `The payment desk confirms payments a few times a day. Your ticket with the entry QR then comes to you on WhatsApp. You don't need to come back here.`;
+      $('#title').innerHTML = 'Thank you!';
+      $('#lead').textContent = `We'll verify your payment and share your ${o.meals ? 'lunch coupon' : 'confirmation'} with you on WhatsApp shortly. You don't need to come back here.`;
       $('#body').innerHTML = `<div class="prov" role="img" aria-label="Booking received, payment being confirmed, not valid for entry">
         <p class="prov-ev">${esc(C.eventTitle)}</p><p class="prov-t">${o.meals ? 'Lunch booking' : 'Contribution'}</p>
         <p class="prov-n">${esc(o.name)}</p><p class="prov-d">Door ${esc(o.door)}${o.meals ? ` · ${o.meals} meal${o.meals > 1 ? 's' : ''}` : ''} · ${rupees(o.amount)}</p>
-        <p class="prov-s">Payment being confirmed<br><small>Not valid for entry. Your ticket comes on WhatsApp.</small></p></div>
+        <p class="prov-s">Verifying your payment<br><small>Not valid for entry. Your coupon comes on WhatsApp.</small></p></div>
       <div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="phone" style="margin-top:14px"></div><div id="utr" style="margin-top:8px"></div></div>`;
       phoneBox($('#phone'), o.ref, viewKey, o.phone);
       utrBox($('#utr'), o.ref, viewKey, load, o.claimedUtr);
