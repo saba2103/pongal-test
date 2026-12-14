@@ -22,16 +22,16 @@
 <main>
   <!-- step 1: form -->
   <section id="step1">
-    <p class="lbl">Book &amp; pay</p>
-    <h1>Lunch coupons and festival contribution</h1>
-    <p class="lead">Pay by any UPI app. Your lunch ticket appears on this phone a few seconds after you pay.</p>
+    <p class="lbl" id="s1-lbl">Book &amp; pay</p>
+    <h1 id="s1-h1">Lunch coupons</h1>
+    <p class="lead" id="s1-lead">Pay by any UPI app. Your coupon comes to you on WhatsApp once the payment desk confirms it.</p>
 
     <form id="form" class="card" novalidate>
       <div class="field"><label for="door">Door number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. C-302" required></div>
       <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
       <div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile, for your ticket" required></div>
 
-      <div class="card soft">
+      <div class="card soft" id="meal-card">
         <div class="item">
           <div><h3 id="meal-label"></h3><p class="muted" id="meal-detail"></p><p><b id="meal-price"></b> per person</p></div>
           <div class="stepper"><button type="button" id="m-less" aria-label="Fewer meals">−</button><output id="meals" aria-live="polite">0</output><button type="button" id="m-more" aria-label="More meals">+</button></div>
@@ -39,7 +39,7 @@
       </div>
 
       <div class="card soft">
-        <h3 style="font-size:22px">Festival contribution</h3>
+        <h3 style="font-size:22px" id="c-h3">Add a festival contribution <span class="muted" style="font:500 15px var(--sans)">(optional)</span></h3>
         <p class="muted">Funds the Bhogi fire, Pongal, kids' activities, prizes and the DJ night.</p>
         <div class="chips" id="chips" style="margin-top:12px"></div>
         <div class="field hidden" id="other-wrap"><label for="other">Amount (₹)</label><input id="other" type="number" inputmode="numeric" min="0" step="50"></div>
@@ -84,7 +84,6 @@
       <p class="muted" id="p-retry" style="margin-top:10px" hidden>No problem. If a payment fails, no money is taken. Tap <b>Open UPI app</b> above to try again, or try another UPI app.</p>
       <p class="muted" style="margin-top:12px">No screenshot needed. The payment desk confirms payments a few times a day.</p>
       <div id="p-phone" style="margin-top:10px"></div>
-      <div id="p-utr" style="margin-top:12px"></div>
       <a class="btn line wide hidden" id="p-status" style="margin-top:14px">Go to my booking page</a>
     </div>
     <p class="note" id="help"></p>
@@ -94,8 +93,18 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { phoneBox, utrBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
+const { phoneBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
+// /pay = lunch coupons (contribution optional); /contribute (or ?mode=contribute) = contribution only
+const CONTRIB = /\/contribute/.test(location.pathname) || new URLSearchParams(location.search).get('mode') === 'contribute';
 let meals = 0, contribution = 0, other = false;
+if (CONTRIB) {
+  document.title = 'Contribute · ' + C.eventTitle;
+  $('#s1-lbl').textContent = 'Contribute';
+  $('#s1-h1').textContent = 'Festival contribution';
+  $('#s1-lead').textContent = 'Every rupee goes to the Bhogi fire, Pongal, kids\' activities, prizes and the DJ night. Pay by any UPI app.';
+  $('#meal-card').classList.add('hidden');
+  $('#c-h3').textContent = 'Choose an amount';
+}
 
 $('#meal-label').textContent = C.mealLabel;
 $('#meal-detail').textContent = C.mealDetail;
@@ -103,7 +112,7 @@ $('#meal-price').textContent = rupees(C.mealPrice);
 $('#help').textContent = C.helpText || '';
 
 function renderChips() {
-  $('#chips').innerHTML = C.contributionChips.map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${!other && contribution === v}">${v ? rupees(v) : 'None'}</button>`).join('')
+  $('#chips').innerHTML = C.contributionChips.filter(v => !CONTRIB || v).map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${!other && contribution === v}">${v ? rupees(v) : 'None'}</button>`).join('')
     + `<button type="button" class="chip" data-v="other" aria-pressed="${other}">Other</button>`;
 }
 function total() {
@@ -133,11 +142,12 @@ $('#form').addEventListener('submit', async e => {
   if (!door) return err.textContent = 'Enter your door number', $('#door').focus();
   if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
   if (!/^(\+?91|0)?[6-9]\d{9}$/.test($('#phone').value.replace(/[\s-]/g, ''))) return err.textContent = 'Enter your 10-digit WhatsApp number', $('#phone').focus();
-  if (!total()) return err.textContent = 'Pick at least one meal or a contribution';
+  if (CONTRIB && !contribution) return err.textContent = 'Choose an amount';
+  if (!CONTRIB && !meals) return err.textContent = 'Add at least one lunch coupon';
   if (contribution && contribution < C.minContribution) return err.textContent = `Minimum contribution is ${rupees(C.minContribution)}`;
   const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving your booking…';
   try {
-    const r = await api('createOrder', { door, name, phone: $('#phone').value, meals, contribution });
+    const r = await api('createOrder', { door, name, phone: $('#phone').value, meals: CONTRIB ? 0 : meals, contribution });
     remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
     showPay(r.order, r.viewKey, true);
   } catch (x) { err.textContent = x.message; }
@@ -171,7 +181,6 @@ function showPay(o, viewKey, fresh) {
   $('#p-no').onclick = () => { $('#p-retry').hidden = false; scrollTo({ top: 0, behavior: 'smooth' }); };
   // coming back from the UPI app: bring the question into view
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') $('#p-yes').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
-  utrBox($('#p-utr'), o.ref, viewKey, () => location.replace(statusUrl(o.ref, viewKey) + '&new=1'), o.claimedUtr);
   if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
   // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
   if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);

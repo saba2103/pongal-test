@@ -137,6 +137,37 @@
     return cv;
   }
 
+  // Thank-you creative for contributions (no QR). Ancy's design can replace this.
+  async function thanksCanvas(o) {
+    try { await Promise.all(['600 30px Figtree', '400 80px Fraunces', 'italic 400 40px Fraunces'].map(f => document.fonts.load(f))); } catch (e) { }
+    const W = 1080, H = 1350, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), serif = 'Fraunces, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
+    ctx.fillStyle = COL.cream; ctx.fillRect(0, 0, W, H);
+    kolamBorder(ctx, W, H, 44);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = COL.terra; ctx.font = `600 30px ${sans}`; ctx.fillText(C.eventTitle.toUpperCase().split('').join(' '), W / 2, 180);
+    flower(ctx, W / 2, 330, 90, 12, COL.terra, COL.gold);
+    flower(ctx, W / 2, 330, 44, 8, COL.gold, COL.cream);
+    ctx.fillStyle = COL.olive; ctx.font = `400 120px ${serif}`; ctx.fillText('Thank you', W / 2, 560);
+    let name = o.name; ctx.font = `italic 400 72px ${serif}`;
+    while (ctx.measureText(name).width > W - 220 && name.length > 3) name = name.slice(0, -2) + '…';
+    ctx.fillText(name, W / 2, 670);
+    ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Door ' + o.door, W / 2, 740);
+    const pill = `${rupees(o.contribution)} CONTRIBUTION`; ctx.font = `700 44px ${sans}`;
+    const pw = ctx.measureText(pill).width + 80;
+    ctx.fillStyle = COL.terra; rr(ctx, (W - pw) / 2, 800, pw, 80, 40); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(pill, W / 2, 856);
+    ctx.fillStyle = '#5f6359'; ctx.font = `500 34px ${sans}`;
+    ['for lighting up the Bhogi fire, the Pongal pots,', 'the kids\' games, the prizes and the DJ night.'].forEach((l, i) => ctx.fillText(l, W / 2, 980 + i * 50));
+    ctx.fillStyle = COL.olive; ctx.font = `italic 400 44px ${serif}`; ctx.fillText('Happy Pongal!', W / 2, 1160);
+    return cv;
+  }
+  async function thanksFile(o) {
+    const cv = await thanksCanvas(o);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return { cv, blob, file: new File([blob], `thank-you-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
+  }
   async function couponFile(o, token) {
     const cv = await couponCanvas(o, token);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
@@ -160,23 +191,6 @@
 
   // Opens a chat with the committee's WhatsApp bot with "TICKET <ref>-<key>" typed in.
   const waTicketLink = (ref, viewKey) => C.whatsappBot ? `https://wa.me/${String(C.whatsappBot).replace(/\D/g, '')}?text=${encodeURIComponent(`Send my Sankranti lunch ticket 🎟️ ${ref}-${viewKey}`)}` : '';
-  // "Paid but no ticket yet?" box: the resident pastes the 12-digit UPI ref (UTR).
-  function utrBox(el, ref, viewKey, onPaid, claimed) {
-    el.innerHTML = `<details${claimed ? ' open' : ''}><summary class="muted" style="cursor:pointer">Help the desk find your payment (optional)</summary>
-      <p class="muted" style="margin:8px 0">Open your payment app, tap this payment and copy the 12-digit <b>UPI Ref No.</b> (or UTR). Paste it here and the desk can confirm you faster.</p>
-      <div class="row"><input class="utr-in" inputmode="numeric" maxlength="16" placeholder="12-digit UPI ref" value="${esc(claimed || '')}" style="flex:1;min-width:0"><button class="btn line small utr-go" type="button">Match my payment</button></div>
-      <p class="err utr-err" role="alert"></p><p class="muted utr-ok"></p></details>`;
-    if (claimed) el.querySelector('.utr-ok').textContent = 'Thanks! The desk will use this to find your payment.';
-    el.querySelector('.utr-go').onclick = async () => {
-      const b = el.querySelector('.utr-go'), e = el.querySelector('.utr-err'); e.textContent = ''; b.disabled = true;
-      try {
-        const r = await api('claimUtr', { ref, viewKey, utr: el.querySelector('.utr-in').value });
-        if (r.order.status === 'paid') return onPaid();
-        el.querySelector('.utr-ok').textContent = 'Thanks! The desk will use this to find your payment.';
-      } catch (x) { e.textContent = x.message; }
-      b.disabled = false;
-    };
-  }
   // "Your ticket comes on WhatsApp at +91 …  Wrong number? Change it"
   const fmtPhone = p => String(p || '').replace(/^91(\d{5})(\d{5})$/, '+91 $1 $2');
   function phoneBox(el, ref, viewKey, phone) {
@@ -194,5 +208,5 @@
     };
     show();
   }
-  window.P = { phoneBox, utrBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  window.P = { thanksFile, phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();
