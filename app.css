@@ -1,0 +1,64 @@
+/* Rough look borrowed from the festival site. Ancy's final design replaces this. */
+:root{--ink:#262d26;--olive:#304333;--deep:#233a2d;--terra:#a45e40;--terra-d:#8f4c31;--gold:#aa956b;--gold-t:#8a6b3c;--line:#ebe5d9;--muted:#5f6359;--soft:#faf7f1;--ok:#2f6b3a;--okbg:#e7f2e5;--bad:#a3342a;--badbg:#fbe9e6;--warn:#8a5a00;--warnbg:#fdf3dc;--serif:"Fraunces",Georgia,serif;--sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:420;color:var(--olive);line-height:1.1;margin:0}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--terra);outline-offset:2px;border-radius:6px}
+.top{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+.top .in{max-width:760px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.brand{font:italic 400 22px/1 var(--serif);color:var(--olive);text-decoration:none}
+.brand b{font:600 16px var(--sans);color:var(--terra);font-style:normal}
+.top .sp{flex:1}
+.top small{color:var(--muted)}
+main{max-width:760px;margin:auto;padding:24px 20px 80px}
+.lbl{font:600 14px/1.3 var(--sans);color:var(--terra);margin:0 0 8px}
+.lead{color:var(--muted);margin-top:8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+.soft{background:var(--soft)}
+.field{display:grid;gap:6px;margin-top:16px}
+.field label{font-weight:600}
+.field .hint{font-size:14px;color:var(--muted)}
+input[type=text],input[type=tel],input[type=number],input[type=search],input[type=password]{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid #d9d2c2;border-radius:12px;background:#fff;font-size:17px}
+input:focus{border-color:var(--olive);outline:none}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 22px;border-radius:12px;border:1.5px solid transparent;font-weight:600;text-decoration:none;background:none}
+.btn.primary{background:var(--terra);color:#fff}
+.btn.primary:hover{background:var(--terra-d)}
+.btn.line{border-color:var(--olive);color:var(--olive);background:#fff}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.small{min-height:40px;padding:8px 14px;font-size:15px;border-radius:10px}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.55;cursor:default}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid #d9d2c2;border-radius:12px;overflow:hidden}
+.stepper button{width:50px;height:50px;border:0;background:var(--soft);font-size:24px;color:var(--olive)}
+.stepper output{min-width:52px;text-align:center;font:600 20px var(--sans)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #d9d2c2;background:#fff;font-weight:600}
+.chip[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;margin-top:20px;padding-top:16px;border-top:1px dashed #d9d2c2}
+.total strong{font:500 30px var(--serif);color:var(--olive)}
+.err{color:var(--bad);font-weight:600;margin-top:12px}
+.err:empty{display:none}
+.note{display:flex;gap:10px;font-size:14.5px;color:var(--muted);margin-top:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:600;word-break:break-word}
+.qrbox{display:grid;justify-items:center;gap:10px;margin-top:16px}
+.qrbox canvas{border-radius:14px;box-shadow:0 8px 30px rgba(48,67,51,.12)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13.5px;font-weight:700}
+.pill.pending{background:var(--warnbg);color:var(--warn)}
+.pill.paid{background:var(--okbg);color:var(--ok)}
+.pill.cancelled{background:#eee;color:#666}
+.coupon-img{width:100%;max-width:420px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.15);display:block;margin:16px auto 0}
+.list{list-style:none;padding:0;margin:0}
+.muted{color:var(--muted)}
+.center{text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--deep);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;transition:.25s;z-index:50;width:max-content;max-width:min(90vw,420px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:var(--bad)}
+.hidden{display:none!important}

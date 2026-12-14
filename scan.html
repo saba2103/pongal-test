@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lunch scanner · Makar Sankranti 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#233a2d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+main{padding-top:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:5px;border-radius:14px}
+.tabs button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:700;color:var(--muted)}
+.tabs button[aria-selected=true]{background:#fff;color:var(--olive);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.cam{position:relative;margin-top:14px;border-radius:18px;overflow:hidden;background:#111;aspect-ratio:1/1}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.cam .msg{position:absolute;inset:auto 0 0;padding:12px;text-align:center;color:#fff;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.cam .start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;color:#fff;text-align:center;padding:20px}
+.result{border-radius:18px;padding:20px;margin-top:14px;border:2px solid}
+.result.ok{background:var(--okbg);border-color:var(--ok)}
+.result.bad{background:var(--badbg);border-color:var(--bad)}
+.result.warn{background:var(--warnbg);border-color:#d9a640}
+.result .big{font:700 30px/1.15 var(--sans);margin:0}
+.result.ok .big{color:var(--ok)}.result.bad .big{color:var(--bad)}.result.warn .big{color:var(--warn)}
+.result .who{font:500 26px var(--serif);color:var(--olive);margin-top:8px}
+.meals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}
+.meals div{background:#fff;border-radius:12px;padding:8px}
+.meals b{display:block;font:700 28px var(--sans)}
+.meals span{font-size:13px;color:var(--muted)}
+.logl{font-size:14px;color:var(--muted);margin-top:10px}
+.admit{display:flex;gap:10px;align-items:center;margin-top:14px}
+.admit .btn{flex:1}
+.hit{padding:14px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="#">Sankranti <b>2027</b></a><span class="sp"></span><small id="who">Lunch entry</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
+<main>
+  <section id="login" class="card" style="max-width:420px;margin:30px auto">
+    <h2>Lunch entry scanner</h2>
+    <p class="muted" style="margin-top:6px">Enter the volunteer PIN.</p>
+    <form id="login-f"><div class="field"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"></div>
+    <div class="field"><input id="by" type="text" placeholder="Your name (logged with each entry)"></div>
+    <p class="err" id="login-err"></p><button class="btn primary wide" style="margin-top:12px">Start</button></form>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="tabs" role="tablist"><button role="tab" id="t-scan" aria-selected="true">Scan QR</button><button role="tab" id="t-door" aria-selected="false">Search door</button></div>
+
+    <div id="p-scan">
+      <div class="cam" id="cam">
+        <video id="video" playsinline muted></video><div class="frame"></div><div class="msg" id="cam-msg">Point at the coupon QR</div>
+        <div class="start" id="cam-start"><p>Camera is off</p><button class="btn primary" id="start">Start camera</button><p class="muted" id="cam-err" style="color:#ffd9cf"></p></div>
+      </div>
+      <label class="btn line wide" style="margin-top:10px" for="photo">Scan from photo</label><input type="file" id="photo" accept="image/*" capture="environment" class="hidden">
+      <div id="scan-result"></div>
+      <details class="muted" style="margin-top:14px;font-size:14px"><summary>Testing: paste a coupon code instead of scanning</summary><input type="text" id="manual-token" placeholder="PGL1.XXXX.4.xxxxxxxx" style="margin-top:6px"></details>
+    </div>
+
+    <div id="p-door" class="hidden">
+      <form id="door-f" class="row" style="margin-top:14px;flex-wrap:nowrap"><input type="search" id="door" placeholder="Door number, e.g. C-302" autocapitalize="characters"><button class="btn primary">Find</button></form>
+      <div id="door-result"></div>
+    </div>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="common.js"></script>
+<script>
+const { $, esc, time, dateTime, api, toast } = P;
+let key = localStorage.getItem('pgl-scan') || '', by = localStorage.getItem('pgl-by') || '';
+$('#by').value = by;
+
+// ---------- login ----------
+$('#login-f').onsubmit = async e => {
+  e.preventDefault(); key = $('#pin').value.trim(); by = $('#by').value.trim(); localStorage.setItem('pgl-by', by);
+  try { await api('scanSearch', { key, door: 'X0' }); enter(); }
+  catch (x) { $('#login-err').textContent = x.message; }
+};
+function enter() {
+  localStorage.setItem('pgl-scan', key);
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
+  if (by) $('#who').textContent = by;
+}
+$('#logout').onclick = () => { localStorage.removeItem('pgl-scan'); location.reload(); };
+if (key) enter();
+
+// ---------- tabs ----------
+function show(t) {
+  $('#t-scan').setAttribute('aria-selected', t === 'scan'); $('#t-door').setAttribute('aria-selected', t === 'door');
+  $('#p-scan').classList.toggle('hidden', t !== 'scan'); $('#p-door').classList.toggle('hidden', t !== 'door');
+  if (t === 'door') { stopCam(); $('#door').focus(); }
+}
+$('#t-scan').onclick = () => show('scan'); $('#t-door').onclick = () => show('door');
+
+// ---------- camera ----------
+let stream, busy = false, lastToken = '', lastAt = 0, detector = null;
+const video = $('#video'), work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { } }
+
+$('#start').onclick = startCam;
+async function startCam() {
+  $('#cam-err').textContent = '';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    $('#cam-start').classList.add('hidden'); requestAnimationFrame(tick);
+  } catch (e) { $('#cam-err').textContent = 'Camera blocked. Allow camera access for this site, or use Scan from photo or Search door.'; }
+}
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('#cam-start').classList.remove('hidden'); }
+
+async function tick() {
+  if (!stream) return;
+  if (!busy && video.readyState >= 2) {
+    let text = null;
+    try {
+      if (detector) { const r = await detector.detect(video); if (r[0]) text = r[0].rawValue; }
+      else {
+        const s = Math.min(video.videoWidth, video.videoHeight), d = Math.min(640, s);
+        work.width = work.height = d;
+        wctx.drawImage(video, (video.videoWidth - s) / 2, (video.videoHeight - s) / 2, s, s, 0, 0, d, d);
+        const img = wctx.getImageData(0, 0, d, d), r = jsQR(img.data, d, d, { inversionAttempts: 'dontInvert' });
+        if (r) text = r.data;
+      }
+    } catch (e) { }
+    // ignore the same code for 4 s so a coupon held in view isn't processed twice
+    if (text && !(text === lastToken && Date.now() - lastAt < 4000)) { lastToken = text; lastAt = Date.now(); await handleToken(text); }
+  }
+  setTimeout(() => requestAnimationFrame(tick), 120);
+}
+// Fallback when live camera is blocked: take or pick a photo of the coupon.
+$('#photo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
+    let text = null;
+    if (detector) { const r = await detector.detect(c); if (r[0]) text = r[0].rawValue; }
+    if (!text) { const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (r) text = r.data; }
+    if (text) { lastToken = text; lastAt = Date.now(); await handleToken(text); }
+    else { beep(false); $('#scan-result').innerHTML = `<div class="result bad"><p class="big">No QR found</p><p class="logl">Try again closer, with the whole QR in the photo, or use Search door.</p></div>`; }
+  } catch (x) { toast('Could not read that photo', 'bad'); }
+};
+$('#manual-token').onchange = e => { const t = e.target.value.trim(); if (t) handleToken(t); e.target.value = ''; };
+
+function beep(ok) {
+  try { navigator.vibrate && navigator.vibrate(ok ? 80 : [80, 60, 80]); const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = ok ? 880 : 220; o.connect(a.destination); o.start(); o.stop(a.currentTime + (ok ? .12 : .35)); } catch (e) { }
+}
+
+// ---------- results ----------
+function mealsBox(o) { return `<div class="meals"><div><b>${o.meals}</b><span>paid</span></div><div><b>${o.used}</b><span>used</span></div><div><b>${o.meals - o.used}</b><span>left</span></div></div>`; }
+function logLines(log) {
+  const s = (log || []).filter(l => l.action === 'served');
+  return s.length ? `<p class="logl">${s.map(l => `${time(l.time)}: ${l.count} admitted (${l.method}${l.by ? ', ' + esc(l.by) : ''})`).join('<br>')}</p>` : '';
+}
+function admitControls(o, method) {
+  const left = o.meals - o.used;
+  return `<div class="admit"><div class="stepper"><button type="button" data-step="-1" aria-label="Fewer">−</button><output data-n>${left}</output><button type="button" data-step="1" aria-label="More">+</button></div><button class="btn ok" data-admit="${o.ref}" data-method="${method}" data-max="${left}">Admit ${left}</button></div>`;
+}
+function wireAdmit(root, after) {
+  root.querySelectorAll('.admit').forEach(box => {
+    const out = box.querySelector('[data-n]'), btn = box.querySelector('[data-admit]'), max = +btn.dataset.max;
+    box.querySelectorAll('[data-step]').forEach(s => s.onclick = () => { const n = Math.min(max, Math.max(1, +out.textContent + +s.dataset.step)); out.textContent = n; btn.textContent = `Admit ${n}`; });
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { const r = await api('redeem', { key, ref: btn.dataset.admit, count: +out.textContent, method: btn.dataset.method, by }); beep(true); after(r, +out.textContent); }
+      catch (x) { beep(false); toast(x.message, 'bad'); btn.disabled = false; }
+    };
+  });
+}
+
+async function handleToken(token) {
+  busy = true;
+  const box = $('#scan-result');
+  box.innerHTML = `<div class="result warn"><p class="big">Checking…</p></div>`;
+  try {
+    const { order: o, log } = await api('scanVerify', { key, token });
+    const left = o.meals - o.used;
+    if (left <= 0) {
+      beep(false);
+      box.innerHTML = `<div class="result bad"><p class="big">Already used</p><p class="who">${esc(o.name)} · ${esc(o.door)}</p><p style="margin-top:6px;font-weight:600">All ${o.meals} meal${o.meals > 1 ? 's' : ''} used, last at ${time(o.lastUsedAt)}</p>${mealsBox(o)}${logLines(log)}<button class="btn line wide" style="margin-top:14px" data-next>Scan next</button></div>`;
+    } else {
+      beep(true);
+      box.innerHTML = `<div class="result ${o.used ? 'warn' : 'ok'}"><p class="big">${o.used ? 'Partly used' : 'Valid coupon'}</p><p class="who">${esc(o.name)} · ${esc(o.door)}</p>${mealsBox(o)}${logLines(log)}${admitControls(o, 'qr')}<button class="btn line wide" style="margin-top:10px" data-next>Cancel</button></div>`;
+      wireAdmit(box, (r, n) => {
+        const u = r.order;
+        box.innerHTML = `<div class="result ok"><p class="big">✓ Admitted ${n}</p><p class="who">${esc(u.name)} · ${esc(u.door)}</p>${mealsBox(u)}<button class="btn primary wide" style="margin-top:14px" data-next>Scan next</button></div>`;
+        wireNext(box); setTimeout(() => { if (box.querySelector('.result.ok [data-next]')) box.innerHTML = ''; }, 6000);
+      });
+    }
+  } catch (x) {
+    beep(false);
+    box.innerHTML = `<div class="result bad"><p class="big">Not valid</p><p style="margin-top:6px;font-weight:600">${esc(x.message)}</p><p class="logl">Use Search door to check the booking by door number.</p><button class="btn line wide" style="margin-top:14px" data-next>Scan next</button></div>`;
+  }
+  wireNext(box);
+  busy = false;
+}
+function wireNext(box) { box.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { box.innerHTML = ''; lastToken = ''; }); }
+
+// ---------- manual fallback ----------
+$('#door-f').onsubmit = async e => { e.preventDefault(); await searchDoor(); };
+async function searchDoor() {
+  const box = $('#door-result'), door = $('#door').value.trim();
+  if (!door) return;
+  box.innerHTML = `<p class="muted" style="margin-top:14px">Searching…</p>`;
+  try {
+    const { orders } = await api('scanSearch', { key, door });
+    if (!orders.length) { box.innerHTML = `<div class="result bad"><p class="big">No booking for ${esc(door)}</p><p class="logl">Send them to the payment desk.</p></div>`; return; }
+    box.innerHTML = orders.map(o => {
+      if (o.status !== 'paid') return `<div class="hit"><b>${esc(o.name)}</b> · ref ${o.ref} <span class="pill pending">Not paid</span><p class="muted">${o.meals} meal${o.meals === 1 ? '' : 's'} · ₹${o.amount} waiting for confirmation. Send to the payment desk.</p></div>`;
+      if (!o.meals) return `<div class="hit"><b>${esc(o.name)}</b> · ref ${o.ref} <span class="pill paid">Paid</span><p class="muted">Contribution only, no meals.</p></div>`;
+      const left = o.meals - o.used;
+      return `<div class="hit"><b>${esc(o.name)}</b> · ${esc(o.door)} · ref ${o.ref} <span class="pill paid">Paid</span>${mealsBox(o)}${left > 0 ? admitControls(o, 'manual') : `<p style="margin-top:10px;font-weight:700;color:var(--bad)">All used, last at ${time(o.lastUsedAt)}</p>`}</div>`;
+    }).join('');
+    wireAdmit(box, (r, n) => { toast(`Admitted ${n} for ${r.order.door}`); searchDoor(); });
+  } catch (x) { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+}
+</script>
+</body>
+</html>

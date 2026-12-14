@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pongal payments demo</title>
+<meta name="claude:search" content="A phone-first demo of a community festival's lunch coupon and contribution flow. Residents book and pay by UPI, a payment desk marks bookings paid and issues QR coupons, and volunteers scan coupons at the dining entry. Three tabs switch between the resident, desk and scanner views; data stays on the device.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--olive:#304333;--terra:#a45e40;--line:#ebe5d9;--soft:#faf7f1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:15px/1.4 Figtree,system-ui,sans-serif;color:#262d26;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--olive);color:#fff}
+.bar p{margin:0;flex:1;font-size:13.5px}
+.bar b{font-weight:700}
+.bar button{border:1px solid rgba(255,255,255,.6);background:none;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px Figtree,sans-serif;min-height:36px}
+.views{flex:1;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+iframe[hidden]{display:none}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;min-height:56px;font:600 14px Figtree,sans-serif;color:#5f6359;display:grid;place-items:center;gap:2px;padding:6px 4px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button[aria-selected=true]{color:var(--terra)}
+nav button:focus-visible{outline:3px solid var(--terra);outline-offset:-3px}
+</style>
+</head>
+<body>
+<div class="bar"><p><b>Demo.</b> Data stays on this phone, no real payment. Desk PIN <b>1111</b>, scanner PIN <b>2222</b>.</p><button id="reset" type="button">Reset</button></div>
+<div class="views">
+  <iframe id="v-pay" title="Resident: book and pay" src="pay.html"></iframe>
+  <iframe id="v-desk" title="Payment desk" hidden></iframe>
+  <iframe id="v-scan" title="Lunch scanner" hidden></iframe>
+</div>
+<nav role="tablist">
+  <button role="tab" data-v="pay" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 10h16M8 15h3"/></svg>Resident</button>
+  <button role="tab" data-v="desk" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7H4V5h11"/></svg>Payment desk</button>
+  <button role="tab" data-v="scan" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/></svg>Scanner</button>
+</nav>
+<script>
+{
+  const src = { pay: 'pay.html', desk: 'admin.html', scan: 'scan.html' };
+  const tabs = [...document.querySelectorAll('nav button')];
+  function show(v) {
+    tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+    for (const k in src) {
+      const f = document.getElementById('v-' + k);
+      if (k === v) { f.hidden = false; if (k === 'desk' || !f.getAttribute('src')) f.src = src[k]; } // desk reloads to show the latest bookings
+      else f.hidden = true;
+    }
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
+  const reset = document.getElementById('reset');
+  reset.addEventListener('click', () => {
+    if (reset.dataset.armed) { try { localStorage.clear(); } catch (e) { } location.reload(); return; }
+    reset.dataset.armed = 1; reset.textContent = 'Tap again to clear';
+    setTimeout(() => { delete reset.dataset.armed; reset.textContent = 'Reset'; }, 3000);
+  });
+}
+</script>
+</body>
+</html>

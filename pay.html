@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pay · Makar Sankranti 2027</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.item{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.item h3{font-size:22px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.big{font:500 44px var(--serif);color:var(--olive)}
+.notebox{font:600 18px/1.3 ui-monospace,Menlo,monospace;background:var(--soft);border:1px dashed var(--gold);padding:10px 12px;border-radius:10px;word-break:break-all}
+.mine li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../index.html">Sankranti <b>2027</b></a><span class="sp"></span><small>Lunch &amp; contribution</small></div></header>
+<main>
+  <!-- step 1: form -->
+  <section id="step1">
+    <p class="lbl">Book &amp; pay</p>
+    <h1>Lunch coupons and festival contribution</h1>
+    <p class="lead">Pay by any UPI app. Your coupon appears on this phone once the payment desk confirms it.</p>
+
+    <form id="form" class="card" novalidate>
+      <div class="field"><label for="door">Door number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. C-302" required></div>
+      <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
+      <div class="field"><label for="phone">WhatsApp number <span class="muted">(optional)</span></label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="So the desk can send your coupon"></div>
+
+      <div class="card soft">
+        <div class="item">
+          <div><h3 id="meal-label"></h3><p class="muted" id="meal-detail"></p><p><b id="meal-price"></b> per person</p></div>
+          <div class="stepper"><button type="button" id="m-less" aria-label="Fewer meals">−</button><output id="meals" aria-live="polite">0</output><button type="button" id="m-more" aria-label="More meals">+</button></div>
+        </div>
+      </div>
+
+      <div class="card soft">
+        <h3 style="font-size:22px">Festival contribution</h3>
+        <p class="muted">Funds the Bhogi fire, Pongal, kids' activities, prizes and the DJ night.</p>
+        <div class="chips" id="chips" style="margin-top:12px"></div>
+        <div class="field hidden" id="other-wrap"><label for="other">Amount (₹)</label><input id="other" type="number" inputmode="numeric" min="0" step="50"></div>
+      </div>
+
+      <div class="total"><span>Total</span><strong id="total">₹0</strong></div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn primary wide" id="go" type="submit" style="margin-top:14px">Continue to pay</button>
+    </form>
+
+    <section class="card hidden" id="mine-card"><h3 style="font-size:20px">Your bookings on this phone</h3><ul class="list mine" id="mine"></ul></section>
+  </section>
+
+  <!-- step 2: pay -->
+  <section id="step2" class="hidden">
+    <p class="lbl">Step 2 of 2</p>
+    <h1>Pay <span id="p-amount"></span></h1>
+    <p class="lead">Your booking is saved as <b>waiting for payment</b>. Pay the exact amount with the note below, so the desk can match it.</p>
+    <div class="card">
+      <dl class="kv">
+        <dt>Pay to</dt><dd id="p-upi"></dd>
+        <dt>Amount</dt><dd id="p-amt2"></dd>
+        <dt>Booking</dt><dd id="p-what"></dd>
+      </dl>
+      <p class="muted" style="margin-top:14px">Payment note (filled in for you)</p>
+      <p class="notebox" id="p-note"></p>
+
+      <div id="mobile-pay" style="margin-top:18px">
+        <a class="btn primary wide" id="p-open">Open UPI app</a>
+        <div id="ios-apps" class="hidden"><p class="muted" style="margin-top:12px">Or open a specific app:</p><div class="apps" id="apps"></div></div>
+      </div>
+      <div class="qrbox" id="qrbox"><p class="muted" id="qr-hint">Scan with GPay, PhonePe, Paytm, CRED or any UPI app</p></div>
+      <div class="row" style="margin-top:14px;justify-content:center">
+        <button class="btn line small" type="button" id="copy-upi">Copy UPI ID</button>
+        <button class="btn line small" type="button" id="copy-note">Copy note</button>
+        <button class="btn line small" type="button" id="show-qr">Show QR</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:22px">After paying</h3>
+      <p class="muted" style="margin-top:6px">No screenshot needed. A volunteer matches your payment by the note and amount, usually within a few hours. Your coupon then appears on your booking page.</p>
+      <a class="btn line wide" id="p-status" style="margin-top:14px">Go to my booking page</a>
+    </div>
+    <p class="note" id="help"></p>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+const { C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
+let meals = 0, contribution = 0, other = false;
+
+$('#meal-label').textContent = C.mealLabel;
+$('#meal-detail').textContent = C.mealDetail;
+$('#meal-price').textContent = rupees(C.mealPrice);
+$('#help').textContent = C.helpText || '';
+
+function renderChips() {
+  $('#chips').innerHTML = C.contributionChips.map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${!other && contribution === v}">${v ? rupees(v) : 'None'}</button>`).join('')
+    + `<button type="button" class="chip" data-v="other" aria-pressed="${other}">Other</button>`;
+}
+function total() {
+  const t = meals * C.mealPrice + contribution;
+  $('#meals').textContent = meals;
+  $('#total').textContent = rupees(t);
+  $('#go').textContent = t ? `Continue to pay ${rupees(t)}` : 'Continue to pay';
+  return t;
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  other = b.dataset.v === 'other';
+  $('#other-wrap').classList.toggle('hidden', !other);
+  contribution = other ? Math.max(0, Math.floor(+$('#other').value || 0)) : +b.dataset.v;
+  if (other) $('#other').focus();
+  renderChips(); total();
+});
+$('#form').addEventListener('input', () => $('#err').textContent = '');
+$('#other').addEventListener('input', () => { contribution = Math.max(0, Math.floor(+$('#other').value || 0)); total(); });
+$("#m-less").onclick = () => { meals = Math.max(0, meals - 1); total(); };
+$("#m-more").onclick = () => { meals = Math.min(C.maxMeals, meals + 1); total(); };
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#err'); err.textContent = '';
+  const door = $('#door').value.trim(), name = $('#name').value.trim();
+  if (!door) return err.textContent = 'Enter your door number', $('#door').focus();
+  if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
+  if (!total()) return err.textContent = 'Pick at least one meal or a contribution';
+  if (contribution && contribution < C.minContribution) return err.textContent = `Minimum contribution is ${rupees(C.minContribution)}`;
+  const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving your booking…';
+  try {
+    const r = await api('createOrder', { door, name, phone: $('#phone').value, meals, contribution });
+    remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
+    showPay(r.order, r.viewKey, true);
+  } catch (x) { err.textContent = x.message; }
+  btn.disabled = false; total();
+});
+
+function showPay(o, viewKey, fresh) {
+  $('#step1').classList.add('hidden'); $('#step2').classList.remove('hidden'); scrollTo(0, 0);
+  const link = upiLink(o);
+  $('#p-amount').textContent = rupees(o.amount);
+  $('#p-amt2').textContent = rupees(o.amount);
+  $('#p-upi').textContent = `${C.payeeName} (${C.upiId})`;
+  $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Door ${o.door}`;
+  $('#p-note').textContent = o.note;
+  $('#p-open').href = link;
+  $('#p-status').href = statusUrl(o.ref, viewKey);
+  $('#apps').innerHTML = iosApps(o).map(([n, h]) => `<a class="btn line small" href="${esc(h)}">${n}</a>`).join('');
+  $('#ios-apps').classList.toggle('hidden', !isIOS);
+  $('#mobile-pay').classList.toggle('hidden', !isMobile);
+  const box = $('#qrbox'); box.querySelector('canvas')?.remove();
+  box.prepend(qrCanvas(link, 260));
+  box.classList.toggle('hidden', isMobile);
+  $('#show-qr').classList.toggle('hidden', !isMobile);
+  $('#show-qr').onclick = () => { box.classList.toggle('hidden'); $('#show-qr').textContent = box.classList.contains('hidden') ? 'Show QR' : 'Hide QR'; };
+  $('#copy-upi').onclick = () => copy(C.upiId, 'UPI ID copied');
+  $('#copy-note').onclick = () => copy(o.note, 'Note copied');
+  history.replaceState(null, '', `?ref=${o.ref}&k=${viewKey}#pay`);
+  // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
+  if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
+}
+async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch (e) { toast(t); } }
+
+// Re-open the pay step for an existing booking (?ref=..&k=..#pay)
+(async function init() {
+  renderChips(); total();
+  // the server decides prices; show its numbers
+  try { const c = await api('config'); C.mealPrice = c.mealPrice; C.minContribution = c.minContribution; $('#meal-price').textContent = rupees(C.mealPrice); total(); } catch (e) { }
+  const q = new URLSearchParams(location.search);
+  if (q.get('ref') && q.get('k')) {
+    try { const r = await api('getOrder', { ref: q.get('ref'), viewKey: q.get('k') }); if (r.order.status === 'pending') showPay(r.order, q.get('k'), false); else location.replace(statusUrl(r.order.ref, q.get('k'))); } catch (e) { }
+  }
+  const m = mine();
+  if (m.length) {
+    $('#mine-card').classList.remove('hidden');
+    $('#mine').innerHTML = m.map(b => `<li><span>Door ${esc(b.door)} · ${rupees(b.amount)} <span class="muted">· ref ${esc(b.ref)}</span></span><a href="${esc(statusUrl(b.ref, b.viewKey))}">View</a></li>`).join('');
+  }
+})();
+</script>
+</body>
+</html>

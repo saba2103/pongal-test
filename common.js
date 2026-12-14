@@ -1,0 +1,162 @@
+/* Shared helpers: API calls, UPI links, themed QR and coupon image. */
+(function () {
+  const C = window.PGL;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rupees = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+  const TZ = { timeZone: 'Asia/Kolkata' };
+  const time = iso => iso ? new Date(iso).toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', minute: '2-digit' }) : '';
+  const dateTime = iso => iso ? new Date(iso).toLocaleString('en-IN', { ...TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+
+  async function api(action, data = {}) {
+    const url = C.apiUrl || '/api';
+    let res;
+    try {
+      // text/plain keeps this a "simple" request, which Apps Script accepts cross-origin.
+      res = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }), redirect: 'follow' });
+    } catch (e) { throw Object.assign(new Error('No connection. Check your internet and try again.'), { code: 'network' }); }
+    let out;
+    try { out = await res.json(); } catch (e) { throw Object.assign(new Error('The server sent a bad reply. Try again.'), { code: 'server' }); }
+    if (!out.ok) throw Object.assign(new Error(out.error || 'Something went wrong'), { code: out.code });
+    return out;
+  }
+
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isMobile = isIOS || /Android|Mobile/i.test(ua);
+
+  function upiParams(order) {
+    return `pa=${encodeURIComponent(C.upiId)}&pn=${encodeURIComponent(C.payeeName)}&am=${Number(order.amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent(order.note)}`;
+  }
+  const upiLink = o => 'upi://pay?' + upiParams(o);
+  // iOS has no app chooser for upi://, so offer each app's own link as well.
+  const iosApps = o => [['GPay', 'gpay://upi/pay?'], ['PhonePe', 'phonepe://pay?'], ['Paytm', 'paytmmp://pay?']].map(([n, p]) => [n, p + upiParams(o)]);
+
+  const statusUrl = (ref, viewKey) => new URL(`status.html?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(viewKey)}`, location.href).href;
+
+  // ---------- my bookings, kept on this phone ----------
+  const MINE = 'pgl-mine';
+  const mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch (e) { return []; } };
+  const remember = b => localStorage.setItem(MINE, JSON.stringify([b, ...mine().filter(x => x.ref !== b.ref)].slice(0, 10)));
+
+  // ---------- themed QR ----------
+  const COL = { olive: '#304333', deep: '#233a2d', terra: '#a45e40', gold: '#aa956b', cream: '#faf7f1', line: '#ebe5d9' };
+
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  function flower(ctx, cx, cy, r, petals, fill, center) {
+    ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = fill;
+    for (let i = 0; i < petals; i++) {
+      ctx.rotate(Math.PI * 2 / petals);
+      ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.22, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = center; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Draws a scannable QR (error correction H) with dot modules, rounded
+  // terracotta finder eyes and a small kolam flower in the middle.
+  function drawQR(ctx, x, y, size, text) {
+    const qr = qrcode(0, 'H'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), quiet = 3, cell = size / (n + quiet * 2), ox = x + quiet * cell, oy = y + quiet * cell;
+    ctx.fillStyle = '#fff'; rr(ctx, x, y, size, size, cell * 2); ctx.fill();
+    const eye = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    const hole = Math.round(n * 0.26) | 1, h0 = (n - hole) / 2; // centre emblem area, about 7% of the code
+    const inHole = (r, c) => r >= h0 && r < h0 + hole && c >= h0 && c < h0 + hole;
+    // Round dots that melt into their neighbours: looks hand-drawn, and the
+    // solid runs keep it easy for phone cameras to read.
+    const on = (r, c) => r >= 0 && c >= 0 && r < n && c < n && qr.isDark(r, c) && !eye(r, c) && !inHole(r, c);
+    ctx.fillStyle = COL.deep;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (!on(r, c)) continue;
+      const px = ox + c * cell, py = oy + r * cell;
+      ctx.beginPath(); ctx.arc(px + cell / 2, py + cell / 2, cell * 0.5, 0, Math.PI * 2); ctx.fill();
+      if (on(r, c + 1)) ctx.fillRect(px + cell / 2, py, cell, cell);
+      if (on(r + 1, c)) ctx.fillRect(px, py + cell / 2, cell, cell);
+    }
+    [[0, 0], [0, n - 7], [n - 7, 0]].forEach(([r, c]) => {
+      const ex = ox + c * cell, ey = oy + r * cell;
+      ctx.fillStyle = COL.terra; rr(ctx, ex, ey, 7 * cell, 7 * cell, cell * 2.2); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(ctx, ex + cell, ey + cell, 5 * cell, 5 * cell, cell * 1.5); ctx.fill();
+      ctx.fillStyle = COL.deep; rr(ctx, ex + 2 * cell, ey + 2 * cell, 3 * cell, 3 * cell, cell * 0.9); ctx.fill();
+    });
+    const cx = ox + n * cell / 2, cy = oy + n * cell / 2, R = hole * cell / 2;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = COL.gold; ctx.lineWidth = cell * 0.35; ctx.beginPath(); ctx.arc(cx, cy, R * 0.92, 0, Math.PI * 2); ctx.stroke();
+    flower(ctx, cx, cy, R * 0.8, 8, COL.terra, COL.gold);
+  }
+
+  function qrCanvas(text, size = 320) {
+    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px';
+    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); drawQR(ctx, 0, 0, size, text);
+    return cv;
+  }
+
+  // ---------- coupon image (1080 x 1500, good for WhatsApp) ----------
+  function kolamBorder(ctx, W, H, m) {
+    const step = 36;
+    ctx.save();
+    for (let x = m; x <= W - m; x += step) for (const y of [m, H - m]) dot(x, y);
+    for (let y = m + step; y < H - m; y += step) for (const x of [m, W - m]) dot(x, y);
+    function dot(x, y) { ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = COL.terra; ctx.lineWidth = 3;
+    for (let x = m; x < W - m; x += step) for (const y of [m, H - m]) loop(x + step / 2, y);
+    for (let y = m; y < H - m; y += step) for (const x of [m, W - m]) loop(x, y + step / 2);
+    function loop(x, y) { ctx.beginPath(); ctx.ellipse(x, y, step * 0.36, step * 0.22, Math.PI / 4, 0, Math.PI * 2); ctx.stroke(); }
+    [[m, m], [W - m, m], [m, H - m], [W - m, H - m]].forEach(([x, y]) => flower(ctx, x, y, 34, 8, COL.terra, COL.gold));
+    ctx.restore();
+  }
+
+  async function couponCanvas(o, token) {
+    try { await Promise.all(['600 30px Figtree', '400 80px Fraunces', 'italic 400 40px Fraunces'].map(f => document.fonts.load(f))); } catch (e) { }
+    const W = 1080, H = 1500, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), serif = 'Fraunces, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
+    ctx.fillStyle = COL.cream; ctx.fillRect(0, 0, W, H);
+    kolamBorder(ctx, W, H, 44);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = COL.terra; ctx.font = `600 30px ${sans}`; ctx.fillText(C.eventTitle.toUpperCase().split('').join(' '), W / 2, 170);
+    ctx.fillStyle = COL.olive; ctx.font = `400 92px ${serif}`; ctx.fillText('Lunch coupon', W / 2, 270);
+    ctx.fillStyle = '#5f6359'; ctx.font = `500 32px ${sans}`; ctx.fillText(C.mealDetail, W / 2, 325);
+    const q = 600, qx = (W - q) / 2, qy = 370;
+    ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(48,67,51,.12)'; ctx.shadowBlur = 30; rr(ctx, qx - 20, qy - 20, q + 40, q + 40, 36); ctx.fill(); ctx.shadowBlur = 0;
+    drawQR(ctx, qx, qy, q, token);
+    let y = qy + q + 110;
+    ctx.fillStyle = COL.olive; ctx.font = `italic 400 64px ${serif}`;
+    let name = o.name; while (ctx.measureText(name).width > W - 220 && name.length > 3) name = name.slice(0, -2) + '…';
+    ctx.fillText(name, W / 2, y);
+    y += 70; ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Door ' + o.door, W / 2, y);
+    const pill = `${o.meals} MEAL${o.meals > 1 ? 'S' : ''}`; ctx.font = `700 44px ${sans}`;
+    const pw = ctx.measureText(pill).width + 80; y += 50;
+    ctx.fillStyle = COL.terra; rr(ctx, (W - pw) / 2, y, pw, 76, 38); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(pill, W / 2, y + 53);
+    ctx.fillStyle = '#5f6359'; ctx.font = `500 28px ${sans}`;
+    ctx.fillText(`Ref ${o.ref} · Show this at the dining entry`, W / 2, H - 100);
+    return cv;
+  }
+
+  async function couponFile(o, token) {
+    const cv = await couponCanvas(o, token);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return { cv, blob, file: new File([blob], `lunch-coupon-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
+  }
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function shareFile(file, text) {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return true; }
+    return false;
+  }
+
+  function toast(msg, kind) {
+    let t = $('#toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; t.className = 'show ' + (kind || '');
+    clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 3200);
+  }
+
+  window.P = { C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+})();

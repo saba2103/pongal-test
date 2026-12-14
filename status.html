@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My booking · Makar Sankranti 2027</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="pay.html">Sankranti <b>2027</b></a><span class="sp"></span><small>My booking</small></div></header>
+<main>
+  <p class="lbl" id="ref"></p>
+  <h1 id="title">Loading your booking…</h1>
+  <p class="lead" id="lead"></p>
+  <div id="body"></div>
+  <p class="note" id="help"></p>
+</main>
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+const { C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast } = P;
+const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
+$('#help').textContent = C.helpText || '';
+let timer;
+
+async function load() {
+  try {
+    const { order: o } = await api('getOrder', { ref, viewKey });
+    $('#ref').textContent = `Booking ${o.ref} · Door ${o.door}`;
+    const what = [o.meals ? `${o.meals} lunch coupon${o.meals > 1 ? 's' : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
+    const facts = `<dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Booking</dt><dd>${esc(what)}</dd><dt>Amount</dt><dd>${rupees(o.amount)}</dd><dt>Payment note</dt><dd>${esc(o.note)}</dd><dt>Booked</dt><dd>${dateTime(o.createdAt)}</dd>${o.paidAt ? `<dt>Confirmed</dt><dd>${dateTime(o.paidAt)}</dd>` : ''}</dl>`;
+    clearTimeout(timer);
+    if (o.status === 'pending') {
+      $('#title').innerHTML = 'Waiting for payment confirmation';
+      $('#lead').textContent = 'Once the payment desk matches your UPI payment, your coupon appears here. This page checks again every minute.';
+      $('#body').innerHTML = `<div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div></div>`;
+      $('#refresh').onclick = load;
+      timer = setTimeout(load, 60000);
+    } else if (o.status === 'cancelled') {
+      $('#title').textContent = 'This booking was cancelled';
+      $('#lead').textContent = 'Contact the payment desk if this looks wrong.';
+      $('#body').innerHTML = `<div class="card"><span class="pill cancelled">Cancelled</span>${facts}</div>`;
+    } else if (!o.meals) {
+      $('#title').textContent = 'Thank you for contributing!';
+      $('#lead').textContent = 'Your contribution is confirmed.';
+      $('#body').innerHTML = `<div class="card"><span class="pill paid">Paid</span>${facts}</div>`;
+    } else {
+      $('#title').textContent = 'Your lunch coupon is ready';
+      $('#lead').textContent = `Show this QR at the dining entry. It admits ${o.meals} ${o.meals > 1 ? 'people' : 'person'}${o.used ? `, ${o.meals - o.used} left` : ''}. Save it to your gallery in case the network is slow.`;
+      const { cv, blob, file } = await couponFile(o, o.token);
+      const img = new Image(); img.className = 'coupon-img'; img.alt = `Lunch coupon for ${o.name}, door ${o.door}, ${o.meals} meals`; img.src = cv.toDataURL('image/png');
+      $('#body').innerHTML = `<div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="dl">Save coupon</button><button class="btn line" id="sh">Share</button></div><div class="card"><span class="pill paid">Paid</span>${facts}</div>`;
+      $('#body').prepend(img);
+      if (C.demo) { const d = document.createElement('p'); d.className = 'note'; d.innerHTML = 'Demo: long-press the coupon to save it, or take a screenshot, then use <b>Scan from photo</b> in the Scanner tab. <button class="btn line small" id="cp">Copy coupon code</button>'; $('#body').append(d); $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(o.token); toast('Code copied'); } catch (e) { toast(o.token); } }; }
+      $('#dl').onclick = () => download(blob, file.name);
+      $('#sh').onclick = async () => { try { if (!await shareFile(file, 'My Sankranti lunch coupon')) download(blob, file.name); } catch (e) { } };
+    }
+  } catch (e) {
+    $('#title').textContent = e.code === 'notfound' ? 'Booking not found' : 'Could not load your booking';
+    $('#lead').textContent = e.message;
+    $('#body').innerHTML = `<button class="btn line" style="margin-top:16px" onclick="location.reload()">Try again</button>`;
+  }
+}
+load();
+</script>
+</body>
+</html>
