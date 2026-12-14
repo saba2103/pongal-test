@@ -6,7 +6,7 @@ Functional build only. The look borrows the festival site's colours and fonts; A
 
 | Page | Who | What it does |
 |---|---|---|
-| `pay.html` | Residents | Door, name, optional WhatsApp, lunch coupons (count) and festival contribution. "Continue to pay" saves a **waiting** booking with a **unique amount** (e.g. ₹500.37), then opens the UPI app chooser (Android), GPay/PhonePe/Paytm buttons (iPhone) or a QR (desktop), with amount and note filled in. The page keeps checking and jumps to the ticket as soon as the payment is confirmed. |
+| `pay.html` | Residents | Door, name, optional WhatsApp, lunch coupons (count) and festival contribution. "Continue to pay" saves a **waiting** booking then opens the UPI app chooser (Android), GPay/PhonePe/Paytm buttons (iPhone) or a QR (desktop), with amount and note filled in. The page keeps checking and jumps to the ticket as soon as the payment is confirmed. |
 | `status.html` | Residents | Their booking page (private link). Shows "waiting" until the payment is confirmed (checks every 4 seconds for 15 minutes), then the ticket image. The ticket downloads automatically once, plus **Download ticket**, **Share** and **Send to my WhatsApp** buttons. |
 | `admin.html` | Payment desk (admin PIN) | All bookings, totals, search by door, name, ref or amount. Only the payments the bank SMS could not match need a look: **Activity log** shows each unmatched credit (amount, UTR, SMS text). Mark paid / cancel / undo stay available. CSV export. |
 | `scan.html` | Dining entry volunteers (scanner PIN) | Camera scan. Checks the signature, shows name, door, meals paid / used / left, **Admit N** (defaults to all left). Rescan shows "Already used" with the time. **Search door** tab is the manual fallback: paid vs used meals, Approve, logged with time and volunteer name. |
@@ -17,7 +17,7 @@ The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 wi
 
 A UPI link gives the website no proof that someone paid. What does prove it is the bank's **credit alert SMS** on the phone of the account that receives the money. So:
 
-1. Every waiting booking gets its own paise (₹500.37, ₹500.81…). Bank SMS rarely include the UPI note, but they always include the amount, so the amount alone finds the booking. If the note does appear (`PGL K7M3`), that is used first.
+1. Bank alerts rarely include the UPI note, but they always include the amount. If the note does appear (`PGL K7M3`), that is used first; otherwise the one waiting booking with that exact amount is matched. Two waiting bookings with the same amount are left for the desk.
 2. An Android phone that gets that account's bank SMS runs the free, open-source **SMS to URL Forwarder** app ([F-Droid](https://f-droid.org/packages/tech.bogomolov.incomingsmsgateway/) or [GitHub](https://github.com/bogkonstantin/android_income_sms_gateway_webhook/releases); not on Play Store, Play Protect may warn, choose "Install anyway").
    - Add a rule: sender `*` (or the bank's sender ID, e.g. `HDFCBK` with "regular expression" on), text filter `(?i)credited|received`.
    - URL: `https://YOUR-SITE.vercel.app/api/pgl?sms=SMS_KEY` (`SMS_KEY` = a long random text you also set in Vercel). Keep the default JSON template.

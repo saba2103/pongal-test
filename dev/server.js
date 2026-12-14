@@ -19,7 +19,7 @@ const store = {
   listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log
 };
 const handle = pglCore({
-  settings: { adminKey: '1111', scannerKey: '2222', mealPrice: 250, minContribution: 100, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms', uniquePaise: true },
+  settings: { adminKey: '1111', scannerKey: '2222', mealPrice: 250, minContribution: 100, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
   store,
   now: () => new Date().toISOString(),
   random: () => crypto.randomInt(1 << 30) / (1 << 30),

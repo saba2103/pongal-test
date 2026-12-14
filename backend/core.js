@@ -37,19 +37,6 @@ function pglCore(env) {
     return str(S.eventCode + ' ' + ref + ' ' + door + ' ' + name, 40);
   }
   function paise(n) { return Math.round(+n * 100); }
-  // Bank credit SMS almost never carry the UPI note, so each waiting booking
-  // gets its own paise (₹250.37) and the credited amount alone finds it.
-  function uniqueAmount(base) {
-    if (!S.uniquePaise) return base;
-    var since = Date.parse(env.now()) - 7 * 864e5, taken = {};
-    env.store.listOrders().forEach(function (o) {
-      if (o.status === 'pending' && Date.parse(o.createdAt) > since && Math.floor(+o.amount) === base) taken[paise(o.amount) % 100] = 1;
-    });
-    var free = [];
-    for (var p = 1; p < 100; p++) if (!taken[p]) free.push(p);
-    if (!free.length) return base;
-    return (base * 100 + free[Math.floor(env.random() * free.length)]) / 100;
-  }
   // Reads a bank / UPI app credit alert. Returns null for debits and anything else.
   function parseCredit(text) {
     var t = String(text || '').replace(/\s+/g, ' ');
@@ -98,10 +85,12 @@ function pglCore(env) {
       if (meals < 0 || meals > S.maxMeals) throw err('input', 'Meals must be between 0 and ' + S.maxMeals);
       if (contribution < 0 || contribution > 100000) throw err('input', 'Check the contribution amount');
       if (contribution > 0 && contribution < S.minContribution) throw err('input', 'Minimum contribution is ₹' + S.minContribution);
-      var base = meals * S.mealPrice + contribution;
-      if (base <= 0) throw err('input', 'Pick at least one meal or a contribution');
+      var amount = meals * S.mealPrice + contribution;
+      if (amount <= 0) throw err('input', 'Pick at least one meal or a contribution');
+      phone = phone.replace(/^\+/, '').replace(/^0/, '');
+      if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
+      if (!/^91[6-9]\d{9}$/.test(phone)) throw err('input', 'Enter your 10-digit WhatsApp number');
       return env.withLock(function () {
-        var amount = uniqueAmount(base);
         var ref;
         for (var tries = 0; tries < 20; tries++) { ref = randomCode(4); if (!env.store.getOrder(ref)) break; }
         var o = {
