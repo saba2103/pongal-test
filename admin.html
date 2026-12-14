@@ -55,7 +55,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
         <div class="tabs" id="tabs"></div>
         <input type="search" id="search" placeholder="Search door, name, ref or amount" style="max-width:320px">
       </div>
-      <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Match each UPI credit in the bank app by <b>amount</b> and the <b>note</b> (it starts with the ref code), then mark it paid.</p>
+      <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Match each credit in the bank app by amount, name or UPI ref, then Mark paid. WhatsApp opens with the ticket message for that resident: tap send.</p>
       <div id="list" style="margin-top:8px"></div>
     </div>
   </section>
@@ -67,6 +67,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 <script src="common.js"></script>
 <script>
 const { C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, download, shareFile, toast } = P;
+const waNum = o => String(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1');
 const dlg = $('#dlg');
 let key = localStorage.getItem('pgl-admin') || '', by = localStorage.getItem('pgl-by') || '', orders = [], log = [], tab = 'pending', view = 'review';
 $('#by').value = by;
@@ -108,33 +109,33 @@ function render() {
   const counts = { pending: pend.length, paid: paid.length, all: orders.length };
   $('#tabs').innerHTML = [['pending', 'Waiting'], ['paid', 'Paid'], ['all', 'All']].map(([t, l]) => `<button class="chip" data-tab="${t}" aria-pressed="${tab === t}">${l} (${counts[t]})</button>`).join('');
   const s = $('#search').value.trim().toUpperCase().replace(/[\s-]/g, '');
-  const match = o => !s || [o.ref, String(o.door).replace('-', ''), String(o.name).toUpperCase(), String(o.amount)].some(v => v.includes(s));
+  const match = o => !s || [o.ref, String(o.door).replace('-', ''), String(o.name).toUpperCase(), String(o.amount), o.claimedUtr || ''].some(v => v.includes(s));
   const list = orders.filter(o => (tab === 'all' || o.status === tab) && match(o));
   $$('#views [data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   $('#tabs').classList.toggle('hidden', view === 'log');
-  $('#hint').textContent = view === 'review' ? 'Match each UPI credit in the bank app by amount and the note (it starts with the ref code), then mark it paid.' : view === 'table' ? 'Every booking, newest first. Export CSV opens in Excel or Google Sheets.' : 'Everything that happened: bookings, payments marked, meals served at the entry.';
+  $('#hint').textContent = view === 'review' ? 'Match each credit in the bank app by amount, name or UPI ref, then Mark paid. WhatsApp opens with the ticket message for that resident: tap send.' : view === 'table' ? 'Every booking, newest first. Export CSV opens in Excel or Google Sheets.' : 'Everything that happened: bookings, payments marked, meals served at the entry.';
   if (view === 'table') {
     const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
-    const cols = [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Contribution', o => o.contribution ? rupees(o.contribution) : '', 1], ['Amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Note', o => o.note]];
+    const cols = [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Contribution', o => o.contribution ? rupees(o.contribution) : '', 1], ['Amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['UTR', o => o.utr], ['WhatsApp', o => dateTime(o.waSentAt)], ['Note', o => o.note]];
     $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
     return;
   }
   if (view === 'log') {
-    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}` }[l.action] || l.action);
-    const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase()].some(v => v.includes(s)));
-    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Door</th><th>Ref</th><th>How</th><th>By</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method)}</td><td data-l="By">${esc(l.by)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
+    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Ticket sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
+    const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase(), String(l.detail || '').toUpperCase()].some(v => v.includes(s)));
+    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Door</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
     return;
   }
   $('#list').innerHTML = list.length ? list.map(o => `
     <div class="order">
       <div>
         <div class="who">${esc(o.door)} · ${esc(o.name)} <span class="pill ${o.status}">${o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled'}</span></div>
-        <div class="meta">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'No meals'}${o.contribution ? ` · ${rupees(o.contribution)} contribution` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}</div>
+        <div class="meta">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'No meals'}${o.contribution ? ` · ${rupees(o.contribution)} contribution` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}${o.claimedUtr && o.status === 'pending' ? ` · <b>UPI ref given: ${esc(o.claimedUtr)}</b>` : ''}${o.status === 'pending' ? (o.saidPaidAt ? ` · <b>says paid ${dateTime(o.saidPaidAt)}</b>` : ' · has not said paid') + (o.remindedAt ? ` · reminded ${dateTime(o.remindedAt)}` : '') : ''}</div>
         <p class="note">${esc(o.note)}</p>
       </div>
       <div class="amt">${rupees(o.amount)}</div>
-      <div class="acts">${o.status === 'pending' ? `<button class="btn ok small" data-act="paid" data-ref="${o.ref}">Mark paid</button><button class="btn line small" data-act="cancelled" data-ref="${o.ref}">Cancel</button>`
-        : o.status === 'paid' ? `${o.meals ? `<button class="btn primary small" data-act="coupon" data-ref="${o.ref}">Coupon</button>` : ''}${o.used ? '' : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Undo paid</button>`}`
+      <div class="acts">${o.status === 'pending' ? `<button class="btn ok small" data-act="paid" data-ref="${o.ref}">Mark paid</button>${waNum(o) ? `<button class="btn line small" data-act="remind" data-ref="${o.ref}">${o.remindedAt ? 'Not received · again' : 'Not received'}</button>` : ''}<button class="btn line small" data-act="cancelled" data-ref="${o.ref}">Cancel</button>`
+        : o.status === 'paid' ? `<button class="btn ${o.waSentAt ? 'line' : 'primary'} small" data-act="coupon" data-ref="${o.ref}">${o.waSentAt ? 'Sent ✓ · resend' : 'Send ticket'}</button>${o.used ? '' : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Undo paid</button>`}`
         : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Restore</button>`}</div>
     </div>`).join('') : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
 }
@@ -143,37 +144,75 @@ $('#list').onclick = async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const o = orders.find(x => x.ref === b.dataset.ref), act = b.dataset.act;
   if (act === 'coupon') return showCoupon(o);
+  if (act === 'remind') {
+    const pay = new URL(`pay.html?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
+    const msg = `Vanakkam ${o.name}! 🌾 We couldn't find your payment of ${rupees(o.amount)} for the Sankranti booking (door ${o.door}, ref ${o.ref}).\n\nIf it didn't go through, please try again here: ${pay}\n\nIf you did pay, just reply with the 12-digit UPI ref from your payment app and we'll sort it out.`;
+    window.open(`https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    try { const r = await api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }); o.remindedAt = r.at; render(); } catch (e) { }
+    return;
+  }
   const ask = { paid: `Mark ${o.door} ${o.name} as PAID (${rupees(o.amount)})?\nOnly if you can see this credit in the bank app.`, cancelled: `Cancel booking ${o.ref} for ${o.door}?`, pending: `Move ${o.ref} back to waiting?` }[act];
   if (!confirm(ask)) return;
   b.disabled = true;
   try {
     const r = await api('adminSetStatus', { key, ref: o.ref, status: act, by });
     Object.assign(o, r.order); render(); toast(act === 'paid' ? `${o.door} marked paid` : 'Updated');
-    if (act === 'paid' && o.meals) showCoupon(o);
+    if (act === 'paid') showCoupon(o);
   } catch (x) { toast(x.message, 'bad'); b.disabled = false; }
 };
 
+// After "Mark paid": opens WhatsApp on this phone with a personal message to the
+// resident. The /t/ link shows their ticket image as the preview in the chat.
+function waMessage(o) {
+  if (!o.meals) return `Vanakkam ${o.name}! 🌾 We received your festival contribution of ${rupees(o.contribution)} (door ${o.door}). Thank you for making Sankranti 2027 happen!`;
+  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sankranti lunch coupon for door ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat${o.contribution ? `, and thank you for your ${rupees(o.contribution)} contribution!` : '.'}\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+}
+// Step 1 opens their chat with the message (wa.me carries text only).
+// Step 2 hands the coupon image to WhatsApp via the share menu (phone) or the clipboard (laptop);
+// their chat is then at the top of the list.
 async function showCoupon(o) {
-  const { cv, blob, file } = await couponFile(o, o.token);
-  const link = statusUrl(o.ref, o.viewKey);
-  const msg = `Hi ${o.name}, your Sankranti lunch coupon (${o.meals} meal${o.meals > 1 ? 's' : ''}, door ${o.door}) is ready. Show the QR at the dining entry: ${link}`;
-  const wa = `https://wa.me/${(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}?text=${encodeURIComponent(msg)}`;
-  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">${o.meals} meals · ref ${o.ref}</p>
-    <img class="coupon-img" alt="Coupon" src="${cv.toDataURL('image/png')}" style="max-width:300px">
-    <div class="row" style="margin-top:14px;justify-content:center"><button class="btn primary small" id="c-share">Share image</button><button class="btn line small" id="c-dl">Download</button><a class="btn line small" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp link</a><button class="btn line small" id="c-copy">Copy link</button></div>`;
-  $('#c-dl').onclick = () => download(blob, file.name);
-  $('#c-share').onclick = async () => { try { if (!await shareFile(file, msg)) { download(blob, file.name); toast('Sharing not supported here, downloaded instead'); } } catch (e) { } };
-  $('#c-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(link); } };
+  const msg = waMessage(o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
+  let img = '', blob, file;
+  if (o.meals) {
+    const c = await couponFile(o, o.token); blob = c.blob; file = c.file;
+    img = c.cv.toDataURL('image/png');
+    api('saveTicketImage', { ref: o.ref, viewKey: o.viewKey, img: c.cv.toDataURL('image/jpeg', 0.88) }).catch(() => {});
+  }
+  const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+  const canCopy = !!(file && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  const step2 = !o.meals ? '' : canShare ? '<button class="btn primary small" id="c-share">2 · Share coupon image</button>'
+    : canCopy ? '<button class="btn primary small" id="c-copyimg">2 · Copy coupon image</button>' : '<button class="btn primary small" id="c-dl2">2 · Download coupon image</button>';
+  const how = !o.meals ? `Opens a chat with ${esc(o.name)} with the thank-you typed in. Tap send.`
+    : canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
+    : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the coupon: paste it into the chat (Ctrl+V) and send.`;
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">${o.meals ? `${o.meals} meals · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
+    ${img ? `<img class="coupon-img" alt="Coupon" src="${img}" style="max-width:260px">` : ''}
+    <p class="muted" style="margin-top:10px;font-size:14px">${how}</p>
+    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="c-wa" target="_blank" rel="noopener" href="${esc(wa)}">${o.meals ? '1 · ' : ''}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
+    <div class="row" style="margin-top:8px;justify-content:center">${o.meals ? '<button class="btn line small" id="c-dl">Download</button>' : ''}<button class="btn line small" id="c-copy">Copy message</button></div>`;
+  const sent = () => api('adminLogWhatsApp', { key, ref: o.ref, by }).then(r => { o.waSentAt = r.at; render(); }).catch(() => {});
+  if (o.meals) {
+    $('#c-dl').onclick = () => download(blob, file.name);
+    if ($('#c-dl2')) $('#c-dl2').onclick = () => { download(blob, file.name); sent(); };
+    if ($('#c-share')) $('#c-share').onclick = async () => {
+      try { await navigator.share({ files: [file], text: `Sankranti lunch coupon · ${o.name} · Door ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}` }); sent(); } catch (e) { }
+    };
+    if ($('#c-copyimg')) $('#c-copyimg').onclick = async () => {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Coupon copied. Paste it in the chat.'); sent(); }
+      catch (e) { download(blob, file.name); toast('Could not copy, downloaded instead'); }
+    };
+  } else if ($('#c-wa')) $('#c-wa').addEventListener('click', sent);
+  $('#c-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(msg); } };
   dlg.showModal();
 }
 
 $('#csv').onclick = () => {
   if (view === 'log') {
-    const cols = ['time', 'action', 'count', 'door', 'ref', 'method', 'by'];
+    const cols = ['time', 'action', 'count', 'door', 'ref', 'method', 'by', 'detail'];
     const rows = [cols.join(',')].concat(log.map(l => cols.map(c => `"${String(l[c] ?? '').replace(/"/g, '""')}"`).join(',')));
     return download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-activity.csv');
   }
-  const cols = ['ref', 'door', 'name', 'phone', 'meals', 'used', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy'];
+  const cols = ['ref', 'door', 'name', 'phone', 'meals', 'used', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'utr', 'waSentAt'];
   const rows = [cols.join(',')].concat(orders.map(o => cols.map(c => `"${String(o[c] ?? '').replace(/"/g, '""')}"`).join(',')));
   download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-bookings.csv');
 };

@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/t/:id", "destination": "/api/pgl?t=:id" }]
+}

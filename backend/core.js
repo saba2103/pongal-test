@@ -27,7 +27,7 @@ function pglCore(env) {
     return s;
   }
   function requireKey(key, role) {
-    var ok = role === 'admin' ? key === S.adminKey : (key === S.scannerKey || key === S.adminKey);
+    var ok = role === 'admin' ? key === S.adminKey : role === 'sms' ? (!!S.smsKey && key === S.smsKey) : (key === S.scannerKey || key === S.adminKey);
     if (!key || !ok) throw err('auth', 'Wrong PIN');
   }
   function sign(ref, meals) { return env.hmac(TOKEN_PREFIX + '.' + ref + '.' + meals).slice(0, 16); }
@@ -36,21 +36,47 @@ function pglCore(env) {
     // UPI notes are short; keep it under ~40 chars so every app shows it whole.
     return str(S.eventCode + ' ' + ref + ' ' + door + ' ' + name, 40);
   }
+  function markAutoPaid(o, c, info) {
+    var patch = { status: 'paid', paidAt: env.now(), paidBy: 'auto', utr: c.utr, paidAmount: c.amount };
+    env.store.updateOrder(o.ref, patch);
+    for (var k in patch) o[k] = patch[k];
+    log(o, 'status:paid', 0, 'sms', 'auto', info);
+  }
+  function paise(n) { return Math.round(+n * 100); }
+  // Reads a bank / UPI app credit alert. Returns null for debits and anything else.
+  function parseCredit(text) {
+    var t = String(text || '').replace(/\s+/g, ' ');
+    var c = t.search(/credited|received|deposited|\bcredit\b/i);
+    if (c < 0) return null;
+    var d = t.search(/debited|\bsent\b|paid to|withdrawn|\bdebit\b/i);
+    if (d >= 0 && d < c) return null;
+    if (/\botp\b|one time password/i.test(t)) return null;
+    var m = t.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);
+    if (!m) return null;
+    var amount = +m[1].replace(/,/g, '');
+    if (!(amount > 0)) return null;
+    var u = t.match(/(?:utr|ref(?:erence)?(?: no\.?| number)?|upi)[^\d]{0,12}(\d{12})\b/i) || t.match(/\b(\d{12})\b/);
+    return { amount: amount, utr: u ? u[1] : '' };
+  }
   function publicOrder(o) {
     return {
       ref: o.ref, door: o.door, name: o.name, meals: +o.meals, contribution: +o.contribution,
       amount: +o.amount, note: o.note, status: o.status, createdAt: o.createdAt,
-      paidAt: o.paidAt || null, used: +o.used || 0, lastUsedAt: o.lastUsedAt || null
+      paidAt: o.paidAt || null, used: +o.used || 0, lastUsedAt: o.lastUsedAt || null,
+      autoPaid: o.paidBy === 'auto', claimedUtr: o.claimedUtr || ''
     };
   }
   function adminOrder(o) {
     var p = publicOrder(o);
-    p.phone = o.phone || ''; p.paidBy = o.paidBy || ''; p.viewKey = o.viewKey;
+    p.phone = o.phone || ''; p.paidBy = o.paidBy || ''; p.viewKey = o.viewKey; p.utr = o.utr || ''; p.waSentAt = o.waSentAt || ''; p.saidPaidAt = o.saidPaidAt || ''; p.remindedAt = o.remindedAt || '';
     if (o.status === 'paid' && +o.meals > 0) p.token = tokenFor(o);
     return p;
   }
-  function log(o, action, count, method, by) {
-    env.store.appendLog({ time: env.now(), ref: o.ref, door: o.door, action: action, count: count || 0, method: method || '', by: str(by, 30) });
+  function log(o, action, count, method, by, detail, extra) {
+    var e = { time: env.now(), ref: o.ref, door: o.door, action: action, count: count || 0, method: method || '', by: str(by, 30) };
+    if (detail) e.detail = str(detail, 200);
+    for (var x in extra || {}) e[x] = extra[x];
+    env.store.appendLog(e);
   }
 
   var actions = {
@@ -68,6 +94,9 @@ function pglCore(env) {
       if (contribution > 0 && contribution < S.minContribution) throw err('input', 'Minimum contribution is ₹' + S.minContribution);
       var amount = meals * S.mealPrice + contribution;
       if (amount <= 0) throw err('input', 'Pick at least one meal or a contribution');
+      phone = phone.replace(/^\+/, '').replace(/^0/, '');
+      if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
+      if (!/^91[6-9]\d{9}$/.test(phone)) throw err('input', 'Enter your 10-digit WhatsApp number');
       return env.withLock(function () {
         var ref;
         for (var tries = 0; tries < 20; tries++) { ref = randomCode(4); if (!env.store.getOrder(ref)) break; }
@@ -78,7 +107,8 @@ function pglCore(env) {
         };
         env.store.insertOrder(o);
         log(o, 'created', meals, 'web', name);
-        return { order: publicOrder(o), viewKey: o.viewKey };
+        var out = publicOrder(o); out.phone = o.phone;
+        return { order: out, viewKey: o.viewKey };
       });
     },
 
@@ -87,7 +117,22 @@ function pglCore(env) {
       if (!o || o.viewKey !== p.viewKey) throw err('notfound', 'Booking not found');
       var out = publicOrder(o);
       if (o.status === 'paid' && +o.meals > 0) out.token = tokenFor(o);
+      out.phone = o.phone || '';
       return { order: out };
+    },
+
+    // Resident fixes their WhatsApp number from their booking page.
+    updatePhone: function (p) {
+      var phone = String(p.phone || '').replace(/[^\d]/g, '').replace(/^0/, '');
+      if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
+      if (!/^91[6-9]\d{9}$/.test(phone)) throw err('input', 'Enter your 10-digit WhatsApp number');
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey) throw err('notfound', 'Booking not found');
+        env.store.updateOrder(o.ref, { phone: phone });
+        log(o, 'phone', 0, 'web', o.name, 'WhatsApp number changed');
+        return { phone: phone };
+      });
     },
 
     adminList: function (p) {
@@ -113,6 +158,106 @@ function pglCore(env) {
         log(o, 'status:' + status, 0, 'admin', p.by);
         for (var k in patch) o[k] = patch[k];
         return { order: adminOrder(o) };
+      });
+    },
+
+    // Called by the SMS forwarder on the phone that receives the money (or the
+    // Gmail alert script). Marks the matching waiting booking paid, no desk needed.
+    ingestCredit: function (p) {
+      requireKey(p.key, 'sms');
+      var text = str(p.text, 600), c = parseCredit(text);
+      if (!c) return { matched: false, reason: 'not a credit alert' };
+      return env.withLock(function () {
+        if (c.utr && env.store.listOrders().some(function (o) { return o.utr === c.utr; })) return { matched: false, reason: 'duplicate', utr: c.utr };
+        var pending = env.store.listOrders().filter(function (o) { return o.status === 'pending'; });
+        var since = Date.parse(env.now()) - (S.matchMinutes || 30) * 60000;
+        var same = function (o) { return paise(o.amount) === paise(c.amount); };
+        var recent = function (o) { return Date.parse(o.createdAt) > since || Date.parse(o.payOpenedAt || 0) > since; };
+        // 0) the resident already pasted this UPI ref on their booking page
+        var byClaim = c.utr ? pending.filter(function (o) { return o.claimedUtr === c.utr; }) : [];
+        // 1) the note made it into the alert: "PGL K7M3 ..."
+        var byRef = pending.filter(function (o) { return new RegExp('\\b' + S.eventCode + '\\W*' + o.ref + '\\b', 'i').test(text); });
+        // 2) the amount, among bookings started in the last 30 minutes (old abandoned
+        //    ones would clash), else among all waiting bookings if only one has it
+        var open = pending.filter(function (o) { return same(o) && !o.claimedUtr; });
+        var byAmt = open.filter(recent);
+        if (!byAmt.length) byAmt = open;
+        var hit = byClaim.length === 1 ? byClaim[0] : byRef.length === 1 && paise(byRef[0].amount) <= paise(c.amount) ? byRef[0] : byAmt.length === 1 ? byAmt[0] : null;
+        var info = 'Rs ' + c.amount + (c.utr ? ' UTR ' + c.utr : '') + (p.from ? ' via ' + str(p.from, 20) : '');
+        if (!hit) {
+          log({ ref: '', door: '' }, 'credit:unmatched', 0, 'sms', 'auto', info + (byAmt.length > 1 ? ' (' + byAmt.length + ' bookings waiting with this amount)' : '') + ' :: ' + text, { utr: c.utr, amount: c.amount });
+          return { matched: false, reason: byAmt.length > 1 ? 'ambiguous' : 'no booking with this amount', amount: c.amount };
+        }
+        markAutoPaid(hit, c, info);
+        return { matched: true, ref: hit.ref };
+      });
+    },
+
+    // Resident pastes the 12-digit UPI ref from their payment app. Matches a credit
+    // that already arrived, or is kept so the next alert with that ref matches.
+    claimUtr: function (p) {
+      var utr = String(p.utr || '').replace(/\D/g, '');
+      if (!/^\d{12}$/.test(utr)) throw err('input', 'The UPI reference is the 12-digit number in your payment app (UTR / UPI Ref No.)');
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey) throw err('notfound', 'Booking not found');
+        if (o.status !== 'pending') return { order: publicOrder(o) };
+        if (env.store.listOrders().some(function (x) { return x.utr === utr || (x.claimedUtr === utr && x.ref !== o.ref); })) throw err('input', 'This UPI reference is already used on another booking. Ask the payment desk.');
+        var credit = env.store.listLog().filter(function (e) { return e.action === 'credit:unmatched' && e.utr === utr; })[0];
+        if (credit && paise(credit.amount) >= paise(o.amount)) {
+          markAutoPaid(o, { utr: utr, amount: credit.amount }, 'Rs ' + credit.amount + ' UTR ' + utr + ' (ref given by resident)');
+        } else {
+          env.store.updateOrder(o.ref, { claimedUtr: utr }); o.claimedUtr = utr;
+          log(o, 'utr:claimed', 0, 'web', o.name, 'UTR ' + utr + (credit ? ' (credit found but amount is Rs ' + credit.amount + ')' : ' (waiting for the bank alert)'));
+        }
+        return { order: publicOrder(o) };
+      });
+    },
+    saidPaid: function (p) {
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey || o.status !== 'pending') return {};
+        env.store.updateOrder(o.ref, { saidPaidAt: env.now() });
+        log(o, 'saidpaid', 0, 'web', o.name);
+        return {};
+      });
+    },
+    touchPay: function (p) {
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey || o.status !== 'pending') return {};
+        env.store.updateOrder(o.ref, { payOpenedAt: env.now() });
+        return {};
+      });
+    },
+
+    // Server-side only (WhatsApp bot): looks up a booking from "ref + viewKey".
+    ticketFor: function (p) {
+      if (!p.internal) throw err('input', 'Unknown action');
+      var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+      if (!o || o.viewKey !== str(p.viewKey, 12).toUpperCase()) return { order: null };
+      return { order: publicOrder(o), phone: o.phone || '' };
+    },
+    adminLogWhatsApp: function (p) {
+      requireKey(p.key, 'admin');
+      var remind = p.kind === 'remind';
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o) throw err('notfound', 'Booking not found');
+        var at = env.now();
+        env.store.updateOrder(o.ref, remind ? { remindedAt: at } : { waSentAt: at });
+        log(o, remind ? 'whatsapp:remind' : 'whatsapp', 0, 'desk', p.by, 'to ' + (o.phone || ''));
+        return { at: at };
+      });
+    },
+    markWhatsApp: function (p) {
+      if (!p.internal) throw err('input', 'Unknown action');
+      return env.withLock(function () {
+        var o = env.store.getOrder(p.ref);
+        if (!o) return {};
+        env.store.updateOrder(o.ref, { waSentAt: env.now() });
+        log(o, 'whatsapp', 0, 'whatsapp', str(p.to, 15));
+        return {};
       });
     },
 
@@ -157,7 +302,8 @@ function pglCore(env) {
     }
   };
 
-  return function handle(req) {
+  return function handle(req, internal) {
+    if (req) req.internal = !!internal;
     try {
       var fn = actions[req && req.action];
       if (!fn) throw err('input', 'Unknown action');

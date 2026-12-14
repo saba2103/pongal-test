@@ -24,12 +24,12 @@
   <section id="step1">
     <p class="lbl">Book &amp; pay</p>
     <h1>Lunch coupons and festival contribution</h1>
-    <p class="lead">Pay by any UPI app. Your coupon appears on this phone once the payment desk confirms it.</p>
+    <p class="lead">Pay by any UPI app. Your lunch ticket appears on this phone a few seconds after you pay.</p>
 
     <form id="form" class="card" novalidate>
       <div class="field"><label for="door">Door number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. C-302" required></div>
       <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
-      <div class="field"><label for="phone">WhatsApp number <span class="muted">(optional)</span></label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="So the desk can send your coupon"></div>
+      <div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile, for your ticket" required></div>
 
       <div class="card soft">
         <div class="item">
@@ -57,7 +57,7 @@
   <section id="step2" class="hidden">
     <p class="lbl">Step 2 of 2</p>
     <h1>Pay <span id="p-amount"></span></h1>
-    <p class="lead">Your booking is saved as <b>waiting for payment</b>. Pay the exact amount with the note below, so the desk can match it.</p>
+    <p class="lead">Pay the <b>exact amount</b> shown. Your ticket appears here once the payment reaches us.</p>
     <div class="card">
       <dl class="kv">
         <dt>Pay to</dt><dd id="p-upi"></dd>
@@ -79,9 +79,13 @@
       </div>
     </div>
     <div class="card">
-      <h3 style="font-size:22px">After paying</h3>
-      <p class="muted" style="margin-top:6px">No screenshot needed. A volunteer matches your payment by the note and amount, usually within a few hours. Your coupon then appears on your booking page.</p>
-      <a class="btn line wide" id="p-status" style="margin-top:14px">Go to my booking page</a>
+      <h3 style="font-size:22px">Did your payment go through?</h3>
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="p-yes">Yes, I've paid</button><button class="btn line" type="button" id="p-no">It failed or I cancelled</button></div>
+      <p class="muted" id="p-retry" style="margin-top:10px" hidden>No problem. If a payment fails, no money is taken. Tap <b>Open UPI app</b> above to try again, or try another UPI app.</p>
+      <p class="muted" style="margin-top:12px">No screenshot needed. The payment desk confirms payments a few times a day.</p>
+      <div id="p-phone" style="margin-top:10px"></div>
+      <div id="p-utr" style="margin-top:12px"></div>
+      <a class="btn line wide hidden" id="p-status" style="margin-top:14px">Go to my booking page</a>
     </div>
     <p class="note" id="help"></p>
   </section>
@@ -90,7 +94,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
+const { phoneBox, utrBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
 let meals = 0, contribution = 0, other = false;
 
 $('#meal-label').textContent = C.mealLabel;
@@ -128,6 +132,7 @@ $('#form').addEventListener('submit', async e => {
   const door = $('#door').value.trim(), name = $('#name').value.trim();
   if (!door) return err.textContent = 'Enter your door number', $('#door').focus();
   if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
+  if (!/^(\+?91|0)?[6-9]\d{9}$/.test($('#phone').value.replace(/[\s-]/g, ''))) return err.textContent = 'Enter your 10-digit WhatsApp number', $('#phone').focus();
   if (!total()) return err.textContent = 'Pick at least one meal or a contribution';
   if (contribution && contribution < C.minContribution) return err.textContent = `Minimum contribution is ${rupees(C.minContribution)}`;
   const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving your booking…';
@@ -160,8 +165,30 @@ function showPay(o, viewKey, fresh) {
   $('#copy-upi').onclick = () => copy(C.upiId, 'UPI ID copied');
   $('#copy-note').onclick = () => copy(o.note, 'Note copied');
   history.replaceState(null, '', `?ref=${o.ref}&k=${viewKey}#pay`);
+  watch(o.ref, viewKey);
+  phoneBox($('#p-phone'), o.ref, viewKey, o.phone);
+  $('#p-yes').onclick = async () => { try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { } location.href = statusUrl(o.ref, viewKey); };
+  $('#p-no').onclick = () => { $('#p-retry').hidden = false; scrollTo({ top: 0, behavior: 'smooth' }); };
+  // coming back from the UPI app: bring the question into view
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') $('#p-yes').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  utrBox($('#p-utr'), o.ref, viewKey, () => location.replace(statusUrl(o.ref, viewKey) + '&new=1'), o.claimedUtr);
+  if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
   // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
   if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
+}
+// Checks every few seconds (only while the page is on screen) and jumps to the ticket once paid.
+let watching;
+function watch(ref, viewKey) {
+  clearTimeout(watching);
+  const started = Date.now();
+  const tick = async () => {
+    if (document.visibilityState === 'visible') {
+      try { const r = await api('getOrder', { ref, viewKey }); if (r.order.status !== 'pending') return location.replace(statusUrl(ref, viewKey) + '&new=1'); } catch (e) { }
+    }
+    watching = setTimeout(tick, Date.now() - started < 15 * 60000 ? 4000 : 30000);
+  };
+  watching = setTimeout(tick, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clearTimeout(watching); watching = setTimeout(tick, 800); } });
 }
 async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch (e) { toast(t); } }
 
