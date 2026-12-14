@@ -29,7 +29,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { phoneBox, utrBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
+const { phoneBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
 const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
 $('#help').textContent = C.helpText || '';
 let timer; const opened = Date.now();
@@ -41,7 +41,7 @@ async function load() {
     const what = [o.meals ? `${o.meals} lunch coupon${o.meals > 1 ? 's' : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
     const facts = `<dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Booking</dt><dd>${esc(what)}</dd><dt>Amount</dt><dd>${rupees(o.amount)}</dd><dt>Payment note</dt><dd>${esc(o.note)}</dd><dt>Booked</dt><dd>${dateTime(o.createdAt)}</dd>${o.paidAt ? `<dt>Confirmed</dt><dd>${dateTime(o.paidAt)}</dd>` : ''}</dl>`;
     clearTimeout(timer);
-    if (o.status === 'pending' && $('#utr')) {
+    if (o.status === 'pending' && $('#phone')) {
       // already showing the waiting card; don't wipe what they're typing
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'pending') {
@@ -51,9 +51,8 @@ async function load() {
         <p class="prov-ev">${esc(C.eventTitle)}</p><p class="prov-t">${o.meals ? 'Lunch booking' : 'Contribution'}</p>
         <p class="prov-n">${esc(o.name)}</p><p class="prov-d">Door ${esc(o.door)}${o.meals ? ` · ${o.meals} meal${o.meals > 1 ? 's' : ''}` : ''} · ${rupees(o.amount)}</p>
         <p class="prov-s">Verifying your payment<br><small>Not valid for entry. Your coupon comes on WhatsApp.</small></p></div>
-      <div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="phone" style="margin-top:14px"></div><div id="utr" style="margin-top:8px"></div></div>`;
+      <div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="phone" style="margin-top:14px"></div></div>`;
       phoneBox($('#phone'), o.ref, viewKey, o.phone);
-      utrBox($('#utr'), o.ref, viewKey, load, o.claimedUtr);
       $('#refresh').onclick = load;
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'cancelled') {
