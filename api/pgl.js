@@ -8,8 +8,10 @@
 const crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
 
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// The Vercel integration may add a prefix (e.g. STORAGE_KV_REST_API_URL), so match by suffix.
+const envEnding = (...ends) => { const k = Object.keys(process.env).find(k => ends.some(e => k === e || k.endsWith('_' + e)) && !/READ_ONLY/.test(k)); return k ? process.env[k] : ''; };
+const URL_ = envEnding('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL');
+const TOKEN = envEnding('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN');
 const P = process.env.REDIS_PREFIX || 'pgl';
 
 async function redis(cmds) {
@@ -46,7 +48,10 @@ const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const send = o => res.status(200).json(o);
-  if (!URL_ || !TOKEN) return send({ ok: false, error: 'Storage is not connected yet. In Vercel, add Storage > Upstash for Redis to this project and redeploy.' });
+  if (!URL_ || !TOKEN) {
+    const seen = Object.keys(process.env).filter(k => /REDIS|KV|UPSTASH/.test(k)); // names only, never values
+    return send({ ok: false, error: 'Storage is not connected yet. In Vercel, add Storage > Upstash for Redis to this project and redeploy.' + (seen.length ? ' Storage variables found: ' + seen.join(', ') : ' No storage variables found in this deployment.') });
+  }
   if (!process.env.SECRET || !process.env.ADMIN_KEY || !process.env.SCANNER_KEY) return send({ ok: false, error: 'Set SECRET, ADMIN_KEY and SCANNER_KEY in Vercel environment variables, then redeploy.' });
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }
