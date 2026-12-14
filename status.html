@@ -8,6 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<style>
+.prov{margin:18px auto 0;max-width:360px;padding:28px 22px;text-align:center;background:#faf7f1;border:2px dashed #aa956b;border-radius:22px}
+.prov p{margin:0}.prov-ev{font:600 12px Figtree,sans-serif;letter-spacing:.2em;color:#a45e40;text-transform:uppercase}
+.prov-t{font:400 34px Fraunces,Georgia,serif;color:#304333;margin-top:6px!important}
+.prov-n{font:italic 400 26px Fraunces,Georgia,serif;color:#304333;margin-top:18px!important}.prov-d{font:600 16px Figtree,sans-serif;margin-top:6px!important}
+.prov-s{margin-top:20px!important;padding:12px;border-radius:14px;background:#f3e6d6;color:#7a4a2f;font:700 16px Figtree,sans-serif}.prov-s small{font-weight:500}
+</style>
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="pay.html">Sankranti <b>2027</b></a><span class="sp"></span><small>My booking</small></div></header>
@@ -22,7 +29,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { utrBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
+const { phoneBox, utrBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
 const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
 $('#help').textContent = C.helpText || '';
 let timer; const opened = Date.now();
@@ -38,9 +45,14 @@ async function load() {
       // already showing the waiting card; don't wipe what they're typing
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'pending') {
-      $('#title').innerHTML = 'Waiting for your payment';
-      $('#lead').textContent = `Your ticket appears here automatically a few seconds after ${rupees(o.amount)} reaches us. Paid a different amount? The payment desk will match it by hand.`;
-      $('#body').innerHTML = `<div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="utr" style="margin-top:14px"></div></div>`;
+      $('#title').innerHTML = 'Booking received';
+      $('#lead').textContent = `The payment desk confirms payments a few times a day. Your ticket with the entry QR then comes to you on WhatsApp. You don't need to come back here.`;
+      $('#body').innerHTML = `<div class="prov" role="img" aria-label="Booking received, payment being confirmed, not valid for entry">
+        <p class="prov-ev">${esc(C.eventTitle)}</p><p class="prov-t">${o.meals ? 'Lunch booking' : 'Contribution'}</p>
+        <p class="prov-n">${esc(o.name)}</p><p class="prov-d">Door ${esc(o.door)}${o.meals ? ` · ${o.meals} meal${o.meals > 1 ? 's' : ''}` : ''} · ${rupees(o.amount)}</p>
+        <p class="prov-s">Payment being confirmed<br><small>Not valid for entry. Your ticket comes on WhatsApp.</small></p></div>
+      <div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="phone" style="margin-top:14px"></div><div id="utr" style="margin-top:8px"></div></div>`;
+      phoneBox($('#phone'), o.ref, viewKey, o.phone);
       utrBox($('#utr'), o.ref, viewKey, load, o.claimedUtr);
       $('#refresh').onclick = load;
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);

@@ -7,48 +7,32 @@ Functional build only. The look borrows the festival site's colours and fonts; A
 | Page | Who | What it does |
 |---|---|---|
 | `pay.html` | Residents | Door, name, optional WhatsApp, lunch coupons (count) and festival contribution. "Continue to pay" saves a **waiting** booking then opens the UPI app chooser (Android), GPay/PhonePe/Paytm buttons (iPhone) or a QR (desktop), with amount and note filled in. The page keeps checking and jumps to the ticket as soon as the payment is confirmed. |
-| `status.html` | Residents | Their booking page (private link). Shows "waiting" until the payment is confirmed (checks every 4 seconds for 15 minutes), then the ticket image. The ticket downloads automatically once, plus **Download ticket**, **Share** and **Send to my WhatsApp** buttons. |
-| `admin.html` | Payment desk (admin PIN) | All bookings, totals, search by door, name, ref or amount. Only the payments the bank SMS could not match need a look: **Activity log** shows each unmatched credit (amount, UTR, SMS text). Mark paid / cancel / undo stay available. CSV export. |
+| `status.html` | Residents | Their booking page (private link, also reached from the WhatsApp `/t/` link). "Booking received" card (no QR) until paid, then the ticket image. The ticket downloads automatically once, plus **Download ticket** and **Share**. |
+| `admin.html` | Payment desk (admin PIN) | All bookings, totals, search by door, name, ref, amount or UPI ref. **Mark paid** opens WhatsApp with the ticket message; **Remind** for unpaid ones; cancel / undo. Activity log, CSV export. |
 | `scan.html` | Dining entry volunteers (scanner PIN) | Camera scan. Checks the signature, shows name, door, meals paid / used / left, **Admit N** (defaults to all left). Rescan shows "Already used" with the time. **Search door** tab is the manual fallback: paid vs used meals, Approve, logged with time and volunteer name. |
 
 The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 with a secret kept on the server), never the person's details. Edited or made-up codes are rejected.
 
-## Automatic payment confirmation (free)
+## How a booking flows (desk confirms, ticket on WhatsApp, free)
 
-A UPI link gives the website no proof that someone paid. What does prove it is the bank's **credit alert SMS** on the phone of the account that receives the money. So:
+1. **Resident books** (door, name, WhatsApp number, meals, contribution) and taps **Continue to pay**. The booking is saved as **waiting** at that moment, before any money moves. The UPI app opens with amount and note filled in.
+2. **Back from the UPI app** the page asks *Did your payment go through?*
+   - **It failed or I cancelled** shows "no money is taken if it fails, try again".
+   - **Yes, I've paid** opens the booking page with a **Booking received** card (name, door, meals, "Payment being confirmed · not valid for entry", no QR). It shows the WhatsApp number the ticket will go to, with **Wrong number? Change it**, and an optional box for the 12-digit UPI ref to help the desk.
+   The website cannot tell whether a UPI payment worked (UPI apps do not report back), so nothing with a QR is shown until the desk confirms.
+3. **Payment desk** (`admin.html`) matches credits in the bank app by amount, name or UPI ref (search works on all three) and taps **Mark paid**. WhatsApp opens on the desk phone with a personal message to that resident, already typed:
+   > Vanakkam Ravi! 🌾 Your payment is confirmed. Here is your Sankranti lunch ticket for door C-302: 2 meals… `https://SITE/t/K7M3-ABCD2345`
+   The desk taps send. The `/t/` link shows the **ticket image as the link preview** in the chat (the desk page uploads the image when it opens the message), and opens the ticket page with the QR and Download. Rows show **Send ticket / Sent ✓** so nobody is missed.
+4. **Never paid?** Waiting rows show "says paid" or "has not said paid", and a **Remind** button that opens WhatsApp with "we haven't received your payment… pay here: link… or reply with your UPI ref". Before entries close, remind or cancel whatever is still waiting.
 
-1. A booking is saved as **waiting** when the resident taps "Continue to pay". Bank alerts rarely include the UPI note, but always include the amount and the 12-digit UPI ref (UTR). The server matches in this order:
-   - a waiting booking where the resident already pasted that UPI ref,
-   - the note, if the alert has it (`PGL K7M3`),
-   - the one waiting booking with that exact amount started in the last 30 minutes (`MATCH_MINUTES`), so old abandoned bookings don't clash; if none is that recent, the one waiting booking with that amount.
-   If two recent bookings share the amount, neither is guessed. Their pages show **"Paid, but no ticket after 2 minutes?"**, where the resident pastes the UPI ref from their payment app and it matches at once.
-2. An Android phone that gets that account's bank SMS runs the free, open-source **SMS to URL Forwarder** app ([F-Droid](https://f-droid.org/packages/tech.bogomolov.incomingsmsgateway/) or [GitHub](https://github.com/bogkonstantin/android_income_sms_gateway_webhook/releases); not on Play Store, Play Protect may warn, choose "Install anyway").
-   - Add a rule: sender `*` (or the bank's sender ID, e.g. `HDFCBK` with "regular expression" on), text filter `(?i)credited|received`.
-   - URL: `https://YOUR-SITE.vercel.app/api/pgl?sms=SMS_KEY` (`SMS_KEY` = a long random text you also set in Vercel). Keep the default JSON template.
-   - Allow autostart and turn off battery optimisation for the app. Tap **Test**: the Activity log should show nothing for a test message (it is not a credit), and a real ₹1 payment should mark a booking paid within seconds.
-3. The server reads the amount and the UTR, ignores debits, OTPs and repeats of the same UTR, and marks the one waiting booking with that exact amount as **paid (auto)**. Anything it cannot match (wrong amount, two bookings with the same amount) goes to the Activity log as "Payment not matched" for the desk.
+Only paid bookings scan at the dining entry, so a failed or abandoned payment never becomes a working ticket.
 
-No Android phone on the receiving account? `backend/gmail-alerts.gs` does the same from the bank's credit alert **emails** (Google Apps Script, runs every minute, free).
+Messages go from the desk's own WhatsApp, one at a time with a tap, so there is no ban risk and no Meta setup.
 
-Risks to know: if the phone is off or out of network, confirmations wait until it is back (the app retries). A resident who edits the amount in their UPI app lands in "not matched" and the desk fixes it by hand. Anyone with the SMS_KEY could fake a credit, so keep it secret.
+## Optional extras (off unless configured)
 
-## Ticket on WhatsApp (free, official)
-
-The free way that cannot get a number banned: the resident sends the first message, and the bot answers in that chat.
-
-- On the ticket page, **Send to my WhatsApp** opens a chat with the committee number with `Send my Sankranti lunch ticket 🎟️ K7M3-ABCD2345` typed in. The resident taps send.
-- The bot (WhatsApp Cloud API, webhook = `/api/pgl`) checks the code, then replies with the ticket image and a personal caption: "Vanakkam Ravi! Here is your Sankranti lunch ticket for Door C-302: 3 meals…". Change the text with `WA_CAPTION` (placeholders `{name} {door} {meals} {ref} {detail}`; `{detail}` = `MEAL_DETAIL`).
-- Replies to a message the resident sent are **service messages: 1,000 free per month per number** (Meta pricing from 1 Oct 2026). Sending a ticket without the resident writing first needs a paid **utility template** (₹0.115 each in India, needs a card on the Meta account), so it is not used.
-
-Setup (once, about 30 minutes):
-1. A phone number for the bot that is **not** on WhatsApp (a spare SIM works; you need it only to receive the verification code).
-2. [developers.facebook.com](https://developers.facebook.com) > Create app > Business > add **WhatsApp**. In WhatsApp > API Setup, add the number and verify it. Note the **Phone number ID**.
-3. Make a permanent token: Business settings > System users > Add (admin) > Assign the app > Generate token with `whatsapp_business_messaging` and `whatsapp_business_management`.
-4. Vercel variables: `WA_TOKEN` (that token), `WA_PHONE_ID`, `WA_VERIFY` (any text). Redeploy.
-5. WhatsApp > Configuration > Webhook: URL `https://YOUR-SITE.vercel.app/api/pgl`, verify token = `WA_VERIFY`. Subscribe to **messages**.
-6. `config.js`: `whatsappBot: "91XXXXXXXXXX"` (the bot number). The button then appears on ticket pages.
-
-Avoid unofficial tools that drive a normal WhatsApp account (whatsapp-web.js, Baileys, bulk-sender apps): they break WhatsApp's terms and the number can be banned, often mid-event.
+- **Automatic matching from bank alerts:** `POST /api/pgl?sms=SMS_KEY` with `{"text": "<bank credit SMS or email>"}` marks the matching waiting booking paid (UPI ref pasted by the resident, then the note, then the one booking with that amount started in the last 30 minutes). Feed it with the *SMS to URL Forwarder* Android app or `backend/gmail-alerts.gs`. Many banks send no SMS for small UPI credits (HDFC: none at ₹500 or less from 1 Jan 2027) and most omit the note, so test with your bank first.
+- **WhatsApp Cloud API bot** (`WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `config.js whatsappBot`): residents tap "Send to my WhatsApp" and a committee number replies with the ticket image. Needs a Meta developer app and a spare SIM; replies are free up to 1,000 a month.
 
 ## Try it on your laptop (needs Node.js)
 
@@ -63,8 +47,7 @@ The pages are static; `api/pgl.js` is the backend (a Vercel function) and stores
    - `ADMIN_KEY` payment desk PIN, `SCANNER_KEY` volunteer PIN
    - `SECRET` long random text (signs the coupon QR codes; never change it once coupons go out)
    - `MEAL_PRICE` rupees per meal (`1` for the test), `MIN_CONTRIBUTION` (`1` for the test)
-   - `SMS_KEY` long random text for the SMS forwarder (see Automatic payment confirmation)
-   - Optional WhatsApp bot: `WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `WA_CAPTION`, `MEAL_DETAIL`
+   - Optional extras: `SMS_KEY`, `MATCH_MINUTES`, `WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `WA_CAPTION`, `MEAL_DETAIL`
 3. Redeploy. Open `/pay.html`, `/admin.html`, `/scan.html`.
 
 `config.js` holds the UPI ID shown to residents. It is set to a personal UPI ID for the ₹1 trial: switch it to the committee's merchant UPI ID before going live.
@@ -84,6 +67,6 @@ Use this instead of Vercel + Redis if you want bookings to land in a Google Shee
 ## Things to know
 
 - **UPI ID:** `pongal-test@upi` is a placeholder. Use a merchant/business UPI ID (free from GPay for Business, PhonePe Business, Paytm Business). Some apps limit or block prefilled-amount links to personal UPI IDs.
-- **Matching payments:** automatic from the bank SMS (see above). The desk only handles what lands in "Payment not matched". Residents don't send screenshots or UTRs.
+- **Matching payments:** the desk matches credits in the bank app; residents may add their UPI ref. No screenshots.
 - **Do not change** `SECRET` after coupons go out, or every issued coupon stops scanning.
 - The Sheet is the record. Avoid editing the Orders tab by hand while the desk is working; use the admin page.

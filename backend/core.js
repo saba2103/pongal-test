@@ -68,7 +68,7 @@ function pglCore(env) {
   }
   function adminOrder(o) {
     var p = publicOrder(o);
-    p.phone = o.phone || ''; p.paidBy = o.paidBy || ''; p.viewKey = o.viewKey; p.utr = o.utr || ''; p.waSentAt = o.waSentAt || '';
+    p.phone = o.phone || ''; p.paidBy = o.paidBy || ''; p.viewKey = o.viewKey; p.utr = o.utr || ''; p.waSentAt = o.waSentAt || ''; p.saidPaidAt = o.saidPaidAt || ''; p.remindedAt = o.remindedAt || '';
     if (o.status === 'paid' && +o.meals > 0) p.token = tokenFor(o);
     return p;
   }
@@ -107,7 +107,8 @@ function pglCore(env) {
         };
         env.store.insertOrder(o);
         log(o, 'created', meals, 'web', name);
-        return { order: publicOrder(o), viewKey: o.viewKey };
+        var out = publicOrder(o); out.phone = o.phone;
+        return { order: out, viewKey: o.viewKey };
       });
     },
 
@@ -116,7 +117,22 @@ function pglCore(env) {
       if (!o || o.viewKey !== p.viewKey) throw err('notfound', 'Booking not found');
       var out = publicOrder(o);
       if (o.status === 'paid' && +o.meals > 0) out.token = tokenFor(o);
+      out.phone = o.phone || '';
       return { order: out };
+    },
+
+    // Resident fixes their WhatsApp number from their booking page.
+    updatePhone: function (p) {
+      var phone = String(p.phone || '').replace(/[^\d]/g, '').replace(/^0/, '');
+      if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
+      if (!/^91[6-9]\d{9}$/.test(phone)) throw err('input', 'Enter your 10-digit WhatsApp number');
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey) throw err('notfound', 'Booking not found');
+        env.store.updateOrder(o.ref, { phone: phone });
+        log(o, 'phone', 0, 'web', o.name, 'WhatsApp number changed');
+        return { phone: phone };
+      });
     },
 
     adminList: function (p) {
@@ -197,6 +213,15 @@ function pglCore(env) {
         return { order: publicOrder(o) };
       });
     },
+    saidPaid: function (p) {
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o || o.viewKey !== p.viewKey || o.status !== 'pending') return {};
+        env.store.updateOrder(o.ref, { saidPaidAt: env.now() });
+        log(o, 'saidpaid', 0, 'web', o.name);
+        return {};
+      });
+    },
     touchPay: function (p) {
       return env.withLock(function () {
         var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
@@ -212,6 +237,18 @@ function pglCore(env) {
       var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
       if (!o || o.viewKey !== str(p.viewKey, 12).toUpperCase()) return { order: null };
       return { order: publicOrder(o), phone: o.phone || '' };
+    },
+    adminLogWhatsApp: function (p) {
+      requireKey(p.key, 'admin');
+      var remind = p.kind === 'remind';
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o) throw err('notfound', 'Booking not found');
+        var at = env.now();
+        env.store.updateOrder(o.ref, remind ? { remindedAt: at } : { waSentAt: at });
+        log(o, remind ? 'whatsapp:remind' : 'whatsapp', 0, 'desk', p.by, 'to ' + (o.phone || ''));
+        return { at: at };
+      });
     },
     markWhatsApp: function (p) {
       if (!p.internal) throw err('input', 'Unknown action');

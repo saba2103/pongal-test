@@ -162,20 +162,37 @@
   const waTicketLink = (ref, viewKey) => C.whatsappBot ? `https://wa.me/${String(C.whatsappBot).replace(/\D/g, '')}?text=${encodeURIComponent(`Send my Sankranti lunch ticket 🎟️ ${ref}-${viewKey}`)}` : '';
   // "Paid but no ticket yet?" box: the resident pastes the 12-digit UPI ref (UTR).
   function utrBox(el, ref, viewKey, onPaid, claimed) {
-    el.innerHTML = `<details${claimed ? ' open' : ''}><summary class="muted" style="cursor:pointer">Paid, but no ticket after 2 minutes?</summary>
-      <p class="muted" style="margin:8px 0">Open your payment app, tap this payment and copy the 12-digit <b>UPI Ref No.</b> (or UTR). Paste it here and we'll match it.</p>
+    el.innerHTML = `<details${claimed ? ' open' : ''}><summary class="muted" style="cursor:pointer">Help the desk find your payment (optional)</summary>
+      <p class="muted" style="margin:8px 0">Open your payment app, tap this payment and copy the 12-digit <b>UPI Ref No.</b> (or UTR). Paste it here and the desk can confirm you faster.</p>
       <div class="row"><input class="utr-in" inputmode="numeric" maxlength="16" placeholder="12-digit UPI ref" value="${esc(claimed || '')}" style="flex:1;min-width:0"><button class="btn line small utr-go" type="button">Match my payment</button></div>
       <p class="err utr-err" role="alert"></p><p class="muted utr-ok"></p></details>`;
-    if (claimed) el.querySelector('.utr-ok').textContent = 'Got it. Your ticket appears as soon as the bank confirms this payment.';
+    if (claimed) el.querySelector('.utr-ok').textContent = 'Thanks! The desk will use this to find your payment.';
     el.querySelector('.utr-go').onclick = async () => {
       const b = el.querySelector('.utr-go'), e = el.querySelector('.utr-err'); e.textContent = ''; b.disabled = true;
       try {
         const r = await api('claimUtr', { ref, viewKey, utr: el.querySelector('.utr-in').value });
         if (r.order.status === 'paid') return onPaid();
-        el.querySelector('.utr-ok').textContent = 'Got it. Your ticket appears as soon as the bank confirms this payment.';
+        el.querySelector('.utr-ok').textContent = 'Thanks! The desk will use this to find your payment.';
       } catch (x) { e.textContent = x.message; }
       b.disabled = false;
     };
   }
-  window.P = { utrBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  // "Your ticket comes on WhatsApp at +91 …  Wrong number? Change it"
+  const fmtPhone = p => String(p || '').replace(/^91(\d{5})(\d{5})$/, '+91 $1 $2');
+  function phoneBox(el, ref, viewKey, phone) {
+    const show = () => {
+      el.innerHTML = `<p>Your ticket will come to you on <b>WhatsApp at ${esc(fmtPhone(phone))}</b>. <a href="#" class="ph-edit">Wrong number? Change it</a></p>`;
+      el.querySelector('.ph-edit').onclick = e => { e.preventDefault(); edit(); };
+    };
+    const edit = () => {
+      el.innerHTML = `<div class="row"><input class="ph-in" type="tel" inputmode="numeric" maxlength="14" value="${esc(String(phone).replace(/^91/, ''))}" style="flex:1;min-width:0"><button class="btn primary small ph-save" type="button">Save</button></div><p class="err ph-err" role="alert"></p>`;
+      el.querySelector('.ph-in').focus();
+      el.querySelector('.ph-save').onclick = async () => {
+        try { phone = (await api('updatePhone', { ref, viewKey, phone: el.querySelector('.ph-in').value })).phone; show(); toast('Number updated'); }
+        catch (x) { el.querySelector('.ph-err').textContent = x.message; }
+      };
+    };
+    show();
+  }
+  window.P = { phoneBox, utrBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();

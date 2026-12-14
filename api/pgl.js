@@ -45,7 +45,7 @@ async function lock() {
 }
 const unlock = () => redis([['DEL', P + ':lock']]);
 
-const WRITES = new Set(['createOrder', 'adminSetStatus', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay']);
+const WRITES = new Set(['createOrder', 'adminSetStatus', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
 const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 
 module.exports = async (req, res) => {
@@ -62,6 +62,7 @@ module.exports = async (req, res) => {
     return q['hub.verify_token'] && q['hub.verify_token'] === process.env.WA_VERIFY ? res.status(200).send(String(q['hub.challenge'])) : res.status(403).send('no');
   }
   if (req.method === 'GET' && q.img) return serveImage(req, res).catch(() => res.status(500).send('error'));
+  if (req.method === 'GET' && q.t) return ticketLinkPage(req, res).catch(() => res.status(500).send('error'));
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = q.sms ? { text: body } : null; } }
   if (req.method === 'GET') body = { action: 'config' };
@@ -137,6 +138,26 @@ async function serveImage(req, res) {
   const i = v.indexOf(':');
   res.setHeader('content-type', 'image/' + v.slice(0, i));
   res.status(200).send(Buffer.from(v.slice(i + 1), 'base64'));
+}
+
+// Short ticket link for WhatsApp: /t/REF-VIEWKEY (vercel.json rewrites it here).
+// WhatsApp reads the og: tags and shows the ticket image as the link preview;
+// a person opening it is sent on to their booking page.
+async function ticketLinkPage(req, res) {
+  const [ref, k] = String(req.query.t).toUpperCase().split('-');
+  const r = await run({ action: 'getOrder', ref, viewKey: k });
+  const base = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host);
+  const page = `${base}/status.html?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(k)}`;
+  const o = r.ok && r.order;
+  const [img] = o ? await redis([['EXISTS', P + ':img:' + o.ref]]) : [0];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const title = o ? `Lunch ticket · ${o.name} · Door ${o.door}` : 'Sankranti 2027';
+  const desc = o ? `${o.meals} meal${o.meals > 1 ? 's' : ''}. Show the QR at the dining entry.` : '';
+  res.setHeader('content-type', 'text/html; charset=utf-8');
+  res.status(200).send(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+${img ? `<meta property="og:image" content="${esc(`${base}/api/pgl?img=${ref}&k=${k}`)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1500">` : ''}
+<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${esc(page)}"></head><body><a href="${esc(page)}">Open your ticket</a></body></html>`);
 }
 
 // ---------- WhatsApp bot (Cloud API) ----------

@@ -79,10 +79,13 @@
       </div>
     </div>
     <div class="card">
-      <h3 style="font-size:22px">After paying, come back here</h3>
-      <p class="muted" style="margin-top:6px" id="p-wait">No screenshot needed. This page is watching for your payment and shows your ticket as soon as it arrives, usually within a minute.</p>
+      <h3 style="font-size:22px">Did your payment go through?</h3>
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="p-yes">Yes, I've paid</button><button class="btn line" type="button" id="p-no">It failed or I cancelled</button></div>
+      <p class="muted" id="p-retry" style="margin-top:10px" hidden>No problem. If a payment fails, no money is taken. Tap <b>Open UPI app</b> above to try again, or try another UPI app.</p>
+      <p class="muted" style="margin-top:12px">No screenshot needed. The payment desk confirms payments a few times a day.</p>
+      <div id="p-phone" style="margin-top:10px"></div>
       <div id="p-utr" style="margin-top:12px"></div>
-      <a class="btn line wide" id="p-status" style="margin-top:14px">Go to my booking page</a>
+      <a class="btn line wide hidden" id="p-status" style="margin-top:14px">Go to my booking page</a>
     </div>
     <p class="note" id="help"></p>
   </section>
@@ -91,7 +94,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { utrBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
+const { phoneBox, utrBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
 let meals = 0, contribution = 0, other = false;
 
 $('#meal-label').textContent = C.mealLabel;
@@ -163,6 +166,11 @@ function showPay(o, viewKey, fresh) {
   $('#copy-note').onclick = () => copy(o.note, 'Note copied');
   history.replaceState(null, '', `?ref=${o.ref}&k=${viewKey}#pay`);
   watch(o.ref, viewKey);
+  phoneBox($('#p-phone'), o.ref, viewKey, o.phone);
+  $('#p-yes').onclick = async () => { try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { } location.href = statusUrl(o.ref, viewKey); };
+  $('#p-no').onclick = () => { $('#p-retry').hidden = false; scrollTo({ top: 0, behavior: 'smooth' }); };
+  // coming back from the UPI app: bring the question into view
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') $('#p-yes').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
   utrBox($('#p-utr'), o.ref, viewKey, () => location.replace(statusUrl(o.ref, viewKey) + '&new=1'), o.claimedUtr);
   if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
   // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
