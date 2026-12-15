@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Sankranti Sangamam 2027</title>
 <meta name="description" content="Pongal to cook, kites to fly, prizes to win and a dance floor to fill. 9 &amp; 10 Jan at Canvas &amp; Cove.">
 <meta name="theme-color" content="#fdf8ec">
@@ -740,7 +740,7 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .d-body{margin-top:22px}
 .d-reg{max-width:760px;margin:22px auto 0}
 /* Register now stays pinned to the bottom of the screen (above the phone bar) while you read the event page */
-.d-reg{position:sticky;bottom:var(--nav);z-index:6;padding:16px 0 12px}
+.d-reg{position:sticky;bottom:calc(var(--nav) + var(--kb,0px));z-index:6;padding:16px 0 12px}
 .d-reg::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;translate:-50% 0;background:linear-gradient(rgba(253,248,236,0),var(--bg) 16px);pointer-events:none}
 .d-reg .reg-by{margin-top:6px}
 .d-reg .btn{width:100%;min-height:54px;font-size:17px}
@@ -958,6 +958,10 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
 .menu a{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:8px 4px;border-bottom:1px solid var(--line);text-decoration:none;font:450 21px/1.2 var(--serif);color:var(--olive)}
 .menu a span{font:500 14px var(--sans);color:var(--muted)}
 @media(min-width:900px){.sheet{inset:0;margin:auto;width:min(680px,92vw);max-height:84vh;border-radius:22px}}
+/* phone keyboard open: the sheet and its button sit on top of the keyboard, and the tab bar steps aside (assets/kb.js) */
+@media(max-width:899px){.sheet{bottom:var(--kb,0px);max-height:calc(86svh - var(--kb,0px))}}
+.kb-open{--nav:0px}
+.kb-open .dock{display:none}
 /* sign-up done: its own small pop-up, on phones and desktop alike */
 .regdone{inset:0;margin:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;background:var(--bg);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center;padding:28px 24px 22px}
 .regdone:not([open]){display:none}
@@ -1004,6 +1008,7 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
   <button class="btn primary" type="button" id="rd-close">Close</button>
 </dialog>
 
+<script src="assets/kb.js"></script>
 <script src="content/site.js"></script>
 <script src="config.js"></script>
 <script src="vendor/qrcode.js"></script>

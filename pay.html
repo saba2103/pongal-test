@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Pay · Sankranti Sangamam 2027</title>
 <meta name="theme-color" content="#fdf8ec">
 <meta name="description" content="Book your plates for the Sangamam feast or chip in to the festival fund. Pay by any UPI app. Sankranti Sangamam 2027, 9 &amp; 10 January, Assetz Canvas &amp; Cove.">
@@ -43,7 +43,7 @@ details.how[open] summary svg{transform:rotate(180deg)}
 details.how .steps{margin-top:16px}
 /* the main button sticks to the bottom of the screen while the coupon is in view, then settles at the coupon's bottom.
    It is a child of the coupon itself (not the stub), because the coupon's scalloped mask makes position:fixed act like absolute. */
-.pay-bar{position:sticky;bottom:0;z-index:5;background:var(--stub);padding:14px 22px calc(26px + env(safe-area-inset-bottom));border-top:1px solid #e6d6b6;box-shadow:0 -10px 24px rgba(3,10,6,.12)}
+.pay-bar{position:sticky;bottom:var(--kb,0px);z-index:5;background:var(--stub);padding:14px 22px calc(26px + env(safe-area-inset-bottom));border-top:1px solid #e6d6b6;box-shadow:0 -10px 24px rgba(3,10,6,.12)}
 .pay-bar:empty{display:none}
 .pay-bar .btn{width:100%;min-height:54px;font-size:17px}
 .coupon .cp-stub{padding-bottom:18px}
@@ -81,6 +81,7 @@ details.how .steps{margin-top:16px}
     </div>
   </section>
 </div></main>
+<script src="assets/kb.js"></script>
 <script src="content/site.js"></script>
 <script src="assets/chrome.js"></script>
 <script src="config.js"></script>
