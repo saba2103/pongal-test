@@ -37,6 +37,7 @@ input:focus{border-color:var(--terra);outline:none;box-shadow:0 0 0 3px #f4e4d9}
 .btn.small{min-height:40px;padding:8px 14px;font-size:15px;border-radius:10px}
 .btn.wide{width:100%}
 .btn[disabled]{opacity:.55;cursor:default}
+.btn.primary[aria-busy=true]{background:var(--terra);color:rgba(255,255,255,.72);opacity:1;cursor:progress}
 .stepper{display:inline-flex;align-items:center;border:1.5px solid #d9d2c2;border-radius:12px;overflow:hidden}
 .stepper button{width:50px;height:50px;border:0;background:var(--soft);font-size:24px;color:var(--olive)}
 .stepper output{min-width:52px;text-align:center;font:600 20px var(--sans)}
