@@ -1082,11 +1082,12 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
     const day = (d.short || '').replace(',', '');
     const rb = f.ribbon || {};
     $('#rib').innerHTML = `<span class="lg"><b>${esc(rb.line || f.name)}</b></span><span class="dot lg">·</span><span class="lg">${esc(rb.details || `${day} · ${num} ${per}`)}</span><span class="sm"><b>Feast,</b> ${esc(day)} · ${esc(num)}<span class="xs"> · kids free</span></span><a class="rib-cta" href="${esc(book)}"${ext(book)}>Book<span class="lg">your plate</span><span class="sm">now</span> ${arrow}</a>`;
-    $('#fc-lbl').textContent = f.label || 'Community festive lunch';
-    $('#feast-h').innerHTML = `${esc(f.name)}. <em>${esc(f.hook || '')}</em>`;
-    $('#fc-lead').textContent = f.description || '';
-    $('#fc-when').innerHTML = [d.short, range(f), f.venue].filter(Boolean).map(esc).join('<span aria-hidden="true">·</span>');
-    $('#fc-pay').innerHTML = `<div class="fc-price">${esc(num)}</div><p class="fc-per">${esc(per)}</p>${kids ? `<span class="fc-kids">${esc(kids)}</span>` : ''}<a class="btn primary" href="${esc(book)}"${ext(book)}>${esc(r.cta || 'Book your plate')}</a><p class="fc-how">Pay by UPI. Your feast coupon comes on WhatsApp.</p><p class="cp-brand">${esc(F.title || '')}</p>`;
+    const cp = f.coupon || {};
+    $('#fc-lbl').textContent = cp.label || f.label || 'Community festive lunch';
+    $('#feast-h').innerHTML = cp.title ? `${esc(cp.title)} <em>${esc(cp.titleEm || '')}</em>` : `${esc(f.name)}. <em>${esc(f.hook || '')}</em>`;
+    $('#fc-lead').textContent = cp.text || f.description || '';
+    $('#fc-when').innerHTML = [d.short, cp.time || range(f), f.venue].filter(Boolean).map(esc).join('<span aria-hidden="true">·</span>');
+    $('#fc-pay').innerHTML = `<div class="fc-price">${esc(num)}</div><p class="fc-per">${esc(cp.per || per)}</p>${kids ? `<span class="fc-kids">${esc(kids)}</span>` : ''}<a class="btn primary" href="${esc(book)}"${ext(book)}>${esc(cp.cta || r.cta || 'Book your plate')}${cp.cta ? ' ' + arrow : ''}</a><p class="fc-how">${esc(cp.how || 'Pay by UPI. Your feast coupon comes on WhatsApp.')}</p><p class="cp-brand">${esc(F.title || '')}</p>`;
   }
 }
 

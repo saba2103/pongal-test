@@ -247,6 +247,8 @@ window.SITE = {
       format: "Community gathering · Everyone welcome",
       venue: "Event area",
       price: "₹399 per person · Free for kids aged 8 and under",
+      // the feast coupon on the home page (next to the festival fund)
+      coupon: { label: "The Sangamam feast", title: "Leave your calorie counting", titleEm: "at home.", text: "Regional favourites from across India, served on a banana leaf.", time: "1–3 PM", per: "Per person", cta: "Save me a plate!", how: "Pay via UPI. Get your coupon on WhatsApp." },
       ribbon: { line: "Cancel your lunch plans. We've got better ones.", details: "9 Jan · ₹399/person · Kids 8 & under eat free" },   // the band at the very top of every page
       description: "Let's sit down together for a festive lunch with traditional favourites from across India. Bring your appetite. The rest can wait.",
       menuHeading: "What's on the menu?",
