@@ -449,7 +449,10 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
 .cx{position:relative;max-width:1080px;margin-inline:auto}
 .cx-track{display:flex;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .cx-track::-webkit-scrollbar{display:none}
-.cx-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;min-width:0;display:flex}
+/* room around each coupon so its shadow isn't clipped by the scroller */
+#contribute{overflow:hidden}
+.cx-track{margin:-26px -30px -46px;padding:0}
+.cx-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;min-width:0;display:flex;padding:26px 30px 46px;filter:drop-shadow(0 22px 26px rgba(8,20,12,.45)) drop-shadow(0 6px 10px rgba(8,20,12,.3))}
 .cx-slide>.coupon{max-width:none;width:100%}
 .cx-nav{display:none}
 .cx-dots{display:flex;justify-content:center;gap:8px;margin-top:18px}
@@ -1100,6 +1103,18 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
   const fromLink = h => { if (h === '#contribute' || h === '#fund') go(1, false); else if (h === '#feast-book') go(0, false); };
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) fromLink(a.getAttribute('href')); }, true);
   fromLink(location.hash); paint(cur);
+  // turns to the next coupon every 5 seconds while the band is on screen; waits while someone hovers, touches or tabs into it
+  if (!reduced.matches && slides().length > 1) {
+    let seen = false, held = false, t;
+    const tick = () => { clearTimeout(t); t = setTimeout(() => { if (seen && !held && document.visibilityState === 'visible') go((cur + 1) % slides().length); tick(); }, 5000); };
+    new IntersectionObserver(([en]) => { seen = en.isIntersecting; }, {threshold: .35}).observe(track);
+    const cx = $('#cx'), hold = v => () => { held = v; if (!v) tick(); };
+    cx.addEventListener('pointerenter', hold(true)); cx.addEventListener('pointerleave', hold(false));
+    cx.addEventListener('focusin', hold(true)); cx.addEventListener('focusout', hold(false));
+    track.addEventListener('touchstart', () => { held = true; }, {passive: true}); track.addEventListener('touchend', () => { held = false; tick(); }, {passive: true});
+    tabs.concat($$('.cx-nav')).forEach(b => b.addEventListener('click', tick));
+    tick();
+  }
 }
 
 /* ================= schedule rows: time, event, venue ================= */
