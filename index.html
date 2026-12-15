@@ -326,7 +326,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
   </div>
   <p class="cd-live" id="cd-live" hidden></p>
   <p class="cd-line" id="cd-line"></p>
-  <div class="acts"><button class="btn line" type="button" data-open="schedule">See all events</button></div>
+  <div class="acts"><button class="btn line" type="button" data-open="schedule">Explore all events</button></div>
   </div>
 </section>
 
@@ -958,6 +958,18 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
 .menu a{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:8px 4px;border-bottom:1px solid var(--line);text-decoration:none;font:450 21px/1.2 var(--serif);color:var(--olive)}
 .menu a span{font:500 14px var(--sans);color:var(--muted)}
 @media(min-width:900px){.sheet{inset:0;margin:auto;width:min(680px,92vw);max-height:84vh;border-radius:22px}}
+/* sign-up done: its own small pop-up, on phones and desktop alike */
+.regdone{inset:0;margin:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;background:var(--bg);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center;padding:28px 24px 22px}
+.regdone:not([open]){display:none}
+.regdone[open]{animation:pop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+.regdone .rd-badge{display:inline-block;margin:0 0 16px;padding:8px 14px 7px;border-radius:99px;background:#e6ede2;color:var(--deep);font:800 11.5px/1.35 var(--sans);letter-spacing:.12em;text-transform:uppercase;text-wrap:balance}
+.regdone h2{margin:0;font:500 clamp(28px,7vw,34px)/1.12 var(--serif);color:var(--olive);text-wrap:balance}
+.regdone h2 em{display:block;font-style:italic;color:var(--terra-d)}
+.regdone .rd-text{margin:10px auto 0;max-width:30em;color:var(--muted);font-size:15.5px;line-height:1.5}
+.regdone .rd-art{display:block;width:min(240px,62vw);height:auto;margin:14px auto 6px;mix-blend-mode:multiply}
+.regdone .btn{width:100%;margin-top:12px}
+@media(prefers-reduced-motion:reduce){.regdone[open]{animation:none}}
 /* sign-up form inside the pop-up: the sheet is the card, so the form drops its own frame */
 .sheet .reg-for{margin:0 0 6px;font:700 12px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-t)}
 .sheet .regform{margin:0;padding:0;border:0;border-radius:0;background:none}
@@ -983,6 +995,13 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-h">
   <header><h2 id="sheet-h" tabindex="-1" autofocus style="outline:none">Events</h2><button class="x" type="button" data-close aria-label="Close">&#x2715;</button></header>
   <div class="body" id="sheet-body"></div>
+</dialog>
+<dialog class="regdone" id="regdone" aria-labelledby="rd-h">
+  <p class="rd-badge" id="rd-badge"></p>
+  <h2 id="rd-h" tabindex="-1" style="outline:none">You're on the list! <em>See you there.</em></h2>
+  <p class="rd-text" id="rd-text"></p>
+  <img class="rd-art" id="rd-art" src="data:," alt="" width="460" height="460">
+  <button class="btn primary" type="button" id="rd-close">Close</button>
 </dialog>
 
 <script src="content/site.js"></script>
@@ -1420,8 +1439,8 @@ const sumCard = e => {
   if (e.price) facts.push(['Price', `<span class="price">${esc(e.price)}</span>`]);
   const cl = regClose(e), shut = regShut(e);
   const reg = shut && (r.type === 'site' || r.type === 'form') ? `<a class="btn line" href="#event-${esc(e.id)}">View details</a><p class="reg-by">Registrations are closed.</p>`
-    : (r.type === 'site' && e.form ? `<a class="btn primary" href="#event-${esc(e.id)}">Register</a>`
-    : r.type === 'form' && r.url ? `<a class="btn primary" href="${esc(r.url)}"${ext(r.url)}>${esc(r.payUrl ? r.cta || 'Register' : 'Register')}</a>` : '') + (cl && (r.type === 'site' || r.type === 'form') ? `<p class="reg-by">Registrations close ${esc(fmtDay(cl))}</p>` : '');
+    : (r.type === 'site' && e.form ? `<a class="btn primary" href="#event-${esc(e.id)}">Register now</a>`
+    : r.type === 'form' && r.url ? `<a class="btn primary" href="${esc(r.url)}"${ext(r.url)}>${esc(r.payUrl ? r.cta || 'Register now' : 'Register now')}</a>` : '') + (cl && (r.type === 'site' || r.type === 'form') ? `<p class="reg-by">Registrations close ${esc(fmtDay(cl))}</p>` : '');
   return `<div class="card sum${r.payUrl ? ' paid' : ''}">${e.format ? `<p class="fmt">${esc(e.format)}</p>` : ''}<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${r.type === 'walkin' ? `<p class="walkin">Just turn up! No registration needed.</p>` : ''}<div class="cta-row">${reg || `<a class="btn line" href="#event-${esc(e.id)}">View details</a>`}</div></div>`;
 };
 {
@@ -1790,11 +1809,24 @@ for (const sec of $$('.ev')) {
         const j = await res.json();
         if (!j || !j.ok) throw new Error('not saved');
         form.innerHTML = `<div class="done" role="status"><b>You're on the list! See you there.</b><p>Your registration for ${esc(e.name)} is saved.</p></div>`;
+        regDone(e);
       } catch (err) {
         btn.disabled = false; btn.textContent = btn.dataset.label; msg.className = 'formmsg err'; msg.textContent = "Couldn't submit just now. Please try again.";
       }
     });
   };
+  // the "you're on the list" pop-up: event badge, title, a line, the event's picture and a Close button
+  const rd = $('#regdone');
+  const regDone = e => {
+    const d = dayOf(e.day) || {};
+    $('#rd-badge').textContent = [e.name, d.n ? 'Day ' + d.n : '', d.short, e.slots ? '' : range(e)].filter(Boolean).join(' · ');
+    $('#rd-text').textContent = `Your registration for ${e.name} is saved.`;
+    const art = STILL[e.scene] || e.image || ''; $('#rd-art').hidden = !art; if (art) $('#rd-art').src = art;
+    const sh = $('#sheet'); if (sh.open) sh.close();
+    rd.showModal(); $('#rd-h').focus({preventScroll: true});
+  };
+  $('#rd-close').addEventListener('click', () => rd.close());
+  rd.addEventListener('click', ev => { if (ev.target === rd) { const r = rd.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) rd.close(); } });
   regPop = {html: formHTML, wire};
   const detailHTML = e => `<div class="wrap">
       <a class="back" href="#${esc(e.id)}-info"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to all events</a>

@@ -41,12 +41,18 @@ details.how summary .lbl{margin:0}
 details.how summary svg{flex:none;color:var(--gold-t);transition:transform .25s}
 details.how[open] summary svg{transform:rotate(180deg)}
 details.how .steps{margin-top:16px}
-/* the main button: pinned to the bottom of the screen on phones (like the event pages), at the end of the form on wider screens */
-.pay-bar{margin-top:18px}
+/* the main button sticks to the bottom of the screen while the coupon is in view, then settles at the coupon's bottom.
+   It is a child of the coupon itself (not the stub), because the coupon's scalloped mask makes position:fixed act like absolute. */
+.pay-bar{position:sticky;bottom:0;z-index:5;background:var(--stub);padding:14px 22px calc(26px + env(safe-area-inset-bottom));border-top:1px solid #e6d6b6;box-shadow:0 -10px 24px rgba(3,10,6,.12)}
+.pay-bar:empty{display:none}
 .pay-bar .btn{width:100%;min-height:54px;font-size:17px}
-@media(max-width:899px){
-  .pay-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:12px var(--gut) calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(3,10,6,.18)}
-  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.coupon .cp-stub{padding-bottom:18px}
+@media(min-width:600px){.pay-bar{padding-inline:40px}}
+@media(min-width:900px){
+  .coupon{grid-template-rows:1fr auto}
+  .coupon>.cp-main,.coupon>.cp-cut{grid-row:1 / span 2}
+  .coupon>.cp-stub{grid-column:3;grid-row:1}
+  .coupon>.pay-bar{grid-column:3;grid-row:2;padding-bottom:32px}
 }
 #bk-root .bk-sec:first-child{padding-top:0}
 </style>
@@ -55,7 +61,7 @@ details.how .steps{margin-top:16px}
 <body>
 <header id="site-top" class="site-top"></header>
 <main class="band"><div class="wrap">
-  <a class="back" id="back" href="/#feast"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to the festival</a>
+  <a class="back" id="back" href="/#feast"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to all events</a>
 
   <section>
     <div class="coupon">
@@ -69,9 +75,9 @@ details.how .steps{margin-top:16px}
       <div class="cp-cut" aria-hidden="true"><i></i></div>
       <div class="cp-stub">
         <div id="bk-root"></div>
-        <div class="pay-bar" id="bk-bar"></div>
         <p class="cp-brand">Sankranti Sangamam 2027</p>
       </div>
+      <div class="pay-bar" id="bk-bar"></div>
     </div>
   </section>
 </div></main>
@@ -94,7 +100,7 @@ else {
     music: '<path d="M9 17.8V6.4l10-2v11.2M9 9.4l10-2"/><circle cx="6.8" cy="17.8" r="2.2"/><circle cx="16.8" cy="15.6" r="2.2"/>'
   };
   document.title = 'Contribute · ' + C.eventTitle;
-  $('#back').href = '/#contribute';
+  $('#back').href = '/#schedule';
   const t = esc(fund.appeal || ''), h = esc(fund.appealHighlight || '');
   $('#s1-lead').innerHTML = (h && t.includes(h) ? t.replace(h, `<strong>${h}</strong>`) : t) + (fund.cardLine ? ' ' + esc(fund.cardLine) : '');
   $('#s1-covers').innerHTML = (fund.covers || []).map(x => `<li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[x.icon] || ''}</svg></span><b>${esc(x.title)}</b></li>`).join('');
