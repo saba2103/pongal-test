@@ -552,6 +552,10 @@ a.blk:active{transform:scale(.985)}
 .blk .vn{display:flex;align-items:flex-start;gap:5px;font-size:12px;line-height:1.3;color:var(--muted)}
 .blk .vn::before{content:"";flex:none;width:9px;height:9px;margin-top:3px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:1.5px solid currentColor;opacity:.7}
 .blk.short{gap:4px;padding-block:9px}.blk.short b{font-size:14px}
+/* each calendar slot shows its event's drawing on the right, gently animating while on screen */
+.blk{position:relative}
+.blk.has-art{padding-right:calc(14px + var(--aw) + 6px);--aw:min(96px,calc(var(--d) * var(--m) - 24px),34%)}
+.blk-art{position:absolute;right:10px;top:50%;width:var(--aw);aspect-ratio:1;height:auto;object-fit:contain;translate:0 -50%;mix-blend-mode:multiply;pointer-events:none}
 .blk.k-comp{background:#fbefe8;box-shadow:inset 3px 0 0 var(--terra)}.blk.k-comp .tm{color:var(--terra-d)}
 .blk.k-act{background:#eef3ec;box-shadow:inset 3px 0 0 #5d7a5f}.blk.k-act .tm{color:#3f5a42}
 .blk.k-food{background:#faf2e1;box-shadow:inset 3px 0 0 #d19a3e}.blk.k-food .tm{color:var(--gold-t)}
@@ -1302,6 +1306,40 @@ const listHTML = n => {
 let schedView = 'cal';
 try { schedView = localStorage.getItem('sk-view') === 'list' ? 'list' : 'cal'; } catch (e) {}
 const VT_IC = {list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
+/* calendar slot drawings: the same frame sequences as the scroll scenes, played back and forth while a slot is on screen */
+var CAL_ART = {bhogi: {d: 'bhogi', n: 16}, pongal: {d: 'pongal', n: 16}, lunch: {d: 'feast', n: 16}, plant: {d: 'plant', n: 16}, kite: {d: 'kite', n: 16}, dance: {d: 'dj', n: 12}, uri: {d: 'uri', n: 6, plain: true}, kids: {still: 'assets/img/kids.webp'}, kolam: {still: 'assets/img/kolam/final.webp'}};
+function calFrame(a, i) { return `assets/img/${a.d}/${a.plain ? i : String(i).padStart(2, '0')}.webp`; }
+function calArtHTML(id) {
+  const e = (S.events || []).find(x => x.id === id), a = e && CAL_ART[e.scene];
+  if (!a) return '';
+  return a.still ? `<img class="blk-art" src="${a.still}" alt="" loading="lazy" decoding="async">`
+    : `<img class="blk-art" src="${calFrame(a, a.n - 1)}" data-scene="${e.scene}" alt="" loading="lazy" decoding="async">`;
+}
+var calAnim = null;
+function calArt(host) {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!calAnim) {
+    const live = new Map(); let timer = 0;
+    const tick = () => live.forEach(st => {
+      if (!st.img.isConnected) { live.delete(st.img); calAnim.unobserve(st.img); return; }
+      if (st.hold > 0) { st.hold--; return; }
+      st.i += st.dir;
+      if (st.i >= st.frames.length - 1 || st.i <= 0) { st.i = Math.max(0, Math.min(st.frames.length - 1, st.i)); st.dir *= -1; st.hold = 8; }
+      const f = st.frames[st.i]; if (f.complete) st.img.src = f.src;
+    });
+    const io = new IntersectionObserver(ens => ens.forEach(en => {
+      const img = en.target;
+      if (en.isIntersecting) {
+        if (!img._st) { const a = CAL_ART[img.dataset.scene]; const frames = []; for (let i = 0; i < a.n; i += a.n > 8 ? 2 : 1) frames.push(Object.assign(new Image(), {src: calFrame(a, i)})); if ((a.n - 1) % 2 && a.n > 8) frames.push(Object.assign(new Image(), {src: calFrame(a, a.n - 1)})); img._st = {img, frames, i: frames.length - 1, dir: -1, hold: 6}; }
+        live.set(img, img._st);
+      } else live.delete(img);
+      if (live.size && !timer) timer = setInterval(tick, 120);
+      if (!live.size && timer) { clearInterval(timer); timer = 0; }
+    }));
+    calAnim = io;
+  }
+  $$('.blk-art[data-scene]', host).forEach(img => calAnim.observe(img));
+}
 const calHTML = n => {
   const rows = dayRows(n).filter(r => r.end);
   if (!rows.length) return '<p class="note">Timings coming soon.</p>';
@@ -1316,7 +1354,8 @@ const calHTML = n => {
     const pos = `--t:${it.a - t0};--d:${it.b - it.a};--c:${it.col};--n:${it.n}`;
     if (it.gap) return `<li style="${pos}"><div class="blk gap"><span class="tm">${esc(range(it))}</span><b>${esc(it.title)}</b></div></li>`;
     const ov = clash(it, rows), vn = it.venue ? esc(it.venue) : 'Venue coming soon';
-    return `<li style="${pos}"><a class="blk k-${kindOf(it.id)}${it.b - it.a < 100 ? ' short' : ''}" href="#event-${esc(it.id)}" data-go aria-label="${esc(it.title)}, ${esc(range(it))}, ${vn}.${ov.length ? ` Overlaps with ${esc(andList(ov))}.` : ''} View event details"><span class="tm">${esc(range(it))}</span><b>${esc(it.nick)}</b><span class="vn">${vn}</span></a></li>`;
+    const art = it.n === 1 ? calArtHTML(it.id) : '';
+    return `<li style="${pos}"><a class="blk k-${kindOf(it.id)}${it.b - it.a < 100 ? ' short' : ''}${art ? ' has-art' : ''}" href="#event-${esc(it.id)}" data-go aria-label="${esc(it.title)}, ${esc(range(it))}, ${vn}.${ov.length ? ` Overlaps with ${esc(andList(ov))}.` : ''} View event details"><span class="tm">${esc(range(it))}</span><b>${esc(it.nick)}</b><span class="vn">${vn}</span>${art}</a></li>`;
   }).join('')}</ol></div>`;
 };
 function schedule(host, uid) {
@@ -1325,6 +1364,7 @@ function schedule(host, uid) {
   host.innerHTML = `<div class="sh-bar"><div class="tabs" role="tablist" aria-label="Festival days">${days.map(d => `<button role="tab" type="button" id="${uid}-t${d.n}" aria-controls="${uid}-p${d.n}" aria-selected="${d.n === curDay}" tabindex="${d.n === curDay ? 0 : -1}" data-day="${d.n}">${esc((d.short || 'Day ' + d.n).replace(',', ''))}</button>`).join('')}</div><div class="vt" role="group" aria-label="Schedule view">${['list', 'cal'].map(v => `<button type="button" data-view="${v}" aria-pressed="${v === schedView}"><svg viewBox="0 0 24 24" aria-hidden="true">${VT_IC[v]}</svg><span>${v === 'list' ? 'List' : 'Calendar'}</span></button>`).join('')}</div></div><ul class="legend" aria-hidden="true"><li><i class="k-comp"></i>Competitions</li><li><i class="k-act"></i>Activities</li><li><i class="k-food"></i>Food</li></ul>` +
     days.map(d => `<div role="tabpanel" id="${uid}-p${d.n}" aria-labelledby="${uid}-t${d.n}" ${d.n === curDay ? '' : 'hidden'}><div class="v-list">${listHTML(d.n)}</div><div class="v-cal">${calHTML(d.n)}</div></div>`).join('') +
     (S.festival.scheduleNote ? `<p class="note">${esc(S.festival.scheduleNote)}</p>` : '');
+  calArt(host);
   const tabs = $$('[role=tab]', host);
   const pick = (n, focus) => { curDay = n; tabs.forEach(t => { const on = +t.dataset.day === n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }); $$('[role=tabpanel]', host).forEach(p => p.hidden = p.id !== `${uid}-p${n}`); };
   $$('.vt button', host).forEach(b => b.addEventListener('click', () => { schedView = b.dataset.view; try { localStorage.setItem('sk-view', schedView); } catch (e) {} host.classList.remove('view-list', 'view-cal'); host.classList.add('view-' + schedView); $$('.vt button', host).forEach(x => x.setAttribute('aria-pressed', x === b)); }));
