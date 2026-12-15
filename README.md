@@ -1,6 +1,6 @@
 # Sankranti Sangamam 2027 · festival site, payments and feast coupons
 
-Live at https://sankrati-sangamam-2027.vercel.app (this repo was renamed from `pongal-test`; Vercel deploys `main`).
+Live at https://sankrantisangamam2027.vercel.app (repo `saba2103/sankrantisangamam2027`, renamed from `pongal-test` and `sankrati-sangamam-2027`; Vercel deploys `main`).
 
 ## What's where
 
