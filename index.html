@@ -84,7 +84,7 @@ html.ann{--ann:36px;--top:96px}
 html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#233a2d;color:#fdf8ec;position:relative}
 /* the banner text runs sideways in a loop; it pauses while hovered or focused */
 .ann-link{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:hidden;text-decoration:none;color:inherit;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 60px),transparent calc(100% - 44px));mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 60px),transparent calc(100% - 44px))}
+  -webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .ann-track{display:flex;flex:none;width:max-content;animation:annRun var(--dur,30s) linear infinite}
 .ann-link:hover .ann-track,.ann-link:focus-visible .ann-track{animation-play-state:paused}
 @keyframes annRun{to{transform:translateX(-50%)}}
@@ -129,7 +129,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
  .ann-item::after{margin:0 34px}
  .ann-item b{font-size:15px}
  .ann-item span{font-size:14px}
- .ann-link{-webkit-mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 80px),transparent calc(100% - 50px));mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 80px),transparent calc(100% - 50px))}
+ .ann-link{-webkit-mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
  .brand img{height:46px}
  .links{display:flex;align-items:center;gap:2px;margin-left:auto}
  .links a,.links button{text-decoration:none;font-weight:500;font-size:15.5px;padding:10px 12px;border-radius:10px;color:var(--olive);white-space:nowrap;background:none;border:0;min-height:44px}
@@ -143,7 +143,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
 @media(min-width:900px) and (max-width:1199px){.org{height:42px}.links [data-nav=day-1],.links [data-nav=day-2]{display:none}.links a,.links button{padding-inline:9px}}
 </style>
 <header class="top" id="top-bar">
-  <div class="ann-bar" id="ann" role="region" aria-label="Announcement"><a class="ann-link" id="ann-link" href="#event-feast"><span class="ann-track" id="ann-track" aria-hidden="true"></span></a><button class="ann-x" type="button" id="ann-x" aria-label="Close announcement">&#x2715;</button></div>
+  <div class="ann-bar" id="ann" role="region" aria-label="Announcement"><a class="ann-link" id="ann-link" href="#event-feast"><span class="ann-track" id="ann-track" aria-hidden="true"></span></a></div>
   <div class="wrap">
     <div class="slot"><span class="sun" aria-hidden="true"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/img/icon-loop-still.webp"><img src="assets/img/icon-loop.webp" width="206" height="182" alt=""></picture></span>
 <a class="brand" href="#home" aria-label="Sankranti Sangamam 2027, back to top"><img src="assets/img/logo-sangamam-720.webp" width="1200" height="546" alt=""></a></div>
@@ -543,7 +543,9 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
 .cal-h span{position:absolute;left:52px;right:0;top:calc(var(--t) * var(--m));border-top:1px solid #f0ece4}
 .cal-h b{position:absolute;right:calc(100% + 10px);top:-6px;font:600 11px/1 var(--sans);letter-spacing:.05em;color:#a3a59c;white-space:nowrap}
 .cal-ev{position:absolute;inset:0 0 0 56px;list-style:none;margin:0;padding:0}
-.cal-ev li{position:absolute;top:calc(var(--t) * var(--m) + 4px);height:calc(var(--d) * var(--m) - 8px);left:calc(100% / var(--n) * var(--c));width:calc(100% / var(--n) - 8px)}
+.cal-ev li{position:absolute;top:calc(var(--t) * var(--m) + 4px);height:calc(var(--d) * var(--m) - 8px);left:calc(var(--c) * 28px);width:calc(100% - var(--c) * 28px - 8px);z-index:calc(var(--c) + 1)}
+/* events at the same time stack: the later one sits on top, nudged right so the one below peeks out */
+.cal-ev li.over{filter:drop-shadow(0 6px 12px rgba(48,67,51,.16))}
 .blk{display:flex;flex-direction:column;gap:6px;height:100%;padding:12px 14px;border-radius:12px;overflow:hidden;text-decoration:none;transition:transform .15s,box-shadow .2s}
 a.blk:hover{box-shadow:0 4px 14px rgba(48,67,51,.12)}
 a.blk:active{transform:scale(.985)}
@@ -552,6 +554,11 @@ a.blk:active{transform:scale(.985)}
 .blk .vn{display:flex;align-items:flex-start;gap:5px;font-size:12px;line-height:1.3;color:var(--muted)}
 .blk .vn::before{content:"";flex:none;width:9px;height:9px;margin-top:3px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:1.5px solid currentColor;opacity:.7}
 .blk.short{gap:4px;padding-block:9px}.blk.short b{font-size:14px}
+/* each calendar slot shows its event's drawing on the right, gently animating while on screen */
+.blk{position:relative}
+.blk.has-art{padding-right:calc(14px + var(--aw) + 6px);--aw:min(96px,calc(var(--d) * var(--m) - 24px),34%)}
+.blk.under .blk-art{top:12px;translate:none}
+.blk-art{position:absolute;right:10px;top:50%;width:var(--aw);aspect-ratio:1;height:auto;object-fit:contain;translate:0 -50%;mix-blend-mode:multiply;pointer-events:none}
 .blk.k-comp{background:#fbefe8;box-shadow:inset 3px 0 0 var(--terra)}.blk.k-comp .tm{color:var(--terra-d)}
 .blk.k-act{background:#eef3ec;box-shadow:inset 3px 0 0 #5d7a5f}.blk.k-act .tm{color:#3f5a42}
 .blk.k-food{background:#faf2e1;box-shadow:inset 3px 0 0 #d19a3e}.blk.k-food .tm{color:var(--gold-t)}
@@ -1030,11 +1037,10 @@ if ((S.contribution && S.contribution.payPage || {}).live) for (const e of S.eve
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* announcement banner above the top bar: text from content/site.js; closing it hides that announcement on this device */
+/* announcement banner above the top bar: text from content/site.js. It always shows (no close button, Saba 15 Dec). */
 {
-  const A = S.announcement || {}, key = 'ann-closed:' + (A.id || A.title || '');
-  let closed = false; try { closed = localStorage.getItem(key) === '1'; } catch (e) {}
-  if (A.show && A.title && !closed) {
+  const A = S.announcement || {};
+  if (A.show && A.title) {
     const item = `<span class="ann-item"><b>${esc(A.title)}</b>${A.details ? `<span>${esc(A.details)}<i>→</i></span>` : ''}</span>`;
     const l = document.getElementById('ann-link'), track = document.getElementById('ann-track');
     if (A.link) l.setAttribute('href', A.link); else l.removeAttribute('href');
@@ -1050,7 +1056,6 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
       track.style.setProperty('--dur', (one * n / 42).toFixed(1) + 's');
     };
     run(); document.fonts?.ready.then(() => { bw = 0; run(); }); addEventListener('resize', run);
-    document.getElementById('ann-x').addEventListener('click', () => { document.documentElement.classList.remove('ann'); try { localStorage.setItem(key, '1'); } catch (e) {} dispatchEvent(new Event('resize')); dispatchEvent(new Event('ann-change')); });
   }
 }
 const clamp = x => Math.max(0, Math.min(1, x));
@@ -1302,6 +1307,56 @@ const listHTML = n => {
 let schedView = 'cal';
 try { schedView = localStorage.getItem('sk-view') === 'list' ? 'list' : 'cal'; } catch (e) {}
 const VT_IC = {list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
+/* calendar slot drawings: the same frame sequences as the scroll scenes, played back and forth while a slot is on screen */
+var CAL_ART = {bhogi: {d: 'bhogi', n: 16}, pongal: {d: 'pongal', n: 16}, lunch: {d: 'feast', n: 16}, plant: {d: 'plant', n: 16}, kite: {d: 'kite', n: 16}, dance: {d: 'dj', n: 12}, uri: {d: 'uri', n: 6, plain: true}, kids: {still: 'assets/img/kids.webp'}, kolam: {still: 'assets/img/kolam/final.webp'}};
+function calFrame(a, i) { return `assets/img/${a.d}/${a.plain ? i : String(i).padStart(2, '0')}.webp`; }
+function calArtHTML(id) {
+  const e = (S.events || []).find(x => x.id === id), a = e && CAL_ART[e.scene];
+  if (!a) return '';
+  return a.still ? `<img class="blk-art" src="${a.still}" alt="" loading="lazy" decoding="async">`
+    : `<img class="blk-art" src="${calFrame(a, a.n - 1)}" data-scene="${e.scene}" alt="" loading="lazy" decoding="async">`;
+}
+var calAnim = null;
+function calArt(host) {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!calAnim) {
+    const live = new Set(); let timer = 0;
+    // frames are drawn on a canvas: swapping an <img> src can flash blank while the browser fetches it again
+    const tick = () => live.forEach(cv => {
+      const st = cv._st;
+      if (!cv.isConnected) { live.delete(cv); calAnim.unobserve(cv); return; }
+      if (st.hold > 0) { st.hold--; return; }
+      st.i += st.dir;
+      if (st.i >= st.frames.length - 1 || st.i <= 0) { st.i = Math.max(0, Math.min(st.frames.length - 1, st.i)); st.dir *= -1; st.hold = 8; }
+      const f = st.frames[st.i]; if (f.complete && f.naturalWidth) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(f, 0, 0, cv.width, cv.height); }
+    });
+    calAnim = new IntersectionObserver(ens => {
+      ens.forEach(en => {
+        let el = en.target;
+        if (el.tagName === 'IMG') {           // first sight: swap the still for a canvas and start loading its frames
+          if (!en.isIntersecting) return;
+          const a = CAL_ART[el.dataset.scene], frames = [];
+          for (let i = 0; i < a.n; i++) frames.push(Object.assign(new Image(), {src: calFrame(a, i)}));
+          const cv = document.createElement('canvas'); cv.className = 'blk-art'; cv.width = cv.height = 240; cv.setAttribute('aria-hidden', 'true');
+          const img = el, draw = () => cv.getContext('2d').drawImage(img, 0, 0, 240, 240);
+          img.complete && img.naturalWidth ? draw() : img.addEventListener('load', draw, {once: true});
+          cv._st = {frames, i: frames.length - 1, dir: -1, hold: 6};
+          img.after(cv); img.hidden = true; calAnim.unobserve(img); calAnim.observe(cv);
+          return;
+        }
+        en.isIntersecting ? live.add(el) : live.delete(el);
+      });
+      if (live.size && !timer) timer = setInterval(tick, 120);
+      if (!live.size && timer) { clearInterval(timer); timer = 0; }
+    });
+  }
+  $$('img.blk-art[data-scene]', host).forEach(img => calAnim.observe(img));
+}
+/* calendar titles in Title Case: "The great Pongal cook-off" -> "The Great Pongal Cook-Off" (small words stay lower unless first) */
+function titleCase(t) {
+  const small = /^(a|an|and|at|by|for|in|of|on|or|the|to|with|&)$/i;
+  return String(t).split(' ').map((w, i) => (i && small.test(w)) ? w.toLowerCase() : w.split('-').map(p => p ? p[0].toUpperCase() + p.slice(1) : p).join('-')).join(' ');
+}
 const calHTML = n => {
   const rows = dayRows(n).filter(r => r.end);
   if (!rows.length) return '<p class="note">Timings coming soon.</p>';
@@ -1316,7 +1371,8 @@ const calHTML = n => {
     const pos = `--t:${it.a - t0};--d:${it.b - it.a};--c:${it.col};--n:${it.n}`;
     if (it.gap) return `<li style="${pos}"><div class="blk gap"><span class="tm">${esc(range(it))}</span><b>${esc(it.title)}</b></div></li>`;
     const ov = clash(it, rows), vn = it.venue ? esc(it.venue) : 'Venue coming soon';
-    return `<li style="${pos}"><a class="blk k-${kindOf(it.id)}${it.b - it.a < 100 ? ' short' : ''}" href="#event-${esc(it.id)}" data-go aria-label="${esc(it.title)}, ${esc(range(it))}, ${vn}.${ov.length ? ` Overlaps with ${esc(andList(ov))}.` : ''} View event details"><span class="tm">${esc(range(it))}</span><b>${esc(it.nick)}</b><span class="vn">${vn}</span></a></li>`;
+    const art = calArtHTML(it.id);
+    return `<li style="${pos}"${it.col ? ' class="over"' : ''}><a class="blk k-${kindOf(it.id)}${it.b - it.a < 100 ? ' short' : ''}${art ? ' has-art' : ''}${it.n > 1 && !it.col ? ' under' : ''}" href="#event-${esc(it.id)}" data-go aria-label="${esc(it.title)}, ${esc(range(it))}, ${vn}.${ov.length ? ` Overlaps with ${esc(andList(ov))}.` : ''} View event details"><span class="tm">${esc(range(it))}</span><b>${esc(titleCase(it.nick))}</b><span class="vn">${vn}</span>${art}</a></li>`;
   }).join('')}</ol></div>`;
 };
 function schedule(host, uid) {
@@ -1325,6 +1381,7 @@ function schedule(host, uid) {
   host.innerHTML = `<div class="sh-bar"><div class="tabs" role="tablist" aria-label="Festival days">${days.map(d => `<button role="tab" type="button" id="${uid}-t${d.n}" aria-controls="${uid}-p${d.n}" aria-selected="${d.n === curDay}" tabindex="${d.n === curDay ? 0 : -1}" data-day="${d.n}">${esc((d.short || 'Day ' + d.n).replace(',', ''))}</button>`).join('')}</div><div class="vt" role="group" aria-label="Schedule view">${['list', 'cal'].map(v => `<button type="button" data-view="${v}" aria-pressed="${v === schedView}"><svg viewBox="0 0 24 24" aria-hidden="true">${VT_IC[v]}</svg><span>${v === 'list' ? 'List' : 'Calendar'}</span></button>`).join('')}</div></div><ul class="legend" aria-hidden="true"><li><i class="k-comp"></i>Competitions</li><li><i class="k-act"></i>Activities</li><li><i class="k-food"></i>Food</li></ul>` +
     days.map(d => `<div role="tabpanel" id="${uid}-p${d.n}" aria-labelledby="${uid}-t${d.n}" ${d.n === curDay ? '' : 'hidden'}><div class="v-list">${listHTML(d.n)}</div><div class="v-cal">${calHTML(d.n)}</div></div>`).join('') +
     (S.festival.scheduleNote ? `<p class="note">${esc(S.festival.scheduleNote)}</p>` : '');
+  calArt(host);
   const tabs = $$('[role=tab]', host);
   const pick = (n, focus) => { curDay = n; tabs.forEach(t => { const on = +t.dataset.day === n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }); $$('[role=tabpanel]', host).forEach(p => p.hidden = p.id !== `${uid}-p${n}`); };
   $$('.vt button', host).forEach(b => b.addEventListener('click', () => { schedView = b.dataset.view; try { localStorage.setItem('sk-view', schedView); } catch (e) {} host.classList.remove('view-list', 'view-cal'); host.classList.add('view-' + schedView); $$('.vt button', host).forEach(x => x.setAttribute('aria-pressed', x === b)); }));
