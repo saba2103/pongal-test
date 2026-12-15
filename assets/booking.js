@@ -147,12 +147,12 @@
       if (CONTRIB && !contribution) return bad('Choose an amount');
       if (!CONTRIB && !meals) return bad(kids ? 'Add at least one person aged 9 or up' : 'Add at least one plate');
       if (contribution && contribution < C.minContribution) return bad(`Minimum contribution is ${rupees(C.minContribution)}`);
-      go.disabled = true; go.textContent = 'Saving…';
+      go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'Saving…';
       try {
         const r = await api('createOrder', { door, name, phone, meals: CONTRIB ? 0 : meals + kids, kids: CONTRIB ? 0 : kids, contribution });
         remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
         pay(r.order, r.viewKey, true);
-      } catch (x) { err.textContent = x.message; go.disabled = false; total(); }
+      } catch (x) { err.textContent = x.message; go.disabled = false; go.removeAttribute('aria-busy'); total(); }
     }
 
     function pay(o, viewKey, fresh) {
@@ -184,8 +184,8 @@
       root.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy === 'upi' ? C.upiId : o.note, b.dataset.copy === 'upi' ? 'UPI ID copied' : 'Note copied'));
       $('#bk-no', root).onclick = () => { $('#bk-retry', root).hidden = false; };
       phoneBox($('#bk-ph', root), o.ref, viewKey, o.phone);
-      go.disabled = false; go.textContent = "Yes, I've paid";
-      go.onclick = async () => { go.disabled = true; try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { } location.href = statusUrl(o.ref, viewKey); };
+      go.disabled = false; go.removeAttribute('aria-busy'); go.textContent = "Yes, I've paid";
+      go.onclick = async () => { go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'One moment…'; try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { } location.href = statusUrl(o.ref, viewKey); };
       const u = new URL(location.href); u.searchParams.set('ref', o.ref); u.searchParams.set('k', viewKey); history.replaceState(history.state, '', u);
       onStep && onStep(2);
       watch(o.ref, viewKey);

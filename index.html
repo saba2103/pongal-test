@@ -67,6 +67,7 @@ em,i,cite,dfn,var,address{font-style:normal}
 .js .rv{opacity:0;translate:0 26px;transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--rd,0s),translate .95s cubic-bezier(.2,.8,.2,1) var(--rd,0s)}
 .js .rv.in{opacity:1;translate:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rv{opacity:1;translate:none}}
+html{-webkit-tap-highlight-color:rgba(164,94,64,.12)}  /* soft brown flash on tap, instead of the phone's blue */
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -789,6 +790,8 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .privacy{font-size:13.5px;color:var(--muted);margin-top:16px}
 .regform button[type=submit]{width:100%;margin-top:14px;border:0}
 .regform button[disabled]{background:#e6ddd0;color:#7a7266;cursor:not-allowed}
+/* while a form is sending, the button keeps its colour and the label goes a soft white */
+.btn.primary[aria-busy=true]{background:var(--terra);color:rgba(255,255,255,.72);opacity:1;cursor:progress}
 .formmsg{margin-top:10px;font-size:15px;font-weight:600;color:var(--terra-d);min-height:1px}
 .formmsg.err{color:#a23c2c}
 .done{text-align:center;padding:18px 0}
@@ -972,7 +975,8 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
 .regdone h2 em{display:block;font-style:italic;color:var(--terra-d)}
 .regdone .rd-text{margin:10px auto 0;max-width:30em;color:var(--muted);font-size:15.5px;line-height:1.5}
 .regdone .rd-art{display:block;width:min(240px,62vw);height:auto;margin:14px auto 6px;mix-blend-mode:multiply}
-.regdone .btn{width:100%;margin-top:12px}
+.regdone .rd-next{margin:8px auto 0;max-width:30em;font:600 15px/1.45 var(--sans);color:var(--olive)}
+.regdone .btn{width:100%;margin-top:14px}
 @media(prefers-reduced-motion:reduce){.regdone[open]{animation:none}}
 /* sign-up form inside the pop-up: the sheet is the card, so the form drops its own frame */
 .sheet .reg-for{margin:0 0 6px;font:700 12px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-t)}
@@ -1005,6 +1009,7 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
   <h2 id="rd-h" tabindex="-1" style="outline:none">You're on the list! <em>See you there.</em></h2>
   <p class="rd-text" id="rd-text"></p>
   <img class="rd-art" id="rd-art" src="data:," alt="" width="460" height="460">
+  <p class="rd-next">The coordinators will get in touch with you soon.</p>
   <button class="btn primary" type="button" id="rd-close">Close</button>
 </dialog>
 
@@ -1808,7 +1813,7 @@ for (const sec of $$('.ev')) {
       if (!form.reportValidity()) return;
       const fd = new FormData(form); if (fd.get('_hp')) return;
       const fields = {}; for (const [k, v] of fd) if (k !== '_hp') fields[k] = String(v).trim();
-      btn.disabled = true; btn.textContent = 'Sending…'; msg.className = 'formmsg'; msg.textContent = '';
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Sending…'; msg.className = 'formmsg'; msg.textContent = '';
       try {
         const res = await fetch(S.forms.endpoint, {method: 'POST', body: JSON.stringify({form: form.dataset.sheet, event: e.name, fields})});
         const j = await res.json();
@@ -1816,7 +1821,7 @@ for (const sec of $$('.ev')) {
         form.innerHTML = `<div class="done" role="status"><b>You're on the list! See you there.</b><p>Your registration for ${esc(e.name)} is saved.</p></div>`;
         regDone(e);
       } catch (err) {
-        btn.disabled = false; btn.textContent = btn.dataset.label; msg.className = 'formmsg err'; msg.textContent = "Couldn't submit just now. Please try again.";
+        btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = btn.dataset.label; msg.className = 'formmsg err'; msg.textContent = "Couldn't submit just now. Please try again.";
       }
     });
   };

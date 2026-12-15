@@ -45,6 +45,9 @@ details.how .steps{margin-top:16px}
    It is a child of the coupon itself (not the stub), because the coupon's scalloped mask makes position:fixed act like absolute. */
 .pay-bar{position:sticky;bottom:var(--kb,0px);z-index:5;background:var(--stub);padding:14px 22px calc(26px + env(safe-area-inset-bottom));border-top:1px solid #e6d6b6;box-shadow:0 -10px 24px rgba(3,10,6,.12)}
 .pay-bar:empty{display:none}
+.pay-bar{transition:box-shadow .2s,border-color .2s}
+.pay-bar.settled{box-shadow:none;border-top-color:transparent}  /* resting at the coupon's foot: no floating shadow */
+.bar-end{position:absolute;left:0;bottom:0;width:1px;height:1px;pointer-events:none}
 .pay-bar .btn{width:100%;min-height:54px;font-size:17px}
 .coupon .cp-stub{padding-bottom:18px}
 @media(min-width:600px){.pay-bar{padding-inline:40px}}
@@ -78,6 +81,7 @@ details.how .steps{margin-top:16px}
         <p class="cp-brand">Sankranti Sangamam 2027</p>
       </div>
       <div class="pay-bar" id="bk-bar"></div>
+      <i class="bar-end" id="bar-end" aria-hidden="true"></i>
     </div>
   </section>
 </div></main>
@@ -107,6 +111,8 @@ else {
   $('#s1-covers').innerHTML = (fund.covers || []).map(x => `<li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[x.icon] || ''}</svg></span><b>${esc(x.title)}</b></li>`).join('');
   $('#s1-covers-wrap').classList.toggle('hidden', !(fund.covers || []).length);
   $('#s1-steps').innerHTML = ((fund.payPage || {}).steps || []).map(x => `<li>${esc(x)}</li>`).join('');
+  // once the coupon's bottom edge is on screen the bar has settled there, so it drops its floating shadow
+  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => $('#bk-bar').classList.toggle('settled', en.isIntersecting)).observe($('#bar-end'));
   Booking.mount({root: $('#bk-root'), bar: $('#bk-bar'), mode: 'contribute', onStep: n => { if (n === 2) $('#bk-root').scrollIntoView({block: 'start'}); }});
 }
 </script>
