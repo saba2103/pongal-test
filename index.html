@@ -1307,50 +1307,14 @@ const listHTML = n => {
 let schedView = 'cal';
 try { schedView = localStorage.getItem('sk-view') === 'list' ? 'list' : 'cal'; } catch (e) {}
 const VT_IC = {list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
-/* calendar slot drawings: the same frame sequences as the scroll scenes, played back and forth while a slot is on screen */
-var CAL_ART = {bhogi: {d: 'bhogi', n: 16}, pongal: {d: 'pongal', n: 16}, lunch: {d: 'feast', n: 16}, plant: {d: 'plant', n: 16}, kite: {d: 'kite', n: 16}, dance: {d: 'dj', n: 12}, uri: {d: 'uri', n: 6, plain: true}, kids: {still: 'assets/img/kids.webp'}, kolam: {still: 'assets/img/kolam/final.webp'}};
-function calFrame(a, i) { return `assets/img/${a.d}/${a.plain ? i : String(i).padStart(2, '0')}.webp`; }
-function calArtHTML(id) {
-  const e = (S.events || []).find(x => x.id === id), a = e && CAL_ART[e.scene];
-  if (!a) return '';
-  return a.still ? `<img class="blk-art" src="${a.still}" alt="" loading="lazy" decoding="async">`
-    : `<img class="blk-art" src="${calFrame(a, a.n - 1)}" data-scene="${e.scene}" alt="" loading="lazy" decoding="async">`;
-}
-var calAnim = null;
-function calArt(host) {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (!calAnim) {
-    const live = new Set(); let timer = 0;
-    // frames are drawn on a canvas: swapping an <img> src can flash blank while the browser fetches it again
-    const tick = () => live.forEach(cv => {
-      const st = cv._st;
-      if (!cv.isConnected) { live.delete(cv); calAnim.unobserve(cv); return; }
-      if (st.hold > 0) { st.hold--; return; }
-      st.i += st.dir;
-      if (st.i >= st.frames.length - 1 || st.i <= 0) { st.i = Math.max(0, Math.min(st.frames.length - 1, st.i)); st.dir *= -1; st.hold = 8; }
-      const f = st.frames[st.i]; if (f.complete && f.naturalWidth) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(f, 0, 0, cv.width, cv.height); }
-    });
-    calAnim = new IntersectionObserver(ens => {
-      ens.forEach(en => {
-        let el = en.target;
-        if (el.tagName === 'IMG') {           // first sight: swap the still for a canvas and start loading its frames
-          if (!en.isIntersecting) return;
-          const a = CAL_ART[el.dataset.scene], frames = [];
-          for (let i = 0; i < a.n; i++) frames.push(Object.assign(new Image(), {src: calFrame(a, i)}));
-          const cv = document.createElement('canvas'); cv.className = 'blk-art'; cv.width = cv.height = 240; cv.setAttribute('aria-hidden', 'true');
-          const img = el, draw = () => cv.getContext('2d').drawImage(img, 0, 0, 240, 240);
-          img.complete && img.naturalWidth ? draw() : img.addEventListener('load', draw, {once: true});
-          cv._st = {frames, i: frames.length - 1, dir: -1, hold: 6};
-          img.after(cv); img.hidden = true; calAnim.unobserve(img); calAnim.observe(cv);
-          return;
-        }
-        en.isIntersecting ? live.add(el) : live.delete(el);
-      });
-      if (live.size && !timer) timer = setInterval(tick, 120);
-      if (!live.size && timer) { clearInterval(timer); timer = 0; }
-    });
-  }
-  $$('img.blk-art[data-scene]', host).forEach(img => calAnim.observe(img));
+/* calendar slot drawings: one still per event, the frame of its scroll scene that reads best small */
+var CAL_ART = {bhogi: 'bhogi/15', pongal: 'pongal/15', lunch: 'feast/15', plant: 'plant/15', uri: 'uri/3', dance: 'dj/00', kids: 'kids', kolam: 'kolam/final', kite: 'kite/15'};
+function calArtHTML(id, nick) {
+  const e = (S.events || []).find(x => x.id === id);
+  let f = e && CAL_ART[e.scene];
+  if (!f) return '';
+  if (e.scene === 'kite' && /making/i.test(nick || '')) f = 'kite/00';   // kite making: the paper, sticks and string
+  return `<img class="blk-art" src="assets/img/${f}.webp" alt="" loading="lazy" decoding="async">`;
 }
 /* calendar titles in Title Case: "The great Pongal cook-off" -> "The Great Pongal Cook-Off" (small words stay lower unless first) */
 function titleCase(t) {
@@ -1371,7 +1335,7 @@ const calHTML = n => {
     const pos = `--t:${it.a - t0};--d:${it.b - it.a};--c:${it.col};--n:${it.n}`;
     if (it.gap) return `<li style="${pos}"><div class="blk gap"><span class="tm">${esc(range(it))}</span><b>${esc(it.title)}</b></div></li>`;
     const ov = clash(it, rows), vn = it.venue ? esc(it.venue) : 'Venue coming soon';
-    const art = calArtHTML(it.id);
+    const art = calArtHTML(it.id, it.nick);
     return `<li style="${pos}"${it.col ? ' class="over"' : ''}><a class="blk k-${kindOf(it.id)}${it.b - it.a < 100 ? ' short' : ''}${art ? ' has-art' : ''}${it.n > 1 && !it.col ? ' under' : ''}" href="#event-${esc(it.id)}" data-go aria-label="${esc(it.title)}, ${esc(range(it))}, ${vn}.${ov.length ? ` Overlaps with ${esc(andList(ov))}.` : ''} View event details"><span class="tm">${esc(range(it))}</span><b>${esc(titleCase(it.nick))}</b><span class="vn">${vn}</span>${art}</a></li>`;
   }).join('')}</ol></div>`;
 };
@@ -1381,7 +1345,6 @@ function schedule(host, uid) {
   host.innerHTML = `<div class="sh-bar"><div class="tabs" role="tablist" aria-label="Festival days">${days.map(d => `<button role="tab" type="button" id="${uid}-t${d.n}" aria-controls="${uid}-p${d.n}" aria-selected="${d.n === curDay}" tabindex="${d.n === curDay ? 0 : -1}" data-day="${d.n}">${esc((d.short || 'Day ' + d.n).replace(',', ''))}</button>`).join('')}</div><div class="vt" role="group" aria-label="Schedule view">${['list', 'cal'].map(v => `<button type="button" data-view="${v}" aria-pressed="${v === schedView}"><svg viewBox="0 0 24 24" aria-hidden="true">${VT_IC[v]}</svg><span>${v === 'list' ? 'List' : 'Calendar'}</span></button>`).join('')}</div></div><ul class="legend" aria-hidden="true"><li><i class="k-comp"></i>Competitions</li><li><i class="k-act"></i>Activities</li><li><i class="k-food"></i>Food</li></ul>` +
     days.map(d => `<div role="tabpanel" id="${uid}-p${d.n}" aria-labelledby="${uid}-t${d.n}" ${d.n === curDay ? '' : 'hidden'}><div class="v-list">${listHTML(d.n)}</div><div class="v-cal">${calHTML(d.n)}</div></div>`).join('') +
     (S.festival.scheduleNote ? `<p class="note">${esc(S.festival.scheduleNote)}</p>` : '');
-  calArt(host);
   const tabs = $$('[role=tab]', host);
   const pick = (n, focus) => { curDay = n; tabs.forEach(t => { const on = +t.dataset.day === n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }); $$('[role=tabpanel]', host).forEach(p => p.hidden = p.id !== `${uid}-p${n}`); };
   $$('.vt button', host).forEach(b => b.addEventListener('click', () => { schedView = b.dataset.view; try { localStorage.setItem('sk-view', schedView); } catch (e) {} host.classList.remove('view-list', 'view-cal'); host.classList.add('view-' + schedView); $$('.vt button', host).forEach(x => x.setAttribute('aria-pressed', x === b)); }));
