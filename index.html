@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fdf8ec">
 <meta property="og:title" content="Sankranti Sangamam 2027">
 <meta property="og:description" content="Pongal to cook, kites to fly, prizes to win and a dance floor to fill. 9 &amp; 10 Jan at Canvas &amp; Cove.">
-<meta property="og:image" content="https://sankrati-sangamam-2027.vercel.app/assets/img/share.jpg">
+<meta property="og:image" content="https://sankrati-sangamam-2027.vercel.app/assets/img/og-image.jpg">
 <meta property="og:url" content="https://sankrati-sangamam-2027.vercel.app/">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,7 +21,7 @@
 <meta name="application-name" content="Sankranti ’27">
 <meta name="apple-mobile-web-app-title" content="Sankranti ’27">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sankrati-sangamam-2027.vercel.app/assets/img/share.jpg">
+<meta name="twitter:image" content="https://sankrati-sangamam-2027.vercel.app/assets/img/og-image.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -595,7 +595,8 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .detail .wrap{max-width:760px}
 .back{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:600;color:var(--olive);text-decoration:none}
 /* the arrow sits in a soft round button */
-.back>span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px -4px rgba(60,40,20,.25);font-size:18px;line-height:1;transition:transform .2s,background .2s}
+.back>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px -4px rgba(60,40,20,.25);line-height:0;transition:transform .2s,background .2s}
+.back>span svg{display:block}
 .back:hover>span{background:#f3ece0;transform:translateX(-2px)}
 .d-art{margin:4px auto 0;max-width:460px}
 .d-art img,.d-art svg{mix-blend-mode:multiply}
@@ -610,6 +611,19 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .d-reg .reg-by{margin-top:6px}
 .d-reg .btn{width:100%;min-height:54px;font-size:17px}
 .reg-by{margin-top:10px;font-size:13.5px;color:var(--muted);text-align:center}
+/* desktop: event pages go side by side, artwork on the left (stays in view), details on the right */
+@media(min-width:900px){
+ .detail .wrap{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,5vw,72px);align-items:start}
+ .detail .wrap>*{grid-column:2}
+ .detail .wrap>.back{grid-column:1/-1;justify-self:start;margin-bottom:8px}
+ .detail .d-art{grid-column:1;grid-row:2/span 20;position:sticky;top:calc(var(--top) + 24px);max-width:none;margin:0;background:var(--bg)}
+ .detail .d-art img,.detail .d-art svg{max-height:calc(100vh - var(--top) - 80px)}
+ .detail .ev-label,.detail .d-title,.detail .d-hook{text-align:left!important}
+ .detail .d-title{margin-top:6px}
+ .detail .d-reg{position:static;max-width:none;margin:24px 0 0;padding:0}
+ .detail .d-reg::after{display:none}
+ .detail .d-reg .reg-by{text-align:left}
+}
 .cta-row .reg-by{flex-basis:100%;margin-top:2px;text-align:left}
 .reg-shut{margin-top:16px;font-weight:600;color:var(--muted)}
 .d-shut{max-width:760px;margin:22px auto 0;text-align:center}
@@ -1488,7 +1502,7 @@ for (const sec of $$('.ev')) {
   };
   regPop = {html: formHTML, wire};
   const detailHTML = e => `<div class="wrap">
-      <a class="back" href="#${esc(e.id)}-info"><span aria-hidden="true">←</span> Back to all events</a>
+      <a class="back" href="#${esc(e.id)}-info"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to all events</a>
       <div class="d-art" role="img" aria-label="${esc(e.alt)}"><img src="${esc(STILL[e.scene] || '')}" alt=""></div>
       ${e.label ? `<p class="ev-label" style="text-align:center;margin-top:10px">${esc(e.label)}</p>` : ''}
       <h1 class="d-title">${emph(e.name, e.em)}</h1>
