@@ -12,7 +12,7 @@
   el.innerHTML = `<div class="ann-bar" role="region" aria-label="Announcement"><a class="ann-link"${annHref ? ` href="${esc(annHref)}"` : ''}><span class="ann-track" aria-hidden="true"></span></a><button class="ann-x" type="button" aria-label="Close announcement">&#x2715;</button></div>
   <div class="wrap st-in">
     <a class="st-brand" href="/" aria-label="${esc(F.title || 'Home')}, home"><img class="sun" src="/assets/img/icon-loop-still.webp" width="206" height="182" alt=""><img class="logo" src="/assets/img/logo-sangamam-720.webp" width="1200" height="546" alt=""></a>
-    <nav class="st-links" aria-label="Main"><a href="/#schedule">Events</a><a class="day" href="/#day-1">Sat, 9 Jan</a><a class="day" href="/#day-2">Sun, 10 Jan</a><a href="/#stalls">Stalls</a><a href="/#contacts">Contacts</a><a class="btn primary" href="/pay"${onPay ? ' aria-current="true"' : ''}>Book your feast</a></nav>
+    <nav class="st-links" aria-label="Main"><a href="/#schedule">Events</a><a class="day" href="/#day-1">Sat, 9 Jan</a><a class="day" href="/#day-2">Sun, 10 Jan</a><a href="/#stalls">Stalls</a><a href="/#contacts">Contacts</a><a class="btn primary" href="/#event-feast">Book your feast</a></nav>
     <img class="st-org" src="/assets/img/logo-assetz-canvas-cove.webp" width="647" height="221" alt="Assetz Canvas &amp; Cove">
   </div>`;
   if (annOn) {

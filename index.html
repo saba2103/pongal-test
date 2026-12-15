@@ -153,7 +153,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
       <a href="#stalls" data-nav="stalls">Stalls</a>
       <a href="#sponsor" data-nav="sponsor">Sponsorship</a>
       <button type="button" data-open="contacts" data-nav="contacts">Contacts</button>
-      <a class="btn primary" href="/pay">Book your feast</a>
+      <a class="btn primary" href="#event-feast">Book your feast</a>
     </nav>
     <img class="org" src="assets/img/logo-assetz-canvas-cove.webp" width="647" height="221" alt="Assetz Canvas &amp; Cove">
   </div>
@@ -256,7 +256,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
     <h1 id="hero-title" class="logo"><img class="l1" src="assets/img/logo-l1.webp" width="1200" height="546" alt="Sankranti Sangamam" fetchpriority="high"><img class="l2" src="assets/img/logo-l2.webp" width="1200" height="546" alt="" fetchpriority="high"><span class="yr"> 2027</span><svg class="hero-kite" viewBox="1222 -6 282 246" aria-hidden="true"><path pathLength="1" d="M1308 86C1290 120 1262 150 1250 200S1238 232 1226 240" fill="none" stroke="#e2b35e" stroke-width="2" stroke-linecap="round" opacity=".9"/><g class="kite"><image href="assets/img/kite1-tail.webp" x="1380" y="100" width="120" height="135" filter="url(#flutter)"/><image href="assets/img/kite1-body.webp" x="1300" y="0" width="125" height="120"/></g></svg></h1>
     <p class="tagline" id="hero-tag">Celebrating the harvest, <em>together.</em></p>
     <div class="acts">
-      <a class="btn primary" href="/pay">Book your feast</a>
+      <a class="btn primary" href="#event-feast">Book your feast</a>
       <a class="btn line" href="#day-1">Explore all events</a>
     </div>
   </div>
@@ -720,6 +720,7 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .sum .facts{margin-top:10px}
 .cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .cta-row .btn{flex:1 1 140px}
+.bk-in{margin-top:22px;padding-top:6px;border-top:1px solid var(--line)}
 /* the feast is the one you pay for: its badge and button go dark green so they stand apart */
 .sum.paid .fmt{background:#e3ebdf;color:var(--deep)}
 .sum.paid .cta-row .btn.primary{background:var(--deep);border-color:var(--deep);color:#fff}
@@ -904,7 +905,7 @@ a.ag:hover .ag-t b{color:var(--terra)}
   <p class="fin-when">9 &amp; 10 January 2027 · Assetz Canvas &amp; Cove</p>
   <p class="fin-line">Let's make this one a good one.</p>
   <div class="acts">
-    <a class="btn primary" href="/pay">Book your feast</a>
+    <a class="btn primary" href="#event-feast">Book your feast</a>
     <a class="btn line" href="/contribute">Contribute</a>
   </div>
   <footer class="foot">
@@ -985,6 +986,10 @@ dialog::backdrop{background:rgba(25,36,28,.55)}
 </dialog>
 
 <script src="content/site.js"></script>
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="common.js"></script>
+<script src="assets/booking.js"></script>
 <script>
 {
 /* ================= helpers ================= */
@@ -992,7 +997,7 @@ const S = window.SITE || {events:[],festival:{days:[]},contribution:{},stalls:{}
 // Links to pages on this site (/pay, /contribute) open in the same tab; other sites open in a new one.
 const ext = u => /^https?:/i.test(u || '') ? ' target="_blank" rel="noopener"' : '';
 // Once the pay page is live (contribution.payPage.live), events with registration.payUrl (the feast) book and pay there instead of the sign-up form.
-if ((S.contribution && S.contribution.payPage || {}).live) for (const e of S.events || []) { const r = e.registration || {}; if (r.payUrl) Object.assign(r, {type: 'form', url: r.payUrl}); }
+if ((S.contribution && S.contribution.payPage || {}).live) for (const e of S.events || []) { const r = e.registration || {}; if (r.payUrl) { Object.assign(r, {type: 'form', url: '#event-' + e.id}); e.book = true; } }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1158,13 +1163,13 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
   if (fd && fe) out.push(coupon('feast', fd, mark(fd.lead), [
       {icon: 'calendar', title: dayOf(fe.day).short}, {icon: 'clock', title: range(fe).replace(/:00/g, '')},
       ...(fd.showVenue === false ? [] : [{icon: 'pin', title: fe.venue}]), {icon: 'kid', title: fd.highlight, hi: true}
-    ], fd.art, (fe.registration || {}).type === 'form' && fe.registration.url ? `<a class="cp-cta" href="${esc(fe.registration.url)}"${ext(fe.registration.url)}>${esc(fd.cta)} ${arrow}</a>` : `<button class="cp-cta" type="button" data-open="register" data-ev="${esc(fe.id)}" aria-haspopup="dialog">${esc(fd.cta)} ${arrow}</button>`));
+    ], fd.art, (fe.registration || {}).type === 'form' && fe.registration.url ? `<a class="cp-cta" href="${esc(fe.registration.url)}"${ext(fe.registration.url)}>${esc(fd.cta)}</a>` : `<button class="cp-cta" type="button" data-open="register" data-ev="${esc(fe.id)}" aria-haspopup="dialog">${esc(fd.cta)}</button>`));
   const gd = CP.fund;
   if (gd) {
     const show = c.approved || c.showDraft !== false;
     const meter = (c.approved && c.target && c.raised != null) ? (() => { const pct = Math.min(100, Math.round(c.raised / c.target * 100)); return `<div class="meter"><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fund raised so far"><div class="fill" style="width:${pct}%"></div></div><p><span>₹${Number(c.raised).toLocaleString('en-IN')} raised</span><span>${pct}%</span></p></div>`; })() : '';
     out.push(coupon('fund', gd, mark(show ? (gd.lead || c.appeal) : c.pendingAppeal), (c.covers || []).map(x => ({icon: x.icon, title: x.title})),
-      gd.art, (c.payPage || {}).live && c.payPage.url ? `<a class="cp-cta" href="${esc(c.payPage.url)}"${ext(c.payPage.url)}>${esc(gd.cta)} ${arrow}</a>` : `<button class="cp-cta" type="button" data-open="contribute" aria-haspopup="dialog">${esc(gd.cta)} ${arrow}</button>`, meter));
+      gd.art, (c.payPage || {}).live && c.payPage.url ? `<a class="cp-cta" href="${esc(c.payPage.url)}"${ext(c.payPage.url)}>${esc(gd.cta)}</a>` : `<button class="cp-cta" type="button" data-open="contribute" aria-haspopup="dialog">${esc(gd.cta)}</button>`, meter));
   }
   const track = $('#cps-track');
   track.innerHTML = out.join('');
@@ -1380,7 +1385,7 @@ const regHTML = e => {
   if (r.type === 'pending') return `<p class="soon">Sign-up details coming soon.</p>${helper}`;
   return '';
 };
-const infoCard = e => {
+const infoCard = (e, book) => {
   const d = dayOf(e.day), rows = dayRows(e.day);
   const own = rows.filter(r => r.id === e.id);
   const ov = e.slots ? [] : [...new Set(own.flatMap(r => clash(r, rows)))];
@@ -1400,7 +1405,7 @@ const infoCard = e => {
     ${rounds}
     ${dishes ? `<details class="menu-l" data-open-wide><summary>${esc(e.menuHeading || 'Menu')} <span>${dishes} dishes</span></summary><div class="mg">${e.menu.map(g => `<section><h4>${esc(g.group)}</h4><ul>${g.items.map(dishLi).join('')}</ul></section>`).join('')}</div></details>` : ''}
     ${e.program?.length ? `<div class="ros"><h3>${esc(e.programHeading || 'Lineup')}</h3><ol>${e.program.map(x => `<li><time>${esc(x.time)}</time><span><b>${esc(x.title)}</b></span></li>`).join('')}</ol></div>` : ''}
-    ${regHTML(e)}
+    ${book ? '<div class="bk-in" id="bk-root"></div>' : regHTML(e)}
     ${eventAsk(e)}
   </div>`;
 };
@@ -1798,7 +1803,8 @@ for (const sec of $$('.ev')) {
       ${e.label ? `<p class="ev-label" style="text-align:center;margin-top:10px">${esc(e.label)}</p>` : ''}
       <h1 class="d-title">${emph(e.name, e.em)}</h1>
       ${e.hook ? `<p class="ev-hook d-hook">${esc(e.hook)}</p>` : ''}
-      <div class="d-body">${infoCard(e)}<span class="d-fade" aria-hidden="true"></span></div>
+      <div class="d-body">${infoCard(e, e.book)}<span class="d-fade" aria-hidden="true"></span></div>
+      ${e.book ? `<div class="d-reg" id="bk-bar"></div>` : ''}
       ${e.form && (e.registration || {}).type === 'site' ? (regShut(e) ? `<p class="d-shut reg-shut">Registrations are closed.</p>` : `<div class="d-reg"><button class="btn primary" type="button" id="reg-open" data-open="register" data-ev="${esc(e.id)}" aria-haspopup="dialog">Register now</button>${regClose(e) ? `<p class="reg-by">Registrations close ${esc(fmtDay(regClose(e)))}</p>` : ''}</div>`) : ''}
       </div>
     </div>`;
@@ -1809,6 +1815,7 @@ for (const sec of $$('.ev')) {
       detail.innerHTML = detailHTML(e); detail.hidden = false; main.hidden = true;
       const db = detail.querySelector('.d-body'), dc = db && db.querySelector('.card');
       if (dc) { const f = () => db.classList.toggle('more', dc.scrollHeight - dc.scrollTop - dc.clientHeight > 4); dc.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); requestAnimationFrame(f); }
+      if (e.book && window.Booking) Booking.mount({root: $('#bk-root'), bar: $('#bk-bar'), mode: 'feast', onStep: n => { if (n === 2) $('#bk-root').scrollIntoView({block: 'start'}); if (dc) dc.dispatchEvent(new Event('scroll')); }});
       document.title = `${e.name} · ${S.festival.title}`;
       requestAnimationFrame(() => { jumpTop(); if (m[1] === 'register') openSheet('register', $('#reg-open'), e.id); });
     } else if (!detail.hidden) {

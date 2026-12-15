@@ -54,7 +54,7 @@ window.SITE = {
       highlight: "Free for kids aged 8 and under",
       amount: "₹399",
       per: "per person",
-      cta: "Save me a plate!",
+      cta: "Book your feast",
       stub: "green"
     },
     fund: {
@@ -73,7 +73,7 @@ window.SITE = {
     show: true,
     id: "feast-2027",
     title: "Cancel your lunch plans. We've got better ones.",
-    details: "9 Jan · ₹399/person · Kids 8 & under eat free",
+    details: "9 Jan · ₹399/person · Free for kids 8 & under",
     link: "#event-feast"
   },
 
@@ -312,7 +312,7 @@ window.SITE = {
         { group: "To finish", items: ["Sweet beeda", "Water bottle"] }
       ],
       form: {
-        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Kids aged 8 and under eat free.",
+        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Free for kids aged 8 and under.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
           { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
@@ -321,7 +321,7 @@ window.SITE = {
           { label: "Kids aged 8 and under", type: "number", min: 0, max: 20, value: 0, hint: "Free" }
         ]
       },
-      registration: { type: "site", url: null, closes: null, cta: "Count me in for lunch", helper: "Let us know how many are eating, so we can plan.", payUrl: "/pay" },  // payUrl: with contribution.payPage.live, the button books and pays on /pay
+      registration: { type: "site", url: null, closes: null, cta: "Book your feast", helper: null, payUrl: "/pay" },  // payUrl: with contribution.payPage.live, the feast is booked and paid on its own event page
       pocs: [{ name: "Eshwar", phone: "+91 98450 61453", whatsapp: null, consent: true }, { name: "Monish", phone: "+91 99164 36928", whatsapp: null, consent: true }, { name: "Akshit", phone: null, whatsapp: null, consent: false }, { name: "Dheeraj", phone: null, whatsapp: null, consent: false }],
       alt: "Dishes are served one by one on a banana leaf as you scroll: rice, sweets, vegetables, gravies and poori, until the whole feast is steaming."
     },

@@ -41,97 +41,35 @@ details.how summary .lbl{margin:0}
 details.how summary svg{flex:none;color:var(--gold-t);transition:transform .25s}
 details.how[open] summary svg{transform:rotate(180deg)}
 details.how .steps{margin-top:16px}
+/* the main button: pinned to the bottom of the screen on phones (like the event pages), at the end of the form on wider screens */
+.pay-bar{margin-top:18px}
+.pay-bar .btn{width:100%;min-height:54px;font-size:17px}
+@media(max-width:899px){
+  .pay-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:12px var(--gut) calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(3,10,6,.18)}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+#bk-root .bk-sec:first-child{padding-top:0}
 </style>
+<script>if (!/\/contribute/.test(location.pathname) && new URLSearchParams(location.search).get('mode') !== 'contribute') location.replace('/' + location.search + '#event-feast');</script>
 </head>
 <body>
 <header id="site-top" class="site-top"></header>
 <main class="band"><div class="wrap">
   <a class="back" id="back" href="/#feast"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to the festival</a>
 
-  <!-- step 1: who's eating / how much -->
-  <section id="step1">
+  <section>
     <div class="coupon">
       <div class="cp-main">
-        <p class="lbl hidden" id="s1-lbl"></p>
-        <h1 id="s1-h1">The Sangamam feast</h1>
-        <p class="lead hidden" id="s1-lead"></p>
-        <dl class="facts" id="s1-facts"></dl>
+        <p class="lbl" id="s1-lbl">Our festival fund</p>
+        <h1 id="s1-h1">A little from each of us. <em>A lot of fun for all of us.</em></h1>
+        <p class="lead" id="s1-lead"></p>
         <div class="sub hidden" id="s1-covers-wrap"><p class="lbl">Here's what we're making happen</p><ul class="covers" id="s1-covers"></ul></div>
         <details class="sub how"><summary><span class="lbl">How it works</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ol class="steps" id="s1-steps"></ol></details>
       </div>
       <div class="cp-cut" aria-hidden="true"><i></i></div>
       <div class="cp-stub">
-        <form id="form" class="card" novalidate>
-          <h2 id="f-h2">Your details</h2>
-          <div class="field"><label for="door">Flat number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. A123" required></div>
-          <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
-          <div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile" required></div>
-
-          <div class="card soft" id="meal-card">
-            <h3>Who's eating?</h3>
-            <div class="item" style="margin-top:12px">
-              <div><b>Age 9 and up</b><p class="muted"><span id="meal-price"></span> each</p></div>
-              <div class="stepper"><button type="button" id="m-less" aria-label="Fewer people aged 9 and up">−</button><output id="meals" aria-live="polite">0</output><button type="button" id="m-more" aria-label="More people aged 9 and up">+</button></div>
-            </div>
-            <div class="item" style="margin-top:12px">
-              <div><b>Kids aged 8 and under</b><p class="muted">Free, but count them so we save a seat</p></div>
-              <div class="stepper"><button type="button" id="k-less" aria-label="Fewer kids">−</button><output id="kids" aria-live="polite">0</output><button type="button" id="k-more" aria-label="More kids">+</button></div>
-            </div>
-          </div>
-
-          <div class="card soft">
-            <h3 id="c-h3">Add a festival contribution <span class="muted" style="font:500 14px var(--sans)">(optional)</span></h3>
-            <p class="muted" id="c-p">Helps pay for the Bhogi fire, Pongal, kids' activities, games, prizes and the DJ night.</p>
-            <div class="chips" id="chips" style="margin-top:12px"></div>
-            <div class="field hidden" id="other-wrap"><label for="other">Amount (₹)</label><input id="other" type="number" inputmode="numeric" min="0" step="50"></div>
-          </div>
-
-          <div class="total"><span>Total</span><strong id="total">₹0</strong></div>
-          <p class="err" id="err" role="alert"></p>
-          <button class="btn primary wide" id="go" type="submit" style="margin-top:14px">Continue to pay</button>
-        </form>
-        <p class="cp-brand">Sankranti Sangamam 2027</p>
-      </div>
-    </div>
-
-    <section class="mine-card hidden" id="mine-card"><h3>Your bookings on this phone</h3><ul class="list mine" id="mine"></ul></section>
-  </section>
-
-  <!-- step 2: pay -->
-  <section id="step2" class="hidden">
-    <div class="coupon">
-      <div class="cp-main">
-        <p class="lbl">Step 2 of 2</p>
-        <h1>Pay <span id="p-amount"></span></h1>
-        <p class="lead">Pay the <b>exact amount</b> shown. Your coupon appears here once the payment reaches us.</p>
-        <dl class="facts">
-          <div><dt>Pay to</dt><dd id="p-upi"></dd></div>
-          <div><dt>Amount</dt><dd id="p-amt2" class="hot"></dd></div>
-          <div><dt>Booking</dt><dd id="p-what"></dd></div>
-        </dl>
-        <p class="muted" style="margin-top:18px">Payment note (filled in for you)</p>
-        <p class="notebox" id="p-note"></p>
-        <div id="mobile-pay" style="margin-top:18px">
-          <a class="btn primary wide" id="p-open">Open UPI app</a>
-          <div id="ios-apps" class="hidden"><p class="muted" style="margin-top:12px">Or open a specific app:</p><div class="apps" id="apps"></div></div>
-        </div>
-        <div class="qrbox" id="qrbox"><p class="muted" id="qr-hint">Scan with GPay, PhonePe, Paytm, CRED or any UPI app</p></div>
-        <div class="row" style="margin-top:14px;justify-content:center">
-          <button class="btn line small" type="button" id="copy-upi">Copy UPI ID</button>
-          <button class="btn line small" type="button" id="copy-note">Copy note</button>
-          <button class="btn line small" type="button" id="show-qr">Show QR</button>
-        </div>
-        <p class="safe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a6b3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Check the UPI ID before paying. Never share your UPI PIN or OTP.</span></p>
-      </div>
-      <div class="cp-cut" aria-hidden="true"><i></i></div>
-      <div class="cp-stub">
-        <h2>Did your payment go through?</h2>
-        <div class="row" style="margin-top:14px"><button class="btn primary wide" type="button" id="p-yes">Yes, I've paid</button><button class="btn line wide" type="button" id="p-no">It failed or I cancelled</button></div>
-        <p class="muted" id="p-retry" style="margin-top:10px" hidden>No problem. If a payment fails, no money is taken. Tap <b>Open UPI app</b> to try again, or try another UPI app.</p>
-        <p class="muted" style="margin-top:14px">No screenshot needed. The payment desk confirms payments a few times a day.</p>
-        <div id="p-phone" style="margin-top:10px"></div>
-        <a class="btn line wide hidden" id="p-status" style="margin-top:14px">Go to my booking page</a>
-        <p class="note" id="help"></p>
+        <div id="bk-root"></div>
+        <div class="pay-bar" id="bk-bar"></div>
         <p class="cp-brand">Sankranti Sangamam 2027</p>
       </div>
     </div>
@@ -142,157 +80,28 @@ details.how .steps{margin-top:16px}
 <script src="config.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
+<script src="assets/booking.js"></script>
 <script>
-const { phoneBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
-// /pay = lunch coupons (contribution optional); /contribute (or ?mode=contribute) = contribution only
-const CONTRIB = /\/contribute/.test(location.pathname) || new URLSearchParams(location.search).get('mode') === 'contribute';
-let meals = 0, kids = 0, contribution = 0, other = false;
-const SITE = window.SITE || {}, ev = (SITE.events || []).find(e => e.id === 'feast') || {}, fund = SITE.contribution || {};
-const ICON = {
-  pot: '<path d="M6 11.5h12v5a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 6 16.5z"/><path d="M4.6 11.5h1.4M18 11.5h1.4"/><path d="M6.4 8.9l11.2-2.5M11.4 7.8l-.4-1.9h2.1"/>',
-  palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.8-1.7h2.2a3.7 3.7 0 0 0 3.7-3.7A7.8 7.8 0 0 0 12 3.5z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10" cy="7.6" r="1.1"/><circle cx="14.6" cy="7.6" r="1.1"/>',
-  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.6a2.5 2.5 0 0 0 2.6 3.7M16 6h2.4a2.5 2.5 0 0 1-2.6 3.7M12 13v3.2M9.6 16.2h4.8l.5 3.8H9.1z"/>',
-  music: '<path d="M9 17.8V6.4l10-2v11.2M9 9.4l10-2"/><circle cx="6.8" cy="17.8" r="2.2"/><circle cx="16.8" cy="15.6" r="2.2"/>'
-};
-function renderIntro() {
-  const steps = CONTRIB ? (fund.payPage || {}).steps || [] : [
-    'Choose how many plates you need. Add a festival contribution if you like.',
-    'Pay from any UPI app. The amount and a payment note are filled in for you.',
-    'Your feast coupon comes on WhatsApp once the payment desk confirms it. Show it at the feast.'
-  ];
-  $('#s1-steps').innerHTML = steps.map(t => `<li>${esc(t)}</li>`).join('');
-  if (CONTRIB) {
-    const t = esc(fund.appeal || ''), h = esc(fund.appealHighlight || '');
-    $('#s1-lead').innerHTML = (h && t.includes(h) ? t.replace(h, `<strong>${h}</strong>`) : t) + (fund.cardLine ? ' ' + esc(fund.cardLine) : '');
-    $('#s1-facts').classList.add('hidden');
-    $('#s1-covers').innerHTML = (fund.covers || []).map(x => `<li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[x.icon] || ''}</svg></span><b>${esc(x.title)}</b></li>`).join('');
-    $('#s1-covers-wrap').classList.toggle('hidden', !(fund.covers || []).length);
-  } else {
-    $('#s1-facts').innerHTML = [['When', C.mealDetail], ['Price', `${rupees(C.mealPrice)} per person`, 'hot'], ['Kids', 'Free for kids aged 8 and under']].map(([k, v, c]) => `<div><dt>${k}</dt><dd${c ? ` class="${c}"` : ''}>${esc(v)}</dd></div>`).join('');
-  }
-}
-if (CONTRIB) {
-  document.title = 'Contribute · ' + C.eventTitle;
-  $('#s1-lbl').textContent = 'Our festival fund'; $('#s1-lbl').classList.remove('hidden'); $('#s1-lead').classList.remove('hidden');
-  $('#s1-h1').innerHTML = 'A little from each of us. <em>A lot of fun for all of us.</em>';
-  $('#back').href = '/#contribute';
-  $('#meal-card').classList.add('hidden');
-  $('#name').placeholder = 'Your name';
-  $('#c-h3').textContent = 'Choose an amount';
-  $('#c-p').textContent = `Minimum ${rupees(C.minContribution)}. Give what feels right.`;
-}
-renderIntro();
-$('#meal-price').textContent = rupees(C.mealPrice);
-$('#help').textContent = C.helpText || '';
-
-function renderChips() {
-  $('#chips').innerHTML = C.contributionChips.filter(v => !CONTRIB || v).map(v => `<button type="button" class="chip" data-v="${v}" aria-pressed="${!other && contribution === v}">${v ? rupees(v) : 'None'}</button>`).join('')
-    + `<button type="button" class="chip" data-v="other" aria-pressed="${other}">Other</button>`;
-}
-function total() {
-  const t = meals * C.mealPrice + contribution;
-  $('#meals').textContent = meals;
-  $('#kids').textContent = kids;
-  $('#total').textContent = rupees(t);
-  $('#go').textContent = t ? `Continue to pay ${rupees(t)}` : 'Continue to pay';
-  return t;
-}
-$('#chips').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  other = b.dataset.v === 'other';
-  $('#other-wrap').classList.toggle('hidden', !other);
-  contribution = other ? Math.max(0, Math.floor(+$('#other').value || 0)) : +b.dataset.v;
-  if (other) $('#other').focus();
-  renderChips(); total();
-});
-$('#form').addEventListener('input', () => $('#err').textContent = '');
-$('#other').addEventListener('input', () => { contribution = Math.max(0, Math.floor(+$('#other').value || 0)); total(); });
-$("#m-less").onclick = () => { meals = Math.max(0, meals - 1); total(); };
-$("#m-more").onclick = () => { meals = Math.min(C.maxMeals - kids, meals + 1); total(); };
-$("#k-less").onclick = () => { kids = Math.max(0, kids - 1); total(); };
-$("#k-more").onclick = () => { kids = Math.min(C.maxMeals - meals, kids + 1); total(); };
-
-$('#form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const err = $('#err'); err.textContent = '';
-  const door = $('#door').value.trim(), name = $('#name').value.trim();
-  if (!door) return err.textContent = 'Enter your flat number', $('#door').focus();
-  if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
-  if (!/^(\+?91|0)?[6-9]\d{9}$/.test($('#phone').value.replace(/[\s-]/g, ''))) return err.textContent = 'Enter your 10-digit WhatsApp number', $('#phone').focus();
-  if (CONTRIB && !contribution) return err.textContent = 'Choose an amount';
-  if (!CONTRIB && !meals) return err.textContent = kids ? 'Add at least one person aged 9 or up' : 'Add at least one person for the feast';
-  if (contribution && contribution < C.minContribution) return err.textContent = `Minimum contribution is ${rupees(C.minContribution)}`;
-  const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving your booking…';
-  try {
-    const r = await api('createOrder', { door, name, phone: $('#phone').value, meals: CONTRIB ? 0 : meals + kids, kids: CONTRIB ? 0 : kids, contribution });
-    remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
-    showPay(r.order, r.viewKey, true);
-  } catch (x) { err.textContent = x.message; }
-  btn.disabled = false; total();
-});
-
-function showPay(o, viewKey, fresh) {
-  $('#step1').classList.add('hidden'); $('#step2').classList.remove('hidden'); scrollTo(0, 0);
-  const link = upiLink(o);
-  $('#p-amount').textContent = rupees(o.amount);
-  $('#p-amt2').textContent = rupees(o.amount);
-  $('#p-upi').textContent = C.upiId;
-  $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Flat ${o.door}`;
-  $('#p-note').textContent = o.note;
-  $('#p-open').href = link;
-  $('#p-status').href = statusUrl(o.ref, viewKey);
-  $('#apps').innerHTML = iosApps(o).map(([n, h]) => `<a class="btn line small" href="${esc(h)}">${n}</a>`).join('');
-  $('#ios-apps').classList.toggle('hidden', !isIOS);
-  $('#mobile-pay').classList.toggle('hidden', !isMobile);
-  const box = $('#qrbox'); box.querySelector('canvas')?.remove();
-  box.prepend(qrCanvas(link, 260));
-  box.classList.toggle('hidden', isMobile);
-  $('#show-qr').classList.toggle('hidden', !isMobile);
-  $('#show-qr').onclick = () => { box.classList.toggle('hidden'); $('#show-qr').textContent = box.classList.contains('hidden') ? 'Show QR' : 'Hide QR'; };
-  $('#copy-upi').onclick = () => copy(C.upiId, 'UPI ID copied');
-  $('#copy-note').onclick = () => copy(o.note, 'Note copied');
-  history.replaceState(null, '', `?ref=${o.ref}&k=${viewKey}#pay`);
-  watch(o.ref, viewKey);
-  phoneBox($('#p-phone'), o.ref, viewKey, o.phone);
-  $('#p-yes').onclick = async () => { try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { } location.href = statusUrl(o.ref, viewKey); };
-  $('#p-no').onclick = () => { $('#p-retry').hidden = false; };
-  // coming back from the UPI app: bring the question into view
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') $('#p-yes').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
-  if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
-  // On Android the chooser (GPay / PhonePe / CRED…) opens straight away.
-  if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
-}
-// Checks every few seconds (only while the page is on screen) and jumps to the ticket once paid.
-let watching;
-function watch(ref, viewKey) {
-  clearTimeout(watching);
-  const started = Date.now();
-  const tick = async () => {
-    if (document.visibilityState === 'visible') {
-      try { const r = await api('getOrder', { ref, viewKey }); if (r.order.status !== 'pending') return location.replace(statusUrl(ref, viewKey) + '&new=1'); } catch (e) { }
-    }
-    watching = setTimeout(tick, Date.now() - started < 15 * 60000 ? 4000 : 30000);
+// /contribute is the contribution page. The feast is booked on its own event page on the home page,
+// so /pay (and old links to it, like ?ref=..&k=.. from a reminder) go there.
+if (!/\/contribute/.test(location.pathname) && new URLSearchParams(location.search).get('mode') !== 'contribute') location.replace('/' + location.search + '#event-feast');
+else {
+  const { C, $, esc } = P, fund = (window.SITE || {}).contribution || {};
+  const ICON = {
+    pot: '<path d="M6 11.5h12v5a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 6 16.5z"/><path d="M4.6 11.5h1.4M18 11.5h1.4"/><path d="M6.4 8.9l11.2-2.5M11.4 7.8l-.4-1.9h2.1"/>',
+    palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.8-1.7h2.2a3.7 3.7 0 0 0 3.7-3.7A7.8 7.8 0 0 0 12 3.5z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10" cy="7.6" r="1.1"/><circle cx="14.6" cy="7.6" r="1.1"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.6a2.5 2.5 0 0 0 2.6 3.7M16 6h2.4a2.5 2.5 0 0 1-2.6 3.7M12 13v3.2M9.6 16.2h4.8l.5 3.8H9.1z"/>',
+    music: '<path d="M9 17.8V6.4l10-2v11.2M9 9.4l10-2"/><circle cx="6.8" cy="17.8" r="2.2"/><circle cx="16.8" cy="15.6" r="2.2"/>'
   };
-  watching = setTimeout(tick, 4000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clearTimeout(watching); watching = setTimeout(tick, 800); } });
+  document.title = 'Contribute · ' + C.eventTitle;
+  $('#back').href = '/#contribute';
+  const t = esc(fund.appeal || ''), h = esc(fund.appealHighlight || '');
+  $('#s1-lead').innerHTML = (h && t.includes(h) ? t.replace(h, `<strong>${h}</strong>`) : t) + (fund.cardLine ? ' ' + esc(fund.cardLine) : '');
+  $('#s1-covers').innerHTML = (fund.covers || []).map(x => `<li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[x.icon] || ''}</svg></span><b>${esc(x.title)}</b></li>`).join('');
+  $('#s1-covers-wrap').classList.toggle('hidden', !(fund.covers || []).length);
+  $('#s1-steps').innerHTML = ((fund.payPage || {}).steps || []).map(x => `<li>${esc(x)}</li>`).join('');
+  Booking.mount({root: $('#bk-root'), bar: $('#bk-bar'), mode: 'contribute', onStep: n => { if (n === 2) $('#bk-root').scrollIntoView({block: 'start'}); }});
 }
-async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch (e) { toast(t); } }
-
-// Re-open the pay step for an existing booking (?ref=..&k=..#pay)
-(async function init() {
-  renderChips(); total();
-  // the server decides prices; show its numbers
-  try { const c = await api('config'); C.mealPrice = c.mealPrice; C.minContribution = c.minContribution; $('#meal-price').textContent = rupees(C.mealPrice); renderIntro(); if (CONTRIB) $('#c-p').textContent = `Minimum ${rupees(C.minContribution)}. Give what feels right.`; total(); } catch (e) { }
-  const q = new URLSearchParams(location.search);
-  if (q.get('ref') && q.get('k')) {
-    try { const r = await api('getOrder', { ref: q.get('ref'), viewKey: q.get('k') }); if (r.order.status === 'pending') showPay(r.order, q.get('k'), false); else location.replace(statusUrl(r.order.ref, q.get('k'))); } catch (e) { }
-  }
-  const m = mine();
-  if (m.length) {
-    $('#mine-card').classList.remove('hidden');
-    $('#mine').innerHTML = m.map(b => `<li><span>Flat ${esc(b.door)} · ${rupees(b.amount)} <span class="muted">· ref ${esc(b.ref)}</span></span><a href="${esc(statusUrl(b.ref, b.viewKey))}">View</a></li>`).join('');
-  }
-})();
 </script>
 </body>
 </html>

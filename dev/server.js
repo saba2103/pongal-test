@@ -49,7 +49,7 @@ http.createServer((req, res) => {
   if (url === '/contribute') url = '/pay';
   if (/^\/(pay|status|admin|scan)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
   const file = path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
-  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404, {'content-type': 'text/html; charset=utf-8'}); return res.end(fs.readFileSync(path.join(ROOT, '404.html'))); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 }).listen(PORT, () => console.log(`Sangamam test server: http://localhost:${PORT}/  (data: ${DB})`));
