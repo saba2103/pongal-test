@@ -247,6 +247,7 @@ window.SITE = {
       format: "Community gathering · Everyone welcome",
       venue: "Event area",
       price: "₹399 per person · Free for kids aged 8 and under",
+      ribbon: { line: "Cancel your lunch plans. We've got better ones.", details: "9 Jan · ₹399/person · Kids 8 & under eat free" },   // the band at the very top of every page
       description: "Let's sit down together for a festive lunch with traditional favourites from across India. Bring your appetite. The rest can wait.",
       menuHeading: "What's on the menu?",
       menu: [

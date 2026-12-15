@@ -397,50 +397,89 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
   .cp-cut::before{top:-15px}.cp-cut::after{top:auto;bottom:-15px}
 }
 </style>
-<section class="give feastc" id="feast-book" data-nav="home" aria-labelledby="feast-h">
+<section class="give" id="contribute" data-nav="contribute" aria-label="Book the feast or contribute">
   <div class="wrap">
-    <div class="coupon">
-      <div class="cp-main">
-        <div class="g-intro">
-          <p class="lbl" id="fc-lbl"></p>
-          <h2 id="feast-h"></h2>
-          <p class="lead" id="fc-lead"></p>
-          <p class="fc-when" id="fc-when"></p>
-        </div>
-        <div class="g-covers"><p class="lbl g-cap" style="margin:0" id="fc-menu-h"></p><ul class="fc-menu" id="fc-menu"></ul><a class="fc-more" id="fc-more"></a></div>
-      </div>
-      <div class="cp-cut" aria-hidden="true"><i></i></div>
-      <div class="cp-stub"><div class="pay" id="fc-pay"></div></div>
+    <div class="cx-tabs" role="tablist" aria-label="Choose a coupon">
+      <button type="button" role="tab" id="cx-t0" aria-controls="feast-book" aria-selected="true" data-slide="0">The feast</button>
+      <button type="button" role="tab" id="cx-t1" aria-controls="fund" aria-selected="false" data-slide="1">Festival fund</button>
     </div>
+    <div class="cx" id="cx">
+      <button class="cx-nav cx-prev" type="button" aria-label="Previous coupon" data-step="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="cx-track" id="cx-track">
+        <div class="cx-slide" id="feast-book" role="tabpanel" aria-labelledby="cx-t0">
+          <div class="coupon food">
+            <div class="cp-main">
+              <div class="fc-text">
+                <p class="lbl" id="fc-lbl"></p>
+                <h2 id="feast-h"></h2>
+                <p class="lead" id="fc-lead"></p>
+                <p class="fc-when" id="fc-when"></p>
+              </div>
+              <div class="fc-art" aria-hidden="true"><img src="assets/img/feast/15.webp" width="618" height="552" alt="" loading="lazy"></div>
+            </div>
+            <div class="cp-cut" aria-hidden="true"><i></i></div>
+            <div class="cp-stub"><div class="pay" id="fc-pay"></div></div>
+          </div>
+        </div>
+        <div class="cx-slide" id="fund" role="tabpanel" aria-labelledby="cx-t1">
+          <div class="coupon">
+            <div class="cp-main">
+              <div class="g-intro">
+                <p class="lbl">Our festival fund</p>
+                <h2 id="give-h">A little from each of us. <em>A lot of fun for all of us.</em></h2>
+                <p class="lead" id="give-lead"></p>
+              </div>
+              <div class="g-covers"><p class="lbl g-cap" style="margin:0">Here's what we're making happen</p><ul class="covers" id="covers"></ul></div>
+            </div>
+            <div class="cp-cut" aria-hidden="true"><i></i></div>
+            <div class="cp-stub"><div class="pay" id="pay" aria-live="polite"></div></div>
+          </div>
+        </div>
+      </div>
+      <button class="cx-nav cx-next" type="button" aria-label="Next coupon" data-step="1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <div class="cx-dots" aria-hidden="true"><i></i><i></i></div>
   </div>
 </section>
 <style>
-.give.feastc{padding-bottom:0}
-.fc-when{margin-top:14px;font-weight:600;color:var(--olive)}
-.fc-menu{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.fc-menu li{padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #e3d5b8;font-size:14px;color:var(--ink)}
-.fc-more{display:inline-block;margin-top:14px;font-weight:600;color:var(--terra-d)}
-.fc-price{font:500 clamp(54px,8vw,68px)/1 var(--serif);color:var(--olive);letter-spacing:-.02em}
-.fc-per{margin-top:6px;color:var(--muted)}
-.fc-kids{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:#f6ebe3;color:var(--terra-d);font-weight:600;font-size:14.5px}
-.fc-how{margin-top:12px;font-size:13.5px;color:var(--muted)}
+/* the two coupons (feast, festival fund) share one band and swipe sideways */
+.cx-tabs{display:flex;justify-content:center;gap:6px;margin:0 auto 22px;padding:5px;width:max-content;max-width:100%;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.cx-tabs button{border:0;background:none;color:#e9dfc8;font:600 15px/1 var(--sans);padding:11px 20px;border-radius:999px;min-height:42px;cursor:pointer}
+.cx-tabs button[aria-selected=true]{background:#f2b84b;color:var(--deep)}
+.cx{position:relative;max-width:1080px;margin-inline:auto}
+.cx-track{display:flex;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.cx-track::-webkit-scrollbar{display:none}
+.cx-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;min-width:0;display:flex}
+.cx-slide>.coupon{max-width:none;width:100%}
+.cx-nav{display:none}
+.cx-dots{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.cx-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.28);transition:background .2s,width .2s}
+.cx-dots i.on{width:22px;border-radius:4px;background:#f2b84b}
+@media(min-width:1200px){
+ .cx-nav{display:grid;place-items:center;position:absolute;top:50%;translate:0 -50%;z-index:2;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f4ead6;cursor:pointer}
+ .cx-nav:hover{background:rgba(255,255,255,.18)}
+ .cx-nav[disabled]{opacity:.3;cursor:default}
+ .cx-prev{left:-70px}.cx-next{right:-70px}
+}
+/* the feast coupon: banana-leaf green stub, the plate on the ticket */
+.coupon.food{--paper:#fff9ec;--stub:#2f5a2c}
+.coupon.food .cp-main{display:grid;gap:8px;align-items:center}
+.coupon.food .lbl{color:#3f7a35}
+.coupon.food h2 em{color:var(--terra-d)}
+.fc-art{order:-1;margin:-14px auto 0;width:min(78%,340px)}
+.fc-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.fc-when{margin-top:16px;display:flex;flex-wrap:wrap;gap:4px 10px;font-weight:600;color:var(--olive)}
+.coupon.food .cp-stub{color:#f4ead6;text-align:center;background:var(--pat-d) 0 0/64px 64px,var(--stub)}
+.fc-price{font:500 clamp(58px,8vw,74px)/1 var(--serif);color:#ffd27a;letter-spacing:-.02em}
+.fc-per{margin-top:6px;color:#e4ecd9}
+.fc-kids{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:600;font-size:14.5px}
+.coupon.food .pay>.btn{background:#f2b84b;color:var(--deep)}
+.coupon.food .pay>.btn:hover{background:#ffd27a}
+.fc-how{margin-top:12px;font-size:13.5px;color:#d5e0c8}
+.coupon.food .cp-brand{color:#b9c9a6}
+.fc-art{width:min(62%,260px)}
+@media(min-width:700px){.coupon.food .cp-main{grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr);gap:20px}.fc-art{order:0;margin:0 -12px 0 0;width:auto}}
 </style>
-<section class="give" id="contribute" data-nav="contribute" aria-labelledby="give-h">
-  <div class="wrap">
-    <div class="coupon">
-      <div class="cp-main">
-        <div class="g-intro">
-          <p class="lbl">Our festival fund</p>
-          <h2 id="give-h">A little from each of us. <em>A lot of fun for all of us.</em></h2>
-          <p class="lead" id="give-lead"></p>
-        </div>
-        <div class="g-covers"><p class="lbl g-cap" style="margin:0">Here's what we're making happen</p><ul class="covers" id="covers"></ul></div>
-      </div>
-      <div class="cp-cut" aria-hidden="true"><i></i></div>
-      <div class="cp-stub"><div class="pay" id="pay" aria-live="polite"></div></div>
-    </div>
-  </div>
-</section>
 
 <style>
 .prog{padding:clamp(56px,9vw,104px) 0 24px}
@@ -1023,23 +1062,35 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
 {
   const f = (S.events || []).find(e => e.id === 'feast'), F = S.festival || {};
   const arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
-  if (!f) { $('#feast-book').hidden = true; $('#rib').innerHTML = `<b>${esc(F.title || '')}</b><span class="dot">·</span><span>${esc(F.dateLine || '')}</span>`; }
+  if (!f) { $('#feast-book').hidden = true; $('.cx-tabs').hidden = true; $('.cx-dots').hidden = true; $('#rib').innerHTML = `<b>${esc(F.title || '')}</b><span class="dot">·</span><span>${esc(F.dateLine || '')}</span>`; }
   else {
     const r = f.registration || {}, book = r.url || '#event-feast', d = (F.days || []).find(x => x.n === f.day) || {};
     const [price, kids] = (f.price || '').split(' · '), num = (price || '').split(' ')[0], per = (price || '').replace(num, '').trim();
     const day = (d.short || '').replace(',', '');
-    $('#rib').innerHTML = `<span class="lg"><b>${esc(F.title || '')}</b></span><span class="dot lg">·</span><span class="lg">${esc(F.dates ? F.dates.replace(/ \d{4}$/, '') : '')}</span><span class="dot lg">·</span><span class="lg">${esc(f.name)}, ${esc(day)} · ${esc(num)} ${esc(per)}, kids free</span><span class="sm"><b>Feast,</b> ${esc(day)} · ${esc(num)}<span class="xs">, kids free</span></span><a class="rib-cta" href="${esc(book)}"${ext(book)}>Book<span class="lg">your plate</span><span class="sm">now</span> ${arrow}</a>`;
+    const rb = f.ribbon || {};
+    $('#rib').innerHTML = `<span class="lg"><b>${esc(rb.line || f.name)}</b></span><span class="dot lg">·</span><span class="lg">${esc(rb.details || `${day} · ${num} ${per}`)}</span><span class="sm"><b>Feast,</b> ${esc(day)} · ${esc(num)}<span class="xs"> · kids free</span></span><a class="rib-cta" href="${esc(book)}"${ext(book)}>Book<span class="lg">your plate</span><span class="sm">now</span> ${arrow}</a>`;
     $('#fc-lbl').textContent = f.label || 'Community festive lunch';
     $('#feast-h').innerHTML = `${esc(f.name)}. <em>${esc(f.hook || '')}</em>`;
     $('#fc-lead').textContent = f.description || '';
-    $('#fc-when').textContent = [d.short, range(f), f.venue].filter(Boolean).join(' · ');
-    const dishes = (f.menu || []).flatMap(g => g.items), pick = ['Sweet Pongal', 'Holige with ghee', 'Puliyogare', 'Poori', 'Andhra pappu', 'Pootharekulu', 'Til laddu', 'Tamil sambar'].filter(x => dishes.includes(x));
-    $('#fc-menu-h').textContent = f.menuHeading || "What's on the menu?";
-    $('#fc-menu').innerHTML = pick.map(x => `<li>${esc(x)}</li>`).join('');
-    const more = $('#fc-more'); more.href = '#event-feast'; more.textContent = dishes.length ? `See all ${dishes.length} dishes` : 'See details';
-    if (!dishes.length) $('#fc-menu').hidden = true;
+    $('#fc-when').innerHTML = [d.short, range(f), f.venue].filter(Boolean).map(esc).join('<span aria-hidden="true">·</span>');
     $('#fc-pay').innerHTML = `<div class="fc-price">${esc(num)}</div><p class="fc-per">${esc(per)}</p>${kids ? `<span class="fc-kids">${esc(kids)}</span>` : ''}<a class="btn primary" href="${esc(book)}"${ext(book)}>${esc(r.cta || 'Book your plate')}</a><p class="fc-how">Pay by UPI. Your feast coupon comes on WhatsApp.</p><p class="cp-brand">${esc(F.title || '')}</p>`;
   }
+}
+
+/* ================= coupon carousel ================= */
+{
+  const track = $('#cx-track'), slides = () => $$('.cx-slide', track).filter(x => !x.hidden), tabs = $$('.cx-tabs [data-slide]'), dots = $$('.cx-dots i');
+  let cur = 0;
+  const paint = i => { cur = i; tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i))); dots.forEach((d, k) => d.classList.toggle('on', k === i)); $$('.cx-nav').forEach(b => b.disabled = (+b.dataset.step < 0 ? i === 0 : i === slides().length - 1)); };
+  const go = (i, smooth = true) => { const n = slides().length; i = Math.max(0, Math.min(n - 1, i)); track.scrollTo({left: i * track.clientWidth, behavior: smooth && !reduced.matches ? 'smooth' : 'auto'}); paint(i); };
+  tabs.forEach(t => t.addEventListener('click', () => go(+t.dataset.slide)));
+  $$('.cx-nav').forEach(b => b.addEventListener('click', () => go(cur + +b.dataset.step)));
+  let raf; track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(Math.round(track.scrollLeft / track.clientWidth))); }, {passive: true});
+  addEventListener('resize', () => go(cur, false));
+  // links to "#contribute" open the festival fund, links to "#feast-book" open the feast
+  const fromLink = h => { if (h === '#contribute' || h === '#fund') go(1, false); else if (h === '#feast-book') go(0, false); };
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) fromLink(a.getAttribute('href')); }, true);
+  fromLink(location.hash); paint(cur);
 }
 
 /* ================= schedule rows: time, event, venue ================= */

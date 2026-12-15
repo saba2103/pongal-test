@@ -9,7 +9,8 @@
   let rib = `<b>${esc(F.title)}</b><span class="dot">·</span><span>${esc((F.dates || '').replace(/ \d{4}$/, ''))}</span>`;
   if (f) {
     const [price] = (f.price || '').split(' · '), num = (price || '').split(' ')[0], per = (price || '').replace(num, '').trim(), day = (d.short || '').replace(',', '');
-    rib = `<span class="lg"><b>${esc(F.title)}</b></span><span class="dot lg">·</span><span class="lg">${esc((F.dates || '').replace(/ \d{4}$/, ''))}</span><span class="dot lg">·</span><span class="lg">${esc(f.name)}, ${esc(day)} · ${esc(num)} ${esc(per)}, kids free</span><span class="sm"><b>Feast,</b> ${esc(day)} · ${esc(num)}<span class="xs">, kids free</span></span>${onPay ? '' : `<a class="rib-cta" href="/pay">Book<span class="lg">your plate</span><span class="sm">now</span> ${arrow}</a>`}`;
+    const rb = f.ribbon || {};
+    rib = `<span class="lg"><b>${esc(rb.line || f.name)}</b></span><span class="dot lg">·</span><span class="lg">${esc(rb.details || `${day} · ${num} ${per}`)}</span><span class="sm"><b>Feast,</b> ${esc(day)} · ${esc(num)}<span class="xs"> · kids free</span></span>${onPay ? '' : `<a class="rib-cta" href="/pay">Book<span class="lg">your plate</span><span class="sm">now</span> ${arrow}</a>`}`;
   }
   el.className = 'site-top';
   el.innerHTML = `<div class="rib">${rib}</div>
