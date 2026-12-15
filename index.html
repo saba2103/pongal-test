@@ -1015,7 +1015,8 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
   const amtPer = c.amountValue && c.amount ? c.amount.replace(/^₹?[\d,]+\s*/, '') : '';
   const meter = (c.approved && c.target && c.raised != null) ? (() => { const pct = Math.min(100, Math.round(c.raised / c.target * 100)); return `<div class="meter"><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fund raised so far"><div class="fill" style="width:${pct}%"></div></div><p><span>₹${Number(c.raised).toLocaleString('en-IN')} raised</span><span>of ₹${Number(c.target).toLocaleString('en-IN')}</span></p></div>`; })() : '';
   // no card: just the button under the intro (and the progress meter, once the fund is approved and tracked)
-  $('#pay').innerHTML = `<button class="btn primary" type="button" data-open="contribute">Contribute now</button>${meter}<p class="cp-brand">${esc(S.festival.title)}</p>`;
+  const pp = c.payPage || {}, cta = pp.live && pp.url ? `<a class="btn primary" href="${esc(pp.url)}"${ext(pp.url)}>Contribute now</a>` : `<button class="btn primary" type="button" data-open="contribute">Contribute now</button>`;
+  $('#pay').innerHTML = `${cta}${meter}<p class="cp-brand">${esc(S.festival.title)}</p>`;
 }
 
 /* ================= the feast: its own coupon + the ribbon at the top ================= */
