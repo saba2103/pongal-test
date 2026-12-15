@@ -551,12 +551,13 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .chip.wa{border-color:#cfe3cf;background:#f1f8f1}
 /* a contact: name with the phone number underneath, plus call and WhatsApp buttons */
 .pcs{display:grid;gap:8px;margin-top:10px}
-@media(min-width:600px){.pcs.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* two per row only where each card has room for name, number and both buttons */
+.pcs.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .pc{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .pc-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#f4e8d6;color:var(--terra-d);font:700 13px/1 var(--sans);letter-spacing:.04em}
 .pc-t{flex:1;min-width:0;display:grid;gap:2px;text-align:left}
 .pc-t b{font:600 15.5px/1.25 var(--sans);color:var(--olive);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pc-t a{font:500 14.5px/1.3 var(--sans);color:var(--terra-d);text-decoration:none;white-space:nowrap}
+.pc-t a{font:500 14.5px/1.3 var(--sans);color:var(--terra-d);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc-t span{font:400 14px/1.3 var(--sans);color:var(--muted)}
 .pc-act{flex:none;display:flex;gap:6px}
 .pc-act a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--olive);background:#fff}
@@ -611,19 +612,21 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .d-reg .reg-by{margin-top:6px}
 .d-reg .btn{width:100%;min-height:54px;font-size:17px}
 .reg-by{margin-top:10px;font-size:13.5px;color:var(--muted);text-align:center}
-/* desktop: event pages go side by side, artwork on the left (stays in view), details on the right */
+/* desktop: event pages go side by side. The artwork stays put on the left, the details scroll on the right,
+   and the Register button stays pinned at the bottom of the right column. */
 @media(min-width:900px){
  .detail .wrap{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,5vw,72px);align-items:start}
  .detail .wrap>*{grid-column:2}
  .detail .wrap>.back{grid-column:1/-1;justify-self:start;margin-bottom:8px}
- .detail .d-art{grid-column:1;grid-row:2/span 20;position:sticky;top:calc(var(--top) + 24px);max-width:none;margin:0;background:var(--bg)}
- .detail .d-art img,.detail .d-art svg{max-height:calc(100vh - var(--top) - 80px)}
+ .detail .d-art{grid-column:1;grid-row:2/span 20;align-self:stretch;max-width:none;margin:0;background:var(--bg)}
+ .detail .d-art img,.detail .d-art svg{position:sticky;top:calc(var(--top) + 24px);height:calc(100vh - var(--top) - 120px);max-height:none;width:100%;object-fit:contain}
  .detail .ev-label,.detail .d-title,.detail .d-hook{text-align:left!important}
  .detail .d-title{margin-top:6px}
- .detail .d-reg{position:static;max-width:none;margin:24px 0 0;padding:0}
- .detail .d-reg::after{display:none}
+ .detail .d-reg{position:sticky;bottom:0;max-width:none;margin:8px 0 0;padding:20px 0 24px}
+ .detail .d-reg::after{left:0;right:0;width:auto;translate:none;background:linear-gradient(rgba(253,248,236,0),var(--bg) 20px)}
  .detail .d-reg .reg-by{text-align:left}
 }
+
 .cta-row .reg-by{flex-basis:100%;margin-top:2px;text-align:left}
 .reg-shut{margin-top:16px;font-weight:600;color:var(--muted)}
 .d-shut{max-width:760px;margin:22px auto 0;text-align:center}
