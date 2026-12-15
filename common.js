@@ -127,7 +127,7 @@
     ctx.fillStyle = COL.olive; ctx.font = `italic 400 64px ${serif}`;
     let name = o.name; while (ctx.measureText(name).width > W - 220 && name.length > 3) name = name.slice(0, -2) + '…';
     ctx.fillText(name, W / 2, y);
-    y += 70; ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Door ' + o.door, W / 2, y);
+    y += 70; ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Flat ' + o.door, W / 2, y);
     const pill = `${o.meals} MEAL${o.meals > 1 ? 'S' : ''}`; ctx.font = `700 44px ${sans}`;
     const pw = ctx.measureText(pill).width + 80; y += 50;
     ctx.fillStyle = COL.terra; rr(ctx, (W - pw) / 2, y, pw, 76, 38); ctx.fill();
@@ -153,7 +153,7 @@
     let name = o.name; ctx.font = `italic 400 72px ${serif}`;
     while (ctx.measureText(name).width > W - 220 && name.length > 3) name = name.slice(0, -2) + '…';
     ctx.fillText(name, W / 2, 670);
-    ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Door ' + o.door, W / 2, 740);
+    ctx.fillStyle = '#262d26'; ctx.font = `600 40px ${sans}`; ctx.fillText('Flat ' + o.door, W / 2, 740);
     const pill = `${rupees(o.contribution)} CONTRIBUTION`; ctx.font = `700 44px ${sans}`;
     const pw = ctx.measureText(pill).width + 80;
     ctx.fillStyle = COL.terra; rr(ctx, (W - pw) / 2, 800, pw, 80, 40); ctx.fill();

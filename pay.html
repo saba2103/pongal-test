@@ -34,29 +34,36 @@ main.band{max-width:none;margin:0;padding-inline:0}
 .cp-stub .stepper button{width:44px;height:46px}
 .cp-stub .stepper output{min-width:40px}
 .coupon a:not(.btn){color:var(--terra-d)}
+/* "How it works" folds away until tapped */
+details.how summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;min-height:44px;margin:-10px 0}
+details.how summary::-webkit-details-marker{display:none}
+details.how summary .lbl{margin:0}
+details.how summary svg{flex:none;color:var(--gold-t);transition:transform .25s}
+details.how[open] summary svg{transform:rotate(180deg)}
+details.how .steps{margin-top:16px}
 </style>
 </head>
 <body>
 <header id="site-top" class="site-top"></header>
 <main class="band"><div class="wrap">
-  <a class="back" id="back" href="/#feast-book"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to the festival</a>
+  <a class="back" id="back" href="/#feast"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to the festival</a>
 
   <!-- step 1: who's eating / how much -->
   <section id="step1">
     <div class="coupon">
       <div class="cp-main">
-        <p class="lbl" id="s1-lbl">Community festive lunch</p>
-        <h1 id="s1-h1">The Sangamam feast. <em>How many plates?</em></h1>
-        <p class="lead" id="s1-lead"></p>
+        <p class="lbl hidden" id="s1-lbl"></p>
+        <h1 id="s1-h1">The Sangamam feast</h1>
+        <p class="lead hidden" id="s1-lead"></p>
         <dl class="facts" id="s1-facts"></dl>
         <div class="sub hidden" id="s1-covers-wrap"><p class="lbl">Here's what we're making happen</p><ul class="covers" id="s1-covers"></ul></div>
-        <div class="sub"><p class="lbl">How it works</p><ol class="steps" id="s1-steps"></ol></div>
+        <details class="sub how"><summary><span class="lbl">How it works</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ol class="steps" id="s1-steps"></ol></details>
       </div>
       <div class="cp-cut" aria-hidden="true"><i></i></div>
       <div class="cp-stub">
         <form id="form" class="card" novalidate>
           <h2 id="f-h2">Your details</h2>
-          <div class="field"><label for="door">House number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. A123" required></div>
+          <div class="field"><label for="door">Flat number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. A123" required></div>
           <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
           <div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile" required></div>
 
@@ -149,7 +156,7 @@ const ICON = {
 };
 function renderIntro() {
   const steps = CONTRIB ? (fund.payPage || {}).steps || [] : [
-    "Tell us who's eating. Add a festival contribution if you like.",
+    'Choose how many plates you need. Add a festival contribution if you like.',
     'Pay from any UPI app. The amount and a payment note are filled in for you.',
     'Your feast coupon comes on WhatsApp once the payment desk confirms it. Show it at the feast.'
   ];
@@ -161,13 +168,12 @@ function renderIntro() {
     $('#s1-covers').innerHTML = (fund.covers || []).map(x => `<li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[x.icon] || ''}</svg></span><b>${esc(x.title)}</b></li>`).join('');
     $('#s1-covers-wrap').classList.toggle('hidden', !(fund.covers || []).length);
   } else {
-    $('#s1-lead').textContent = ev.description || 'A festive lunch with traditional favourites from across India.';
     $('#s1-facts').innerHTML = [['When', C.mealDetail], ['Price', `${rupees(C.mealPrice)} per person`, 'hot'], ['Kids', 'Free for kids aged 8 and under']].map(([k, v, c]) => `<div><dt>${k}</dt><dd${c ? ` class="${c}"` : ''}>${esc(v)}</dd></div>`).join('');
   }
 }
 if (CONTRIB) {
   document.title = 'Contribute · ' + C.eventTitle;
-  $('#s1-lbl').textContent = 'Our festival fund';
+  $('#s1-lbl').textContent = 'Our festival fund'; $('#s1-lbl').classList.remove('hidden'); $('#s1-lead').classList.remove('hidden');
   $('#s1-h1').innerHTML = 'A little from each of us. <em>A lot of fun for all of us.</em>';
   $('#back').href = '/#contribute';
   $('#meal-card').classList.add('hidden');
@@ -210,7 +216,7 @@ $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#err'); err.textContent = '';
   const door = $('#door').value.trim(), name = $('#name').value.trim();
-  if (!door) return err.textContent = 'Enter your house number', $('#door').focus();
+  if (!door) return err.textContent = 'Enter your flat number', $('#door').focus();
   if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
   if (!/^(\+?91|0)?[6-9]\d{9}$/.test($('#phone').value.replace(/[\s-]/g, ''))) return err.textContent = 'Enter your 10-digit WhatsApp number', $('#phone').focus();
   if (CONTRIB && !contribution) return err.textContent = 'Choose an amount';
@@ -231,7 +237,7 @@ function showPay(o, viewKey, fresh) {
   $('#p-amount').textContent = rupees(o.amount);
   $('#p-amt2').textContent = rupees(o.amount);
   $('#p-upi').textContent = C.upiId;
-  $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Door ${o.door}`;
+  $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Flat ${o.door}`;
   $('#p-note').textContent = o.note;
   $('#p-open').href = link;
   $('#p-status').href = statusUrl(o.ref, viewKey);
@@ -284,7 +290,7 @@ async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toas
   const m = mine();
   if (m.length) {
     $('#mine-card').classList.remove('hidden');
-    $('#mine').innerHTML = m.map(b => `<li><span>Door ${esc(b.door)} · ${rupees(b.amount)} <span class="muted">· ref ${esc(b.ref)}</span></span><a href="${esc(statusUrl(b.ref, b.viewKey))}">View</a></li>`).join('');
+    $('#mine').innerHTML = m.map(b => `<li><span>Flat ${esc(b.door)} · ${rupees(b.amount)} <span class="muted">· ref ${esc(b.ref)}</span></span><a href="${esc(statusUrl(b.ref, b.viewKey))}">View</a></li>`).join('');
   }
 })();
 </script>

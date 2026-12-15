@@ -30,6 +30,53 @@
    ===================================================================== */
 
 window.SITE = {
+  /* Banner pinned above the top bar on every page. show: false hides it.
+     link = where tapping it goes. Change id when you post a new announcement,
+     so people who closed the old one see the new one. */
+  /* The two coupons in the green band (the feast and the festival fund).
+     Both use one layout: heading (the em part follows on in italics),
+     lead, a facts row, then the stub (big line, the line beside it, button).
+     The feast's "highlight" is the gold chip in its facts row; "showVenue: false"
+     leaves the venue out. "stub: green" makes the price part green (default is beige).
+     Optional extras: "pill" (above the button) and "note" (under it).
+     The feast's date, time and place come from its event; the fund's chips
+     come from "contribution.covers" below. An optional "eyebrow" adds a small
+     label above a heading. */
+  coupons: {
+    feast: {
+      event: "feast",
+      art: "assets/img/feast/15.webp",
+      heading: "Leave your calorie counting",
+      headingEm: "at home.",
+      lead: "Regional favourites from across India, served on a banana leaf.",
+      factsLabel: "Good to know",
+      showVenue: false,
+      highlight: "Free for kids aged 8 and under",
+      amount: "₹399",
+      per: "per person",
+      cta: "Save me a plate!",
+      stub: "green"
+    },
+    fund: {
+      art: "assets/img/pongal/15.webp",
+      heading: "A little from each of us.",
+      headingEm: "A lot of fun for all of us.",
+      lead: "Every rupee brings us closer to a fantastic celebration.",
+      factsLabel: "Here's what we're making happen",
+      amount: "Chip in",
+      per: "₹200 or more",
+      cta: "Contribute now"
+    }
+  },
+
+  announcement: {
+    show: true,
+    id: "feast-2027",
+    title: "Cancel your lunch plans. We've got better ones.",
+    details: "9 Jan · ₹399/person · Kids 8 & under eat free",
+    link: "#event-feast"
+  },
+
   festival: {
     title: "Sankranti Sangamam 2027",
     eyebrow: "Sat 9 & Sun 10 January",      // the pill above the hero logo
@@ -87,7 +134,7 @@ window.SITE = {
       live: true,
       cta: "Continue to payment",
       steps: [
-        "Fill in your door number, name and WhatsApp number, then pick an amount.",
+        "Fill in your flat number, name and WhatsApp number, then pick an amount.",
         "Pay from any UPI app. The amount and a payment note are filled in for you.",
         "The payment desk checks it and sends you a thank-you on WhatsApp."
       ]
@@ -125,7 +172,8 @@ window.SITE = {
     body: "Make something delicious, sell something lovely, or have a business the rest of us should know about? Set up a stall at Sangamam and show us what you've got. Businesses from within Canvas & Cove and outside are welcome.",
     coordinator: { name: "Monish", phone: "+91 99164 36928", whatsapp: null, consent: true },
     price: null, size: null, availability: null, deadline: null, rules: null,
-    form: null
+    form: null,
+    image: "assets/img/stalls.webp"   // the picture on the stall card
   },
 
   /* ------------------------------------------------------------------
@@ -142,7 +190,13 @@ window.SITE = {
     heading: "Remember last Pongal?", headingEm: "last Pongal?",
     lead: "A look back at last year's celebrations. This year, let's make even more memories.",
     pending: "Photos coming soon",
-    photos: []
+    photos: [
+      { src: "assets/img/gallery/pongal-2026-01.webp", alt: "A Happy Pongal rangoli in the courtyard, with the towers behind it" },
+      { src: "assets/img/gallery/pongal-2026-02.webp", alt: "Neighbours gathered around the Pongal pot as it boils" },
+      { src: "assets/img/gallery/pongal-2026-03.webp", alt: "Sugarcane arches over the courtyard path" },
+      { src: "assets/img/gallery/pongal-2026-04.webp", alt: "Neighbours in festive sarees under a sugarcane arch" },
+      { src: "assets/img/gallery/pongal-2026-05.webp", alt: "Friends and kids posing under the sugarcane arches" }
+    ]
   },
 
   sponsorship: {
@@ -247,9 +301,6 @@ window.SITE = {
       format: "Community gathering · Everyone welcome",
       venue: "Event area",
       price: "₹399 per person · Free for kids aged 8 and under",
-      // the feast coupon on the home page (next to the festival fund)
-      coupon: { label: "The Sangamam feast", title: "Leave your calorie counting", titleEm: "at home.", text: "Regional favourites from across India, served on a banana leaf.", time: "1–3 PM", per: "Per person", cta: "Save me a plate!", how: "Pay via UPI. Get your coupon on WhatsApp." },
-      ribbon: { line: "Cancel your lunch plans. We've got better ones.", details: "9 Jan · ₹399/person · Kids 8 & under eat free" },   // the band at the very top of every page
       description: "Let's sit down together for a festive lunch with traditional favourites from across India. Bring your appetite. The rest can wait.",
       menuHeading: "What's on the menu?",
       menu: [

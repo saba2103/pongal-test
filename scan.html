@@ -49,7 +49,7 @@ main{padding-top:14px}
   </section>
 
   <section id="app" class="hidden">
-    <div class="tabs" role="tablist"><button role="tab" id="t-scan" aria-selected="true">Scan QR</button><button role="tab" id="t-door" aria-selected="false">Search door</button></div>
+    <div class="tabs" role="tablist"><button role="tab" id="t-scan" aria-selected="true">Scan QR</button><button role="tab" id="t-door" aria-selected="false">Search flat</button></div>
 
     <div id="p-scan">
       <div class="cam" id="cam">
@@ -62,7 +62,7 @@ main{padding-top:14px}
     </div>
 
     <div id="p-door" class="hidden">
-      <form id="door-f" class="row" style="margin-top:14px;flex-wrap:nowrap"><input type="search" id="door" placeholder="House number, e.g. A123" autocapitalize="characters"><button class="btn primary">Find</button></form>
+      <form id="door-f" class="row" style="margin-top:14px;flex-wrap:nowrap"><input type="search" id="door" placeholder="Flat number, e.g. A123" autocapitalize="characters"><button class="btn primary">Find</button></form>
       <div id="door-result"></div>
     </div>
   </section>
@@ -109,7 +109,7 @@ async function startCam() {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
     video.srcObject = stream; await video.play();
     $('#cam-start').classList.add('hidden'); requestAnimationFrame(tick);
-  } catch (e) { $('#cam-err').textContent = 'Camera blocked. Allow camera access for this site, or use Scan from photo or Search door.'; }
+  } catch (e) { $('#cam-err').textContent = 'Camera blocked. Allow camera access for this site, or use Scan from photo or Search flat.'; }
 }
 function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('#cam-start').classList.remove('hidden'); }
 
@@ -143,7 +143,7 @@ $('#photo').onchange = async e => {
     if (detector) { const r = await detector.detect(c); if (r[0]) text = r[0].rawValue; }
     if (!text) { const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (r) text = r.data; }
     if (text) { lastToken = text; lastAt = Date.now(); await handleToken(text); }
-    else { beep(false); $('#scan-result').innerHTML = `<div class="result bad"><p class="big">No QR found</p><p class="logl">Try again closer, with the whole QR in the photo, or use Search door.</p></div>`; }
+    else { beep(false); $('#scan-result').innerHTML = `<div class="result bad"><p class="big">No QR found</p><p class="logl">Try again closer, with the whole QR in the photo, or use Search flat.</p></div>`; }
   } catch (x) { toast('Could not read that photo', 'bad'); }
 };
 $('#manual-token').onchange = e => { const t = e.target.value.trim(); if (t) handleToken(t); e.target.value = ''; };
@@ -195,7 +195,7 @@ async function handleToken(token) {
     }
   } catch (x) {
     beep(false);
-    box.innerHTML = `<div class="result bad"><p class="big">Not valid</p><p style="margin-top:6px;font-weight:600">${esc(x.message)}</p><p class="logl">Use Search door to check the booking by door number.</p><button class="btn line wide" style="margin-top:14px" data-next>Scan next</button></div>`;
+    box.innerHTML = `<div class="result bad"><p class="big">Not valid</p><p style="margin-top:6px;font-weight:600">${esc(x.message)}</p><p class="logl">Use Search flat to check the booking by flat number.</p><button class="btn line wide" style="margin-top:14px" data-next>Scan next</button></div>`;
   }
   wireNext(box);
   busy = false;
