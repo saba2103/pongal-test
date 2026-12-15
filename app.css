@@ -1,5 +1,6 @@
 /* Pay, booking, desk and scanner pages, styled to match Ancy's festival site (index.html): Lora + Figtree, cream paper, olive/terracotta/gold. */
 :root{--ink:#262d26;--olive:#304333;--deep:#233a2d;--terra:#a45e40;--terra-d:#8f4c31;--gold:#aa956b;--gold-t:#8a6b3c;--line:#ebe5d9;--muted:#5f6359;--soft:#f7efdf;--bg:#fdf8ec;--ok:#2f6b3a;--okbg:#e7f2e5;--bad:#a3342a;--badbg:#fbe9e6;--warn:#8a5a00;--warnbg:#fdf3dc;--serif:"Lora",Georgia,"Times New Roman",serif;--sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html{-webkit-tap-highlight-color:rgba(164,94,64,.12)}  /* soft brown flash on tap, instead of the phone's blue */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
