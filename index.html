@@ -422,7 +422,7 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
           </div>
         </div>
         <div class="cx-slide" id="fund" role="tabpanel" aria-labelledby="cx-t1">
-          <div class="coupon">
+          <div class="coupon fund">
             <div class="cp-main">
               <div class="g-intro">
                 <p class="lbl">Our festival fund</p>
@@ -469,7 +469,7 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
 .fc-art{order:-1;margin:-14px auto 0;width:min(78%,340px)}
 .fc-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
 .fc-when{margin-top:16px;display:flex;flex-wrap:wrap;gap:4px 10px;font-weight:600;color:var(--olive)}
-.coupon.food .cp-stub{color:#f4ead6;text-align:center;background:var(--pat-d) 0 0/64px 64px,var(--stub)}
+.coupon.food .cp-stub,.coupon.fund .cp-stub{color:#f4ead6;text-align:center;background:var(--stub)}
 .fc-price{font:500 clamp(58px,8vw,74px)/1 var(--serif);color:#ffd27a;letter-spacing:-.02em}
 .fc-per{margin-top:6px;color:#e4ecd9}
 .fc-kids{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:600;font-size:14.5px}
@@ -478,6 +478,13 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
 .fc-how{margin-top:12px;font-size:13.5px;color:#d5e0c8}
 .coupon.food .cp-brand{color:#b9c9a6}
 .fc-art{width:min(62%,260px)}
+/* the festival fund coupon: same idea, in terracotta brown */
+.coupon.fund{--paper:#fff9ec;--stub:#8f4c31}
+.coupon.fund .pay>.btn{background:#f2b84b;color:var(--deep)}
+.coupon.fund .pay>.btn:hover{background:#ffd27a}
+.coupon.fund .cp-brand{color:#e6c3a8}
+.coupon.fund .fc-per{color:#f6e2d2}
+.coupon.fund .meter p{color:#f6e2d2}
 @media(min-width:700px){.coupon.food .cp-main{grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr);gap:20px}.fc-art{order:0;margin:0 -12px 0 0;width:auto}}
 </style>
 
@@ -1054,8 +1061,10 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
   const amtPer = c.amountValue && c.amount ? c.amount.replace(/^₹?[\d,]+\s*/, '') : '';
   const meter = (c.approved && c.target && c.raised != null) ? (() => { const pct = Math.min(100, Math.round(c.raised / c.target * 100)); return `<div class="meter"><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fund raised so far"><div class="fill" style="width:${pct}%"></div></div><p><span>₹${Number(c.raised).toLocaleString('en-IN')} raised</span><span>of ₹${Number(c.target).toLocaleString('en-IN')}</span></p></div>`; })() : '';
   // no card: just the button under the intro (and the progress meter, once the fund is approved and tracked)
+  const minAmt = show && c.appealHighlight ? (c.appealHighlight.match(/₹[\d,]+/) || [''])[0] : '';
+  const head = minAmt ? `<div class="fc-price">${esc(minAmt)}</div><p class="fc-per">${esc(c.appealHighlight.replace(minAmt, '').trim() || 'or more')} · give what feels right</p>` : '';
   const pp = c.payPage || {}, cta = pp.live && pp.url ? `<a class="btn primary" href="${esc(pp.url)}"${ext(pp.url)}>Contribute now</a>` : `<button class="btn primary" type="button" data-open="contribute">Contribute now</button>`;
-  $('#pay').innerHTML = `${cta}${meter}<p class="cp-brand">${esc(S.festival.title)}</p>`;
+  $('#pay').innerHTML = `${head}${cta}${meter}<p class="cp-brand">${esc(S.festival.title)}</p>`;
 }
 
 /* ================= the feast: its own coupon + the ribbon at the top ================= */
@@ -1149,7 +1158,7 @@ const STALL_ART = () => `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="
 const SPONSOR_ART = () => `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M12 101h136" stroke="#aa956b" stroke-width="1.6"/><path d="M22 16v85M138 16v85" stroke="#aa956b" stroke-width="2.4"/><circle cx="22" cy="13" r="3.2" fill="#c27c5c"/><circle cx="138" cy="13" r="3.2" fill="#c27c5c"/><path d="M22 20Q80 34 138 20" stroke="#aa956b" stroke-width="1.3"/>${[36, 52, 68, 84, 100, 116].map((x, i) => { const y = q => 27 - 7 * ((q - 80) / 58) ** 2; return `<path d="M${x - 5} ${y(x - 5).toFixed(1)}L${x + 5} ${y(x + 5).toFixed(1)}L${x} ${(y(x) + 11).toFixed(1)}z" fill="${i % 2 ? '#e5b45a' : '#c27c5c'}"/>`; }).join('')}<path d="M22 46h12M22 84h12M126 46h12M126 84h12" stroke="#aa956b" stroke-width="1.3"/><rect x="34" y="42" width="92" height="46" rx="5" fill="#fff" stroke="#aa956b" stroke-width="1.6"/><circle cx="58" cy="65" r="9" fill="#e5b45a"/><path d="M58 50v4M58 76v4M43 65h4M69 65h4M47.4 54.4l2.8 2.8M65.8 72.8l2.8 2.8M47.4 75.6l2.8-2.8M65.8 57.2l2.8-2.8" stroke="#c27c5c" stroke-width="1.6"/><path d="M78 60h34" stroke="#a45e40" stroke-width="4"/><path d="M78 70h24" stroke="#aa956b" stroke-width="2.4"/></svg>`;
 const ornament = (stroke, dot) => `<svg viewBox="0 0 ${KOLAM_S.size} ${KOLAM_S.size}" aria-hidden="true" class="orn">${KOLAM_S.dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${dot}"/>`).join('')}<path d="${KOLAM_S.d}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 $('#fin-orn').outerHTML = ornament('#d9c49a', '#f0c9a6').replace('class="orn"', 'width="76" style="margin:0 auto 22px;display:block"');
-$('#pay')?.insertAdjacentHTML('afterbegin', ornament('#c39a5c', '#b05b3b').replace('class="orn"', 'class="orn cp-orn"'));
+
 
 /* countdown to the first event, in IST; switches to "on now" during the festival and "that's a wrap" after */
 {
