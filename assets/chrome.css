@@ -15,7 +15,7 @@ h1,h2,h3{font-weight:420}
 html.ann{--top:96px}
 .ann-bar{display:none}
 html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#233a2d;color:#fdf8ec;position:relative}
-.ann-link{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:hidden;text-decoration:none;color:inherit;-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 60px),transparent calc(100% - 44px));mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 60px),transparent calc(100% - 44px))}
+.ann-link{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:hidden;text-decoration:none;color:inherit;-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .ann-track{display:flex;flex:none;width:max-content;animation:annRun var(--dur,30s) linear infinite}
 .ann-link:hover .ann-track,.ann-link:focus-visible .ann-track{animation-play-state:paused}
 @keyframes annRun{to{transform:translateX(-50%)}}
