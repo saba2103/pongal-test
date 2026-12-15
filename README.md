@@ -30,7 +30,7 @@ The feast is ₹399 for age 9 and up; kids aged 8 and under are free but counted
 | `pay.html` | Residents | Door, name, optional WhatsApp, lunch coupons (count) and festival contribution. "Continue to pay" saves a **waiting** booking then opens the UPI app chooser (Android), GPay/PhonePe/Paytm buttons (iPhone) or a QR (desktop), with amount and note filled in. The page keeps checking and jumps to the ticket as soon as the payment is confirmed. |
 | `status.html` | Residents | Their booking page (private link, also reached from the WhatsApp `/t/` link). "Booking received" card (no QR) until paid, then the ticket image. The ticket downloads automatically once, plus **Download ticket** and **Share**. |
 | `admin.html` | Payment desk (admin PIN) | All bookings, totals, search by door, name, ref, amount. **Mark paid** opens WhatsApp with the ticket message; **Remind** for unpaid ones; cancel / undo. Activity log, CSV export. |
-| `scan.html` | Dining entry volunteers (scanner PIN) | Camera scan. Checks the signature, shows name, door, meals paid / used / left, **Admit N** (defaults to all left). Rescan shows "Already used" with the time. **Search door** tab is the manual fallback: paid vs used meals, Approve, logged with time and volunteer name. |
+| `scan.html` | Dining entry volunteers (scanner PIN) | Camera scan. Checks the signature, shows name, door, meals paid / used / left, **Admit N** (defaults to all left). Rescan shows "Already used" with the time. **Search flat** tab is the manual fallback: paid vs used meals, Approve, logged with time and volunteer name. |
 
 The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 with a secret kept on the server), never the person's details. Edited or made-up codes are rejected.
 

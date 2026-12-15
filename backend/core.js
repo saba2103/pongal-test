@@ -17,7 +17,7 @@ function pglCore(env) {
   function str(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max || 60); }
   function doorKey(d) { return String(d || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function doorLabel(d) {
-    // Canvas & Cove house numbers look like C027: "c 27" / "c-027" / "C027" -> "C027". Other formats stay as typed, tidied.
+    // Canvas & Cove flat numbers look like C027: "c 27" / "c-027" / "C027" -> "C027". Other formats stay as typed, tidied.
     var k = doorKey(d), m = k.match(/^([A-Z]+)(\d+)$/);
     return m ? m[1] + (m[2].length < 3 ? ('000' + m[2]).slice(-3) : m[2]) : str(d, 12).toUpperCase();
   }
@@ -88,7 +88,7 @@ function pglCore(env) {
       var door = doorLabel(p.door), name = str(p.name, 40), phone = str(p.phone, 15).replace(/[^\d+]/g, '');
       // meals = everyone on the coupon; kids = how many of them eat free (they still need a seat at the entry)
       var meals = Math.floor(+p.meals || 0), kids = Math.floor(+p.kids || 0), contribution = Math.floor(+p.contribution || 0);
-      if (!doorKey(door) || doorKey(door).length > 8) throw err('input', 'Enter your house number, like A123');
+      if (!doorKey(door) || doorKey(door).length > 8) throw err('input', 'Enter your flat number, like A123');
       if (name.length < 2) throw err('input', 'Enter your name');
       if (meals < 0 || meals > S.maxMeals) throw err('input', 'Meals must be between 0 and ' + S.maxMeals);
       if (kids < 0 || kids > meals) throw err('input', 'Check the number of kids');
@@ -282,7 +282,7 @@ function pglCore(env) {
     scanSearch: function (p) {
       requireKey(p.key, 'scanner');
       var k = doorKey(p.door);
-      if (!k) throw err('input', 'Enter a door number');
+      if (!k) throw err('input', 'Enter a flat number');
       var list = env.store.listOrders().filter(function (o) { return o.doorKey === k && o.status !== 'cancelled'; });
       return { orders: list.map(publicOrder) };
     },

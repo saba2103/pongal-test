@@ -55,7 +55,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
     <div class="card">
       <div class="row between" id="filters">
         <div class="tabs" id="tabs"></div>
-        <input type="search" id="search" placeholder="Search door, name, ref or amount" style="max-width:320px">
+        <input type="search" id="search" placeholder="Search flat, name, ref or amount" style="max-width:320px">
       </div>
       <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Match each credit in the bank app by amount, name or UPI ref, then Mark paid. WhatsApp opens with the ticket message for that resident: tap send.</p>
       <div id="list" style="margin-top:8px"></div>
@@ -137,15 +137,15 @@ function render() {
   if (view === 'table') {
     const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
     const cols = section === 'coupons'
-      ? [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note]]
-      : [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Contribution', o => rupees(o.contribution), 1], ['With meals', o => o.meals || '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Thanks sent', o => dateTime(o.thanksSentAt)], ['Note', o => o.note]];
+      ? [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note]]
+      : [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Contribution', o => rupees(o.contribution), 1], ['With meals', o => o.meals || '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Thanks sent', o => dateTime(o.thanksSentAt)], ['Note', o => o.note]];
     $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
     return;
   }
   if (view === 'log') {
     const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
     const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase(), String(l.detail || '').toUpperCase()].some(v => v.includes(s)));
-    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Door</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
+    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Flat</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
     return;
   }
   $('#list').innerHTML = list.length ? list.map(o => `
@@ -216,7 +216,7 @@ async function showCoupon(o) {
     $('#c-dl').onclick = () => download(blob, file.name);
     if ($('#c-dl2')) $('#c-dl2').onclick = () => { download(blob, file.name); sent(); };
     if ($('#c-share')) $('#c-share').onclick = async () => {
-      try { await navigator.share({ files: [file], text: `Sangamam feast coupon · ${o.name} · Door ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}` }); sent(); } catch (e) { }
+      try { await navigator.share({ files: [file], text: `Sangamam feast coupon · ${o.name} · Flat ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}` }); sent(); } catch (e) { }
     };
     if ($('#c-copyimg')) $('#c-copyimg').onclick = async () => {
       try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Coupon copied. Paste it in the chat.'); sent(); }

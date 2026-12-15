@@ -18,7 +18,7 @@ window.PGL = {
   mealDetail: "Sat 9 Jan · 1 to 3 PM · Event area",
   mealPrice: 399,             // shown until the server sends its MEAL_PRICE
   maxMeals: 12,
-  contributionChips: [0, 500, 1000, 1500],   // minimum ₹200, as the festival site says (Vercel MIN_CONTRIBUTION=200)
+  contributionChips: [0, 200, 500, 1000, 1500],   // minimum ₹200, as the festival site says (Vercel MIN_CONTRIBUTION=200)
   minContribution: 200,
 
   // WhatsApp number of the committee's ticket bot (WhatsApp Cloud API), with country code,

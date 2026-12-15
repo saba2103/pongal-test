@@ -151,7 +151,7 @@ async function ticketLinkPage(req, res) {
   const o = r.ok && r.order;
   const [img] = o ? await redis([['EXISTS', P + ':img:' + o.ref]]) : [0];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const title = o ? `Lunch ticket · ${o.name} · Door ${o.door}` : 'Sankranti 2027';
+  const title = o ? `Lunch ticket · ${o.name} · Flat ${o.door}` : 'Sankranti 2027';
   const desc = o ? `${o.meals} meal${o.meals > 1 ? 's' : ''}. Show the QR at the dining entry.` : '';
   res.setHeader('content-type', 'text/html; charset=utf-8');
   res.status(200).send(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
@@ -174,7 +174,7 @@ async function waSend(to, msg) {
   return r.ok;
 }
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => ({ name: o.name, door: o.door, ref: o.ref, meals: o.meals + ' meal' + (o.meals > 1 ? 's' : ''), detail: process.env.MEAL_DETAIL || '' }[k] ?? ''));
-const CAPTION = process.env.WA_CAPTION || 'Vanakkam {name}! 🌾\n\nHere is your Sankranti lunch ticket for Door {door}: {meals}. {detail}\n\nShow this QR at the dining entry. Save the image in case the network is slow. Happy Pongal!';
+const CAPTION = process.env.WA_CAPTION || 'Vanakkam {name}! 🌾\n\nHere is your Sankranti lunch ticket for Flat {door}: {meals}. {detail}\n\nShow this QR at the dining entry. Save the image in case the network is slow. Happy Pongal!';
 
 async function whatsappIncoming(req, body) {
   const base = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host);

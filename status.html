@@ -42,7 +42,7 @@ let timer; const opened = Date.now();
 async function load() {
   try {
     const { order: o } = await api('getOrder', { ref, viewKey });
-    $('#ref').textContent = `Booking ${o.ref} · Door ${o.door}`;
+    $('#ref').textContent = `Booking ${o.ref} · Flat ${o.door}`;
     const what = [o.meals ? `${o.meals} feast plate${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
     const facts = `<dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Booking</dt><dd>${esc(what)}</dd><dt>Amount</dt><dd>${rupees(o.amount)}</dd><dt>Payment note</dt><dd>${esc(o.note)}</dd><dt>Booked</dt><dd>${dateTime(o.createdAt)}</dd>${o.paidAt ? `<dt>Confirmed</dt><dd>${dateTime(o.paidAt)}</dd>` : ''}</dl>`;
     clearTimeout(timer);
@@ -54,7 +54,7 @@ async function load() {
       $('#lead').textContent = `We'll verify your payment and ${o.meals ? 'share your feast coupon with you' : 'send you a thank-you'} on WhatsApp shortly. You don't need to come back here.`;
       $('#body').innerHTML = `<div class="prov" role="img" aria-label="Booking received, payment being confirmed, not valid for entry">
         <p class="prov-ev">${esc(C.eventTitle)}</p><p class="prov-t">${o.meals ? 'Feast booking' : 'Contribution'}</p>
-        <p class="prov-n">${esc(o.name)}</p><p class="prov-d">Door ${esc(o.door)}${o.meals ? ` · ${o.meals} meal${o.meals > 1 ? 's' : ''}` : ''} · ${rupees(o.amount)}</p>
+        <p class="prov-n">${esc(o.name)}</p><p class="prov-d">Flat ${esc(o.door)}${o.meals ? ` · ${o.meals} meal${o.meals > 1 ? 's' : ''}` : ''} · ${rupees(o.amount)}</p>
         <p class="prov-s">Verifying your payment<br><small>${o.meals ? 'Not valid for entry. Your coupon comes on WhatsApp.' : 'We\'ll confirm on WhatsApp.'}</small></p></div>
       <div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay.html?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="phone" style="margin-top:14px"></div></div>`;
       phoneBox($('#phone'), o.ref, viewKey, o.phone);
