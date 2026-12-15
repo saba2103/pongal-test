@@ -54,7 +54,7 @@ window.SITE = {
       highlight: "Free for kids aged 8 and under",
       amount: "₹399",
       per: "per person",
-      cta: "Save me a plate!",
+      cta: "Book your feast",
       stub: "green"
     },
     fund: {
@@ -65,7 +65,7 @@ window.SITE = {
       factsLabel: "Here's what we're making happen",
       amount: "Chip in",
       per: "₹200 or more",
-      cta: "Contribute now"
+      cta: "Contribute"
     }
   },
 
@@ -73,7 +73,7 @@ window.SITE = {
     show: true,
     id: "feast-2027",
     title: "Cancel your lunch plans. We've got better ones.",
-    details: "9 Jan · ₹399/person · Kids 8 & under eat free",
+    details: "9 Jan · ₹399/person · Free for kids 8 & under",
     link: "#event-feast"
   },
 
@@ -185,7 +185,7 @@ window.SITE = {
        { src: "assets/img/gallery/pongal-01.jpg", alt: "What the photo shows", caption: "Optional short caption" },
      ------------------------------------------------------------------ */
   gallery: {
-    show: true,
+    show: false,   // hidden for now (Saba, 15 Dec). Set to true to bring the gallery back.
     eyebrow: "Gallery",
     heading: "Remember last Pongal?", headingEm: "last Pongal?",
     lead: "A look back at last year's celebrations. This year, let's make even more memories.",
@@ -236,7 +236,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Count me in", helper: "Let us know you're coming, so we can plan." },
-      pocs: [{ name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Sirisha", phone: "+91 96209 90660", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 63801 64638", whatsapp: null, consent: true }],
+      pocs: [{ name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Chakra Reddy", phone: null, whatsapp: null, consent: false }, { name: "Sirisha", phone: "+91 96209 90660", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 63801 64638", whatsapp: null, consent: true }],
       alt: "Painted Bhogi logs that catch fire and grow into a warm bonfire as you scroll."
     },
     {
@@ -267,7 +267,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Join the cook-off", helper: "Register on your own or with your team." },
-      pocs: [{ name: "Monisha", phone: "+91 97427 46768", whatsapp: null, consent: true }, { name: "Ancy", phone: "+91 95243 66233", whatsapp: null, consent: true }, { name: "Sheela", phone: null, whatsapp: null, consent: false }, { name: "Neha", phone: null, whatsapp: null, consent: false }, { name: "Priyanka", phone: null, whatsapp: null, consent: false }, { name: "Renu", phone: null, whatsapp: null, consent: false }, { name: "Vyshnavi", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Monisha", phone: "+91 97427 46768", whatsapp: null, consent: true }, { name: "Ancy", phone: "+91 95243 66233", whatsapp: null, consent: true }, { name: "Sheela", phone: "+91 96111 03503", whatsapp: null, consent: true }, { name: "Neha", phone: "+91 93011 98526", whatsapp: null, consent: true }, { name: "Priyanka", phone: "+91 91104 53457", whatsapp: null, consent: true }, { name: "Renu", phone: "+91 88260 64707", whatsapp: null, consent: true }, { name: "Vyshnavi", phone: null, whatsapp: null, consent: false }],
       alt: "A painted clay pot over firewood. Pongal foams up and overflows as you scroll."
     },
     {
@@ -289,7 +289,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Register your child" },
-      pocs: [{ name: "Roma", phone: null, whatsapp: null, consent: false }, { name: "Shreya", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Roma", phone: "+91 91370 64407", whatsapp: null, consent: true }, { name: "Shreya", phone: "+91 63602 63265", whatsapp: null, consent: true }, { name: "Nirmala", phone: "+91 91106 45960", whatsapp: null, consent: true }],
       alt: "Two children painting a kite on an easel. The pencil sketch fills with colour as you scroll."
     },
     {
@@ -312,7 +312,7 @@ window.SITE = {
         { group: "To finish", items: ["Sweet beeda", "Water bottle"] }
       ],
       form: {
-        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Kids aged 8 and under eat free.",
+        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Free for kids aged 8 and under.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
           { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
@@ -321,8 +321,8 @@ window.SITE = {
           { label: "Kids aged 8 and under", type: "number", min: 0, max: 20, value: 0, hint: "Free" }
         ]
       },
-      registration: { type: "site", url: null, closes: null, cta: "Count me in for lunch", helper: "Let us know how many are eating, so we can plan.", payUrl: "/pay" },  // payUrl: with contribution.payPage.live, the button books and pays on /pay
-      pocs: [{ name: "Eshwar", phone: "+91 98450 61453", whatsapp: null, consent: true }, { name: "Monish", phone: "+91 99164 36928", whatsapp: null, consent: true }, { name: "Akshit", phone: null, whatsapp: null, consent: false }, { name: "Dheeraj", phone: null, whatsapp: null, consent: false }],
+      registration: { type: "site", url: null, closes: null, cta: "Book your feast", helper: null, payUrl: "/pay" },  // payUrl: with contribution.payPage.live, the feast is booked and paid on its own event page
+      pocs: [{ name: "Eshwar", phone: "+91 98450 61453", whatsapp: null, consent: true }, { name: "Monish", phone: "+91 99164 36928", whatsapp: null, consent: true }, { name: "Akshit", phone: "+91 97898 64638", whatsapp: null, consent: true }, { name: "Dheeraj", phone: "+91 90661 11424", whatsapp: null, consent: true }, { name: "Jitender", phone: "+91 89714 37025", whatsapp: null, consent: true }, { name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }],
       alt: "Dishes are served one by one on a banana leaf as you scroll: rice, sweets, vegetables, gravies and poori, until the whole feast is steaming."
     },
     {
@@ -342,7 +342,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Take the challenge" },
-      pocs: [{ name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }, { name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }, { name: "Chakri", phone: null, whatsapp: null, consent: false }, { name: "Himanshu", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }, { name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }, { name: "Himanshu", phone: "+91 96865 61185", whatsapp: null, consent: true }, { name: "Gautham", phone: "+91 99000 38061", whatsapp: null, consent: true }, { name: "Chakri Reddy", phone: "+91 94944 17008", whatsapp: null, consent: true }],
       alt: "A blindfolded man swings a stick and breaks a hanging clay pot while friends cheer."
     },
     {
@@ -364,7 +364,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Count me in", helper: "Let us know how many kids are coming, so we can plan." },
-      pocs: [{ name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Gautham", phone: "+91 99000 38061", whatsapp: null, consent: true }, { name: "Suhas", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Suhas", phone: "+91 77607 91599", whatsapp: null, consent: true }, { name: "Gautham", phone: "+91 99000 38061", whatsapp: null, consent: true }, { name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Rahul Poduval", phone: "+91 97319 66700", whatsapp: null, consent: true }],
       alt: "A small patch of soil. As you scroll, a hole is dug, a seedling is planted and a watering can gives it a drink."
     },
     {
@@ -386,7 +386,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Enter the competition" },
-      pocs: [{ name: "Rekha", phone: "+91 95383 80442", whatsapp: null, consent: true }, { name: "Jitendra", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Nicky Jha", phone: "+91 93530 65063", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 95303 44956", whatsapp: null, consent: true }, { name: "Abhilasha", phone: "+91 63631 33865", whatsapp: null, consent: true }],
       alt: "A white kolam is drawn loop by loop around a grid of dots on a terracotta diamond, framed with marigolds and mango leaves."
     },
     {
@@ -424,10 +424,10 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Register your team of 3", helper: "One sign-up for kite making and flying." },
-      pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Navjeet", phone: null, whatsapp: null, consent: false }, { name: "Dheeraj", phone: null, whatsapp: null, consent: false }, { name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }],
+      pocs: [{ name: "Navjeet", phone: null, whatsapp: null, consent: false }, { name: "Dheeraj", phone: "+91 90661 11424", whatsapp: null, consent: true }, { name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }],
       teams: [
-        { label: "Kite making", pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Navjeet", phone: null, whatsapp: null, consent: false }, { name: "Dheeraj", phone: null, whatsapp: null, consent: false }, { name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }] },
-        { label: "Kite flying", pocs: [{ name: "Aniket", phone: null, whatsapp: null, consent: false }, { name: "Pranav", phone: null, whatsapp: null, consent: false }, { name: "Pradeep", phone: null, whatsapp: null, consent: false }, { name: "Rajeev", phone: null, whatsapp: null, consent: false }] }
+        { label: "Kite making", pocs: [{ name: "Navjeet", phone: null, whatsapp: null, consent: false }, { name: "Dheeraj", phone: "+91 90661 11424", whatsapp: null, consent: true }, { name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }] },
+        { label: "Kite flying", pocs: [{ name: "Aniket", phone: "+91 73038 95798", whatsapp: null, consent: true }, { name: "Akshay", phone: "+91 99005 71093", whatsapp: null, consent: true }, { name: "Rajeev Singh", phone: "+91 99728 25516", whatsapp: null, consent: true }, { name: "Pranav", phone: "+91 78488 65063", whatsapp: null, consent: true }, { name: "Pradeep", phone: "+91 99021 24007", whatsapp: null, consent: true }] }
       ],
       alt: "Seen from above, paper, sticks and glue become a purple and yellow kite with a bow tail, which then takes off into the sky as you scroll."
     },
@@ -463,10 +463,10 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Sign up to perform", helper: "Kids, adults, solo or group: everyone's welcome on stage." },
-      pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }, { name: "Mounika", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }, { name: "Sirisha", phone: "+91 96209 90660", whatsapp: null, consent: true }, { name: "Vyshnavi", phone: null, whatsapp: null, consent: false }, { name: "Neha", phone: "+91 93011 98526", whatsapp: null, consent: true }, { name: "Priyanka", phone: "+91 91104 53457", whatsapp: null, consent: true }, { name: "Ancy", phone: "+91 95243 66233", whatsapp: null, consent: true }],
       teams: [
-        { label: "Cultural programme", pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }, { name: "Mounika", phone: null, whatsapp: null, consent: false }] },
-        { label: "DJ night", pocs: [{ name: "Rahul", phone: null, whatsapp: null, consent: false }, { name: "Ajeesh", phone: null, whatsapp: null, consent: false }, { name: "Ratheesh", phone: null, whatsapp: null, consent: false }] }
+        { label: "Cultural programme", pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Maga", phone: "+91 99948 67369", whatsapp: null, consent: true }, { name: "Sirisha", phone: "+91 96209 90660", whatsapp: null, consent: true }, { name: "Vyshnavi", phone: null, whatsapp: null, consent: false }, { name: "Neha", phone: "+91 93011 98526", whatsapp: null, consent: true }, { name: "Priyanka", phone: "+91 91104 53457", whatsapp: null, consent: true }, { name: "Ancy", phone: "+91 95243 66233", whatsapp: null, consent: true }] },
+        { label: "DJ night", pocs: [{ name: "Surya Arun", phone: "+91 91593 86704", whatsapp: null, consent: true }, { name: "Sandesh", phone: "+91 83284 57269", whatsapp: null, consent: true }, { name: "Ajeesh", phone: "+91 99459 28337", whatsapp: null, consent: true }, { name: "Ratheesh", phone: "+91 81979 66999", whatsapp: null, consent: true }] }
       ],
       alt: "As you scroll, a girl in a pavadai twirls while a drummer plays, kids dance, friends clap along and a DJ cheers behind the decks."
     }
