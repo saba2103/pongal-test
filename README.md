@@ -1,6 +1,26 @@
-# Pongal payments, coupons and lunch scanner (working prototype)
+# Sankranti Sangamam 2027 · festival site, payments and feast coupons
 
-Functional build only. The look borrows the festival site's colours and fonts; Ancy's final designs replace `app.css` and the coupon drawing in `common.js` (`couponCanvas`, `drawQR`).
+Live at https://sankrati-sangamam-2027.vercel.app (this repo was renamed from `pongal-test`; Vercel deploys `main`).
+
+## What's where
+
+| Path | What |
+|---|---|
+| `/` (`index.html`, `content/site.js`, `assets/`) | Ancy's festival site. **All text and settings live in `content/site.js`.** Ancy's full notes: `docs/HANDOFF-ancy.md` (ignore its Netlify steps: the site is on Vercel now). |
+| `/pay`, `/contribute`, `status.html`, `admin.html`, `scan.html` | Feast coupons, contributions, payment desk and the dining-entry scanner (details below), styled to match the site. |
+| `backend/registrations-sheet.gs`, `backend/Sangamam-registrations.xlsx` | Google Sheet + Apps Script that saves the 9 event sign-up forms (setup: `docs/HANDOFF-ancy.md` section 4). |
+
+## Go-live switches
+
+1. **Sign-up forms:** set up the Google Sheet and Apps Script, then put the `/exec` URL in `content/site.js` → `forms.endpoint`. Until then every form says "Registrations open soon".
+2. **Payments:** in `config.js` set the committee's `upiId`, `payeeName` and `contributionChips` (`[0, 500, 1000, 1500]`); in Vercel set `MEAL_PRICE=399` and `MIN_CONTRIBUTION=200`, then redeploy.
+3. **Turn the buttons on:** in `content/site.js` set `contribution.payPage.live: true`. "Contribute now" then opens `/contribute`, and the feast's "Count me in for lunch" opens `/pay` (via `registration.payUrl`).
+
+The feast is ₹399 for age 9 and up; kids aged 8 and under are free but counted on the coupon (`kids` on the booking), so the scanner admits the whole family.
+
+---
+
+# Payments, feast coupons and scanner
 
 ## Pages
 
@@ -22,7 +42,7 @@ The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 wi
    - **Yes, I've paid** opens the booking page: "Thank you! We'll verify your payment and share your lunch coupon with you on WhatsApp shortly", with a card (name, door, meals, "Verifying your payment · not valid for entry", no QR). It shows the WhatsApp number the ticket will go to, with **Wrong number? Change it**.
    The website cannot tell whether a UPI payment worked (UPI apps do not report back), so nothing with a QR is shown until the desk confirms.
 3. **Payment desk** (`admin.html`) matches credits in the bank app by amount and name (search works on door, name, ref and amount) and taps **Mark paid**. WhatsApp opens on the desk phone with a personal message to that resident, already typed:
-   > Vanakkam Ravi! 🌾 Your payment is confirmed. Your Sankranti lunch coupon for door C-302 (2 meals) is coming next in this chat…
+   > Vanakkam Ravi! 🌾 Your payment is confirmed. Your Sankranti lunch coupon for house C027 (2 meals) is coming next in this chat…
    Two taps: **1 · Open chat** (wa.me, message typed in, tap send) puts their chat at the top; **2 · Share coupon image** opens the phone share menu with the coupon, pick WhatsApp and that chat. On a laptop step 2 copies the image to paste with Ctrl+V. Rows show **Send ticket / Sent ✓** so nobody is missed. (`/t/REF-KEY` links also work and preview the ticket image, if ever needed.)
 4. **Never paid?** Waiting rows show "says paid" or "has not said paid", and a **Remind** button that opens WhatsApp with "we haven't received your payment… pay here: link… or reply with your UPI ref". Before entries close, remind or cancel whatever is still waiting.
 
@@ -37,7 +57,7 @@ Messages go from the desk's own WhatsApp, one at a time with a tap, so there is 
 
 ## Try it on your laptop (needs Node.js)
 
-Set `apiUrl: ""` in `config.js`, then from the folder that contains this one run `node payments/dev/server.js` (the folder must be named `payments`) and open http://localhost:8787/payments/pay.html. Admin PIN `1111`, scanner PIN `2222`. To fake a bank SMS: `curl -X POST 'localhost:8787/api?sms=sms' -d '{"text":"Rs.500.37 credited to a/c XX1234 by VPA x@y UPI Ref 434512345678"}'`. Test data is saved in `payments/dev/test-data.json` (delete it to start fresh). The camera only works on `localhost` or HTTPS, so test the scanner on a phone after hosting.
+From the repo folder run `node dev/server.js` and open http://localhost:8787/ (festival site) or http://localhost:8787/pay. Admin PIN `1111`, scanner PIN `2222`. To fake a bank SMS: `curl -X POST 'localhost:8787/api?sms=sms' -d '{"text":"Rs.500.37 credited to a/c XX1234 by VPA x@y UPI Ref 434512345678"}'`. Test data is saved in `dev/test-data.json` (delete it to start fresh). The camera only works on `localhost` or HTTPS, so test the scanner on a phone after hosting.
 
 ## Hosting on Vercel (current setup)
 
@@ -69,7 +89,7 @@ Use this instead of Vercel + Redis if you want bookings to land in a Google Shee
 
 ## Things to know
 
-- **UPI ID:** `pongal-test@upi` is a placeholder. Use a merchant/business UPI ID (free from GPay for Business, PhonePe Business, Paytm Business). Some apps limit or block prefilled-amount links to personal UPI IDs.
+- **UPI ID:** `config.js` still has a personal test UPI ID. Use a merchant/business UPI ID (free from GPay for Business, PhonePe Business, Paytm Business). Some apps limit or block prefilled-amount links to personal UPI IDs.
 - **Matching payments:** the desk matches credits in the bank app. No screenshots.
 - **Do not change** `SECRET` after coupons go out, or every issued coupon stops scanning.
 - The Sheet is the record. Avoid editing the Orders tab by hand while the desk is working; use the admin page.

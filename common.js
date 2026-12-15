@@ -110,15 +110,15 @@
   }
 
   async function couponCanvas(o, token) {
-    try { await Promise.all(['600 30px Figtree', '400 80px Fraunces', 'italic 400 40px Fraunces'].map(f => document.fonts.load(f))); } catch (e) { }
+    try { await Promise.all(['600 30px Figtree', '400 80px Lora', 'italic 400 40px Lora'].map(f => document.fonts.load(f))); } catch (e) { }
     const W = 1080, H = 1500, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d'), serif = 'Fraunces, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
+    const ctx = cv.getContext('2d'), serif = 'Lora, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
     ctx.fillStyle = COL.cream; ctx.fillRect(0, 0, W, H);
     kolamBorder(ctx, W, H, 44);
     ctx.textAlign = 'center';
     ctx.fillStyle = COL.terra; ctx.font = `600 30px ${sans}`; ctx.fillText(C.eventTitle.toUpperCase().split('').join(' '), W / 2, 170);
-    ctx.fillStyle = COL.olive; ctx.font = `400 92px ${serif}`; ctx.fillText('Lunch coupon', W / 2, 270);
+    ctx.fillStyle = COL.olive; ctx.font = `400 92px ${serif}`; ctx.fillText('Feast coupon', W / 2, 270);
     ctx.fillStyle = '#5f6359'; ctx.font = `500 32px ${sans}`; ctx.fillText(C.mealDetail, W / 2, 325);
     const q = 600, qx = (W - q) / 2, qy = 370;
     ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(48,67,51,.12)'; ctx.shadowBlur = 30; rr(ctx, qx - 20, qy - 20, q + 40, q + 40, 36); ctx.fill(); ctx.shadowBlur = 0;
@@ -139,10 +139,10 @@
 
   // Thank-you creative for contributions (no QR). Ancy's design can replace this.
   async function thanksCanvas(o) {
-    try { await Promise.all(['600 30px Figtree', '400 80px Fraunces', 'italic 400 40px Fraunces'].map(f => document.fonts.load(f))); } catch (e) { }
+    try { await Promise.all(['600 30px Figtree', '400 80px Lora', 'italic 400 40px Lora'].map(f => document.fonts.load(f))); } catch (e) { }
     const W = 1080, H = 1350, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d'), serif = 'Fraunces, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
+    const ctx = cv.getContext('2d'), serif = 'Lora, Georgia, serif', sans = 'Figtree, system-ui, sans-serif';
     ctx.fillStyle = COL.cream; ctx.fillRect(0, 0, W, H);
     kolamBorder(ctx, W, H, 44);
     ctx.textAlign = 'center';

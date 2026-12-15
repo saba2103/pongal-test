@@ -1,5 +1,5 @@
 /* =====================================================================
-   PONGAL PAYMENTS · settings for the pages
+   SANKRANTI SANGAMAM 2027 · settings for the pay, booking, desk and scanner pages
    Edit this file only. Prices here are for display; the backend
    (Script properties MEAL_PRICE etc.) decides the real amount.
    ===================================================================== */
@@ -10,16 +10,16 @@ window.PGL = {
   // PLACEHOLDER: replace with the committee's verified UPI ID before going live.
   // A merchant/business UPI ID is strongly recommended: some apps cap or block
   // prefilled-amount links to personal UPI IDs.
-  upiId: "sabarathinamk@ybl",      // TEST: Saba's own UPI for the ₹1 trial
-  payeeName: "Pongal Test",
+  upiId: "sabarathinamk@ybl",      // Saba's UPI until the committee has its own
+  payeeName: "Sankranti Sangamam",   // sent to the UPI app; residents see the bank's own account name there
 
-  eventTitle: "Makar Sankranti 2027",
-  mealLabel: "Community lunch coupons",
-  mealDetail: "Day 1 · Big Bang Community Lunch · 1 to 3 PM",
-  mealPrice: 1,              // shown until the server sends its MEAL_PRICE
+  eventTitle: "Sankranti Sangamam 2027",
+  mealLabel: "The Sangamam feast",
+  mealDetail: "Sat 9 Jan · 1 to 3 PM · Event area",
+  mealPrice: 399,             // shown until the server sends its MEAL_PRICE
   maxMeals: 12,
-  contributionChips: [0, 1, 2, 5],   // TEST amounts; live: [0, 500, 1000, 1500]
-  minContribution: 1,
+  contributionChips: [0, 500, 1000, 1500],   // minimum ₹200, as the festival site says (Vercel MIN_CONTRIBUTION=200)
+  minContribution: 200,
 
   // WhatsApp number of the committee's ticket bot (WhatsApp Cloud API), with country code,
   // e.g. "919876543210". "" hides the "Send to my WhatsApp" button. See README.

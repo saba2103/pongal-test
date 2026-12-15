@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lunch scanner · Makar Sankranti 2027</title>
+<title>Feast scanner · Sankranti Sangamam 2027</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#233a2d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <style>
 main{padding-top:14px}
@@ -37,7 +38,7 @@ main{padding-top:14px}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="#">Sankranti <b>2027</b></a><span class="sp"></span><small id="who">Lunch entry</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
+<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small id="who">Lunch entry</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
 <main>
   <section id="login" class="card" style="max-width:420px;margin:30px auto">
     <h2>Lunch entry scanner</h2>
@@ -61,7 +62,7 @@ main{padding-top:14px}
     </div>
 
     <div id="p-door" class="hidden">
-      <form id="door-f" class="row" style="margin-top:14px;flex-wrap:nowrap"><input type="search" id="door" placeholder="Door number, e.g. C-302" autocapitalize="characters"><button class="btn primary">Find</button></form>
+      <form id="door-f" class="row" style="margin-top:14px;flex-wrap:nowrap"><input type="search" id="door" placeholder="House number, e.g. A123" autocapitalize="characters"><button class="btn primary">Find</button></form>
       <div id="door-result"></div>
     </div>
   </section>

@@ -1,0 +1,88 @@
+/* The festival site's header, ribbon and coupon, shared by the pay / contribute / booking pages so they look like the home page (index.html). */
+:root{--top:94px;--rib:34px;--gut:max(20px,5vw);--stub:#f4e8d2;--paper:#fbf4e7;--pat-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%23e3cd98' fill-opacity='.12'%3E%3Ccircle cx='16' cy='16' r='2.4'/%3E%3Ccircle cx='48' cy='48' r='2.4'/%3E%3Ccircle cx='48' cy='16' r='1.2'/%3E%3Ccircle cx='16' cy='48' r='1.2'/%3E%3C/g%3E%3C/svg%3E")}
+body{padding-top:calc(var(--top) + env(safe-area-inset-top))}
+h1,h2,h3{font-weight:420}
+.wrap{width:min(1240px,100%);margin-inline:auto;padding-inline:var(--gut)}
+.site-top{position:fixed;inset:0 0 auto;z-index:40;height:calc(var(--top) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--bg);border-bottom:1px solid var(--line)}
+.st-in{height:calc(var(--top) - var(--rib));display:flex;align-items:center;gap:16px}
+.st-brand{display:flex;align-items:center;gap:6px;line-height:0;flex:none}
+.st-brand .sun{height:44px;width:auto;mix-blend-mode:multiply}
+.st-brand .logo{height:40px;width:auto}
+.st-links{display:none}
+.st-org{display:block;height:38px;width:auto;margin-left:auto;flex:none;mix-blend-mode:multiply}
+@media(max-width:359px){.st-org{height:32px}.st-brand .sun{height:38px}.st-brand .logo{height:34px}}
+.rib{height:var(--rib);background:var(--pat-d) 0 0/64px 64px,var(--deep);color:#f4ead6;font:500 13px/1.2 var(--sans);display:flex;align-items:center;justify-content:center;gap:10px;padding:0 var(--gut);white-space:nowrap;overflow:hidden}
+.rib b{font-weight:600;color:#fff}
+.rib .dot{opacity:.5}
+.rib .lg{display:none}
+@media(max-width:379px){.rib .xs{display:none}}
+.rib-cta{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;background:#f2b84b;color:var(--deep);font-weight:700;font-size:12.5px;text-decoration:none}
+.rib-cta:hover{background:#ffd27a}
+@media(min-width:900px){
+ :root{--top:104px;--rib:36px}
+ .st-brand .sun{height:50px}.st-brand .logo{height:46px}
+ .st-links{display:flex;align-items:center;gap:2px;margin-left:auto}
+ .st-links a{text-decoration:none;font-weight:500;font-size:15.5px;padding:10px 12px;border-radius:10px;color:var(--olive);white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+ .st-links a:hover{background:var(--soft)}
+ .st-links .btn{margin-left:10px;padding:10px 18px;min-height:44px;background:var(--terra);color:#fff}
+ .st-links .btn:hover,.st-links .btn[aria-current=true]{background:var(--terra-d);color:#fff}
+ .st-links .btn[aria-current=true]{box-shadow:0 0 0 3px #f1d9c9}
+ .st-org{height:48px;margin-left:8px;padding-left:20px;border-left:1px solid var(--line);box-sizing:content-box}
+ .rib{font-size:14px;gap:12px}.rib .lg{display:inline}.rib .sm{display:none!important}.rib-cta{font-size:13.5px;padding:6px 14px}
+}
+@media(min-width:900px) and (max-width:1199px){.st-org{height:42px}.st-links .day{display:none}.st-links a{padding-inline:9px}}
+
+/* the dark patterned band with a cream coupon on it (same as the home page's festival fund) */
+.band{background:var(--pat-d) 0 0/64px 64px,var(--deep);padding:28px 0 clamp(48px,8vw,96px);min-height:calc(100svh - var(--top))}
+.band .back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-bottom:18px;font-weight:600;color:#f4ead6;text-decoration:none}
+.band .back>span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);line-height:0}
+.band .back>span svg{display:block}
+.band .back:hover>span{background:rgba(255,255,255,.18)}
+.coupon{--r:7px;--gap:18px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);background:var(--paper);color:var(--ink);border-radius:6px;max-width:1080px;margin-inline:auto;
+  -webkit-mask:radial-gradient(circle var(--r) at 50% 0,#0000 96%,#000) 0 0/var(--gap) 51% round no-repeat,radial-gradient(circle var(--r) at 50% 100%,#0000 96%,#000) 0 100%/var(--gap) 51% round no-repeat;
+  mask:radial-gradient(circle var(--r) at 50% 0,#0000 96%,#000) 0 0/var(--gap) 51% round no-repeat,radial-gradient(circle var(--r) at 50% 100%,#0000 96%,#000) 0 100%/var(--gap) 51% round no-repeat}
+.coupon+.coupon{margin-top:28px}
+.cp-main{padding:40px 22px 30px}
+.cp-stub{background:var(--stub);padding:30px 22px 38px}
+.cp-cut{position:relative;height:0}
+.cp-cut i{position:absolute;inset:-1px 22px auto;border-top:2px dashed #d6c39f}
+.cp-cut::before,.cp-cut::after{content:"";position:absolute;top:-15px;width:30px;height:30px;border-radius:50%;background:var(--deep)}
+.cp-cut::before{left:-15px}.cp-cut::after{right:-15px}
+.cp-brand{margin:22px 0 0;font:600 11.5px/1.3 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#a8946c;text-align:center}
+.coupon h1{font-size:clamp(32px,7vw,48px);letter-spacing:-.015em;text-wrap:balance}
+.coupon h1 em{display:block;font-style:italic;font-weight:400;color:var(--olive)}
+.coupon h2{font-size:clamp(26px,4vw,32px)}
+.coupon .lbl{color:var(--terra)}
+.coupon .lead{font-size:clamp(16.5px,2vw,18px);margin-top:16px;max-width:560px}
+.coupon .lead strong{color:var(--terra-d);font-weight:600;white-space:nowrap}
+@media(min-width:600px){.cp-main{padding:52px 48px 40px}.cp-stub{padding:40px 40px 44px}.cp-cut i{inset-inline:48px}}
+@media(min-width:900px){
+ .coupon{grid-template-columns:minmax(0,1fr) 0 minmax(380px,460px)}
+ .cp-main{padding:60px 52px 52px 60px}
+ .cp-stub{padding:48px 40px 44px}
+ .cp-cut{height:auto;width:0}
+ .cp-cut i{inset:30px auto 30px -1px;border-top:0;border-left:2px dashed #d6c39f}
+ .cp-cut::before,.cp-cut::after{left:-15px;right:auto}
+ .cp-cut::before{top:-15px}.cp-cut::after{top:auto;bottom:-15px}
+}
+/* facts and steps on the coupon */
+.facts{margin:24px 0 0;border-top:1px solid #eadfca}
+.facts div{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #eadfca}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600;color:var(--olive)}
+.facts .hot{color:var(--terra-d)}
+.steps{list-style:none;counter-reset:s;margin:26px 0 0;padding:0;display:grid;gap:14px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;font-size:15.5px;color:var(--ink)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid #d9c7a2;color:var(--terra);font:600 14px var(--serif)}
+.covers{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.covers li{display:grid;justify-items:center;align-content:start;gap:9px}
+.covers .ico{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;border:1px solid #d9c7a2;color:var(--terra);background:#fff}
+.covers .ico svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.covers b{font-weight:500;font-size:13.5px;line-height:1.3;color:var(--ink);text-wrap:balance}
+.sub{margin-top:28px;padding-top:22px;border-top:1px solid #eadfca}
+.sub .lbl{color:var(--gold-t)}
+/* the form sits on the stub */
+.cp-stub .card{background:#fffcf6;border-color:#eadcc0}
+.cp-stub .soft{background:#fbf4e7}
+.cp-stub>form.card,.cp-stub>.plain{background:none;border:0;padding:0;margin:0;border-radius:0}
+.cp-stub h2{margin-bottom:4px}

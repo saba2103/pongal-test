@@ -16,7 +16,7 @@
    ===================================================================== */
 
 var ORDER_COLS = ['ref', 'createdAt', 'door', 'doorKey', 'name', 'phone', 'meals', 'contribution', 'amount', 'note',
-  'status', 'paidAt', 'paidBy', 'viewKey', 'used', 'lastUsedAt'];
+  'status', 'paidAt', 'paidBy', 'viewKey', 'used', 'lastUsedAt', 'kids'];
 var LOG_COLS = ['time', 'ref', 'door', 'action', 'count', 'method', 'by'];
 
 function setup() {

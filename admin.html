@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Payment desk · Makar Sankranti 2027</title>
+<title>Payment desk · Sankranti Sangamam 2027</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <style>
 main{max-width:1000px}
@@ -36,7 +37,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="pay.html">Sankranti <b>2027</b></a><span class="sp"></span><small>Payment desk</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
+<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small>Payment desk</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
 <main>
   <section id="login" class="card" style="max-width:420px;margin:40px auto">
     <h2>Payment desk</h2>
@@ -136,7 +137,7 @@ function render() {
   if (view === 'table') {
     const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
     const cols = section === 'coupons'
-      ? [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note]]
+      ? [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note]]
       : [['Ref', o => o.ref], ['Door', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Contribution', o => rupees(o.contribution), 1], ['With meals', o => o.meals || '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Thanks sent', o => dateTime(o.thanksSentAt)], ['Note', o => o.note]];
     $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
     return;
@@ -151,7 +152,7 @@ function render() {
     <div class="order">
       <div>
         <div class="who">${esc(o.door)} · ${esc(o.name)} <span class="pill ${o.status}">${o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled'}</span></div>
-        <div class="meta">${section === 'coupons' ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'Contribution'}${together(o) ? ` · <b class="together">${together(o)}</b>` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}${o.claimedUtr && o.status === 'pending' ? ` · <b>UPI ref given: ${esc(o.claimedUtr)}</b>` : ''}${o.status === 'pending' ? (o.saidPaidAt ? ` · <b>says paid ${dateTime(o.saidPaidAt)}</b>` : ' · has not said paid') + (o.remindedAt ? ` · reminded ${dateTime(o.remindedAt)}` : '') : ''}</div>
+        <div class="meta">${section === 'coupons' ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` incl. ${o.kids} kid${o.kids > 1 ? 's' : ''} free` : ''}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'Contribution'}${together(o) ? ` · <b class="together">${together(o)}</b>` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}${o.claimedUtr && o.status === 'pending' ? ` · <b>UPI ref given: ${esc(o.claimedUtr)}</b>` : ''}${o.status === 'pending' ? (o.saidPaidAt ? ` · <b>says paid ${dateTime(o.saidPaidAt)}</b>` : ' · has not said paid') + (o.remindedAt ? ` · reminded ${dateTime(o.remindedAt)}` : '') : ''}</div>
         <p class="note">${esc(o.note)}</p>
       </div>
       <div class="amt">${rupees(secAmt(o))}${together(o) ? `<div class="muted" style="font-size:12px;font-weight:400">of ${rupees(o.amount)}</div>` : ''}</div>
@@ -185,7 +186,7 @@ $('#list').onclick = async e => {
 // After "Mark paid": opens WhatsApp on this phone with a personal message to the
 // resident. The /t/ link shows their ticket image as the preview in the chat.
 function waMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sankranti lunch coupon for door ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon for door ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
 }
 // Step 1 opens their chat with the message (wa.me carries text only).
 // Step 2 hands the coupon image to WhatsApp via the share menu (phone) or the clipboard (laptop);
@@ -215,7 +216,7 @@ async function showCoupon(o) {
     $('#c-dl').onclick = () => download(blob, file.name);
     if ($('#c-dl2')) $('#c-dl2').onclick = () => { download(blob, file.name); sent(); };
     if ($('#c-share')) $('#c-share').onclick = async () => {
-      try { await navigator.share({ files: [file], text: `Sankranti lunch coupon · ${o.name} · Door ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}` }); sent(); } catch (e) { }
+      try { await navigator.share({ files: [file], text: `Sangamam feast coupon · ${o.name} · Door ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}` }); sent(); } catch (e) { }
     };
     if ($('#c-copyimg')) $('#c-copyimg').onclick = async () => {
       try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Coupon copied. Paste it in the chat.'); sent(); }
@@ -227,7 +228,7 @@ async function showCoupon(o) {
 }
 
 function thanksMessage(o) {
-  return `Vanakkam ${o.name}! 🙏 We received your festival contribution of ${rupees(o.contribution)} (door ${o.door}).\n\nThank you for helping make Makar Sankranti 2027 happen for the whole community. A small thank-you card is coming next in this chat.\n\nHappy Pongal! 🌾`;
+  return `Vanakkam ${o.name}! 🙏 We received your festival contribution of ${rupees(o.contribution)} (door ${o.door}).\n\nThank you for helping make Sankranti Sangamam 2027 happen for the whole community. A small thank-you card is coming next in this chat.\n\nHappy Pongal! 🌾`;
 }
 // Same two steps as the coupon, with the thank-you creative instead.
 async function showThanks(o) {
@@ -247,7 +248,7 @@ async function showThanks(o) {
   const sent = () => api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'thanks' }).then(r => { o.thanksSentAt = r.at; render(); }).catch(() => {});
   $('#t-dl').onclick = () => download(blob, file.name);
   if ($('#t-dl2')) $('#t-dl2').onclick = () => { download(blob, file.name); sent(); };
-  if ($('#t-share')) $('#t-share').onclick = async () => { try { await navigator.share({ files: [file], text: `Thank you, ${o.name} · Makar Sankranti 2027` }); sent(); } catch (e) { } };
+  if ($('#t-share')) $('#t-share').onclick = async () => { try { await navigator.share({ files: [file], text: `Thank you, ${o.name} · Sankranti Sangamam 2027` }); sent(); } catch (e) { } };
   if ($('#t-copyimg')) $('#t-copyimg').onclick = async () => {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Image copied. Paste it in the chat.'); sent(); }
     catch (e) { download(blob, file.name); toast('Could not copy, downloaded instead'); }
@@ -263,7 +264,7 @@ $('#csv').onclick = () => {
     return download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-activity.csv');
   }
   const cols = section === 'coupons'
-    ? ['ref', 'door', 'name', 'phone', 'meals', 'used', 'couponAmount', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'waSentAt']
+    ? ['ref', 'door', 'name', 'phone', 'meals', 'kids', 'used', 'couponAmount', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'waSentAt']
     : ['ref', 'door', 'name', 'phone', 'contribution', 'meals', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'thanksSentAt'];
   const val = (o, c) => c === 'couponAmount' ? secAmt(o) : o[c];
   const rows = [cols.join(',')].concat(orders.filter(inSec).map(o => cols.map(c => `"${String(val(o, c) ?? '').replace(/"/g, '""')}"`).join(',')));

@@ -1,0 +1,13 @@
+{
+  "name": "Sankranti Sangamam 2027",
+  "short_name": "Sankranti ’27",
+  "description": "Pongal to cook, kites to fly, prizes to win and a dance floor to fill. 9 & 10 Jan at Canvas & Cove.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf8ec",
+  "theme_color": "#fdf8ec",
+  "icons": [
+    { "src": "/assets/img/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
