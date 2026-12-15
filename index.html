@@ -559,6 +559,10 @@ a.blk:active{transform:scale(.985)}
 .blk.has-art{padding-right:calc(14px + var(--aw) + 6px);--aw:min(96px,calc(var(--d) * var(--m) - 24px),34%)}
 .blk.under .blk-art{top:12px;translate:none}
 .blk-art{position:absolute;right:10px;top:50%;width:var(--aw);aspect-ratio:1;height:auto;object-fit:contain;translate:0 -50%;mix-blend-mode:multiply;pointer-events:none}
+/* rangoli a little smaller; the culture & DJ night drawing bigger, sitting in the slot's bottom-right corner */
+.blk-art.art-kolam{width:calc(var(--aw) * .8)}
+.blk.has-art:has(.art-dance){padding-right:14px}
+.blk-art.art-dance{width:min(170px,48%);top:auto;bottom:10px;translate:none}
 .blk.k-comp{background:#fbefe8;box-shadow:inset 3px 0 0 var(--terra)}.blk.k-comp .tm{color:var(--terra-d)}
 .blk.k-act{background:#eef3ec;box-shadow:inset 3px 0 0 #5d7a5f}.blk.k-act .tm{color:#3f5a42}
 .blk.k-food{background:#faf2e1;box-shadow:inset 3px 0 0 #d19a3e}.blk.k-food .tm{color:var(--gold-t)}
@@ -1314,7 +1318,7 @@ function calArtHTML(id, nick) {
   let f = e && CAL_ART[e.scene];
   if (!f) return '';
   if (e.scene === 'kite' && /making/i.test(nick || '')) f = 'kite/00';   // kite making: the paper, sticks and string
-  return `<img class="blk-art" src="assets/img/${f}.webp" alt="" loading="lazy" decoding="async">`;
+  return `<img class="blk-art art-${e.scene}" src="assets/img/${f}.webp" alt="" loading="lazy" decoding="async">`;
 }
 /* calendar titles in Title Case: "The great Pongal cook-off" -> "The Great Pongal Cook-Off" (small words stay lower unless first) */
 function titleCase(t) {
@@ -1346,7 +1350,7 @@ function schedule(host, uid) {
     days.map(d => `<div role="tabpanel" id="${uid}-p${d.n}" aria-labelledby="${uid}-t${d.n}" ${d.n === curDay ? '' : 'hidden'}><div class="v-list">${listHTML(d.n)}</div><div class="v-cal">${calHTML(d.n)}</div></div>`).join('') +
     (S.festival.scheduleNote ? `<p class="note">${esc(S.festival.scheduleNote)}</p>` : '');
   const tabs = $$('[role=tab]', host);
-  const pick = (n, focus) => { curDay = n; tabs.forEach(t => { const on = +t.dataset.day === n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }); $$('[role=tabpanel]', host).forEach(p => p.hidden = p.id !== `${uid}-p${n}`); };
+  const pick = (n, focus) => { if (n !== curDay) { const sc = host.closest('.body'); if (sc) sc.scrollTop = 0; } curDay = n; tabs.forEach(t => { const on = +t.dataset.day === n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }); $$('[role=tabpanel]', host).forEach(p => p.hidden = p.id !== `${uid}-p${n}`); };
   $$('.vt button', host).forEach(b => b.addEventListener('click', () => { schedView = b.dataset.view; try { localStorage.setItem('sk-view', schedView); } catch (e) {} host.classList.remove('view-list', 'view-cal'); host.classList.add('view-' + schedView); $$('.vt button', host).forEach(x => x.setAttribute('aria-pressed', x === b)); }));
   tabs.forEach((t, i) => { t.addEventListener('click', () => pick(+t.dataset.day)); t.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const nx = tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; pick(+nx.dataset.day, true); } }); });
 }
