@@ -612,19 +612,27 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .d-reg .reg-by{margin-top:6px}
 .d-reg .btn{width:100%;min-height:54px;font-size:17px}
 .reg-by{margin-top:10px;font-size:13.5px;color:var(--muted);text-align:center}
-/* desktop: event pages go side by side. The artwork stays put on the left, the details scroll on the right,
-   and the Register button stays pinned at the bottom of the right column. */
+/* desktop: event pages go side by side and fit the screen. The artwork and the back link stay put,
+   the info card scrolls inside itself (with a fade while there's more), and Register sits below it. */
+.d-fade{display:none}
 @media(min-width:900px){
- .detail .wrap{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,5vw,72px);align-items:start}
- .detail .wrap>*{grid-column:2}
- .detail .wrap>.back{grid-column:1/-1;justify-self:start;margin-bottom:8px}
- .detail .d-art{grid-column:1;grid-row:2/span 20;align-self:stretch;max-width:none;margin:0;background:var(--bg)}
- .detail .d-art img,.detail .d-art svg{position:sticky;top:calc(var(--top) + 24px);height:calc(100vh - var(--top) - 120px);max-height:none;width:100%;object-fit:contain}
+ .detail{height:100svh;min-height:0;overflow:hidden;padding-bottom:28px;box-sizing:border-box}
+ .detail .wrap{max-width:1180px;height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(40px,5vw,72px)}
+ .detail .wrap>.back{grid-column:1;grid-row:1;justify-self:start;align-self:start;margin-bottom:8px}
+ .detail .d-art{grid-column:1;grid-row:2;min-height:0;max-width:none;margin:0;display:flex;align-items:center}
+ .detail .d-art img,.detail .d-art svg{height:100%;max-height:none;width:100%;object-fit:contain}
+ .detail .d-side{grid-column:2;grid-row:1/3;min-height:0;display:flex;flex-direction:column}
  .detail .ev-label,.detail .d-title,.detail .d-hook{text-align:left!important}
- .detail .d-title{margin-top:6px}
- .detail .d-reg{position:sticky;bottom:0;max-width:none;margin:8px 0 0;padding:20px 0 24px}
- .detail .d-reg::after{left:0;right:0;width:auto;translate:none;background:linear-gradient(rgba(253,248,236,0),var(--bg) 20px)}
+ .detail .d-title{margin-top:0}
+ .detail .d-side>.ev-label{margin-top:0!important}
+ .detail .d-body{flex:0 1 auto;min-height:120px;position:relative;display:flex;flex-direction:column;margin-top:18px}
+ .detail .d-body>.card{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d9ccb2 transparent}
+ .detail .d-fade{display:block;position:absolute;left:1px;right:12px;bottom:1px;height:72px;border-radius:0 0 20px 20px;background:linear-gradient(rgba(255,255,255,0),#fff 85%);pointer-events:none;opacity:0;transition:opacity .2s}
+ .detail .d-body.more .d-fade{opacity:1}
+ .detail .d-reg{position:static;flex:none;max-width:none;margin:16px 0 0;padding:0}
+ .detail .d-reg::after{display:none}
  .detail .d-reg .reg-by{text-align:left}
+}
 }
 
 .cta-row .reg-by{flex-basis:100%;margin-top:2px;text-align:left}
@@ -1507,17 +1515,21 @@ for (const sec of $$('.ev')) {
   const detailHTML = e => `<div class="wrap">
       <a class="back" href="#${esc(e.id)}-info"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></span> Back to all events</a>
       <div class="d-art" role="img" aria-label="${esc(e.alt)}"><img src="${esc(STILL[e.scene] || '')}" alt=""></div>
+      <div class="d-side">
       ${e.label ? `<p class="ev-label" style="text-align:center;margin-top:10px">${esc(e.label)}</p>` : ''}
       <h1 class="d-title">${emph(e.name, e.em)}</h1>
       ${e.hook ? `<p class="ev-hook d-hook">${esc(e.hook)}</p>` : ''}
-      <div class="d-body">${infoCard(e)}</div>
+      <div class="d-body">${infoCard(e)}<span class="d-fade" aria-hidden="true"></span></div>
       ${e.form && (e.registration || {}).type === 'site' ? (regShut(e) ? `<p class="d-shut reg-shut">Registrations are closed.</p>` : `<div class="d-reg"><button class="btn primary" type="button" id="reg-open" data-open="register" data-ev="${esc(e.id)}" aria-haspopup="dialog">Register now</button>${regClose(e) ? `<p class="reg-by">Registrations close ${esc(fmtDay(regClose(e)))}</p>` : ''}</div>`) : ''}
+      </div>
     </div>`;
   const detail = $('#detail'), main = $('#main');
   const route = () => {
     const m = location.hash.slice(1).match(/^(event|register)-(.+)$/), e = m && evs.find(x => x.id === m[2]);
     if (e) {
       detail.innerHTML = detailHTML(e); detail.hidden = false; main.hidden = true;
+      const db = detail.querySelector('.d-body'), dc = db && db.querySelector('.card');
+      if (dc) { const f = () => db.classList.toggle('more', dc.scrollHeight - dc.scrollTop - dc.clientHeight > 4); dc.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); requestAnimationFrame(f); }
       document.title = `${e.name} · ${S.festival.title}`;
       requestAnimationFrame(() => { jumpTop(); if (m[1] === 'register') openSheet('register', $('#reg-open'), e.id); });
     } else if (!detail.hidden) {
