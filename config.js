@@ -11,7 +11,7 @@ window.PGL = {
   // A merchant/business UPI ID is strongly recommended: some apps cap or block
   // prefilled-amount links to personal UPI IDs.
   upiId: "sabarathinamk@ybl",      // Saba's UPI until the committee has its own
-  payeeName: "Pongal Test",        // TEST: becomes the committee account name
+  payeeName: "Sankranti Sangamam",   // sent to the UPI app; residents see the bank's own account name there
 
   eventTitle: "Sankranti Sangamam 2027",
   mealLabel: "The Sangamam feast",

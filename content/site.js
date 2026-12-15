@@ -84,7 +84,7 @@ window.SITE = {
     inContacts: false,        // true shows the Contributions coordinator in the Contacts pop-up again
     payPage: {
       url: "/contribute",
-      live: false,
+      live: true,
       cta: "Continue to payment",
       steps: [
         "Fill in your door number, name and WhatsApp number, then pick an amount.",
@@ -109,7 +109,7 @@ window.SITE = {
      be submitted. Each form saves to its own tab in the Google Sheet.
      ------------------------------------------------------------------ */
   forms: {
-    endpoint: null,
+    endpoint: "https://script.google.com/macros/s/AKfycbw0BqSBEIhBk21XX2JtgtxMw7Wl6nH5sbR98bgpuOAF6dk8uqhhYq1zZnuQnkFRL34s/exec",  // Google Sheet "Sankranti Sangamam 2027 · Event sign-ups" in Saba's Drive
     privacy: "Only the event coordinators see your details."
   },
 
@@ -258,7 +258,7 @@ window.SITE = {
         { group: "To finish", items: ["Sweet beeda", "Water bottle"] }
       ],
       form: {
-        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Kids aged 8 and under eat free. Payment details coming soon.",
+        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Kids aged 8 and under eat free.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
           { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },

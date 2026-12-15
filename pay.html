@@ -171,7 +171,7 @@ function showPay(o, viewKey, fresh) {
   const link = upiLink(o);
   $('#p-amount').textContent = rupees(o.amount);
   $('#p-amt2').textContent = rupees(o.amount);
-  $('#p-upi').textContent = `${C.payeeName} (${C.upiId})`;
+  $('#p-upi').textContent = C.upiId;
   $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Door ${o.door}`;
   $('#p-note').textContent = o.note;
   $('#p-open').href = link;
