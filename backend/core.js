@@ -60,7 +60,7 @@ function pglCore(env) {
   }
   function publicOrder(o) {
     return {
-      ref: o.ref, door: o.door, name: o.name, meals: +o.meals, contribution: +o.contribution,
+      ref: o.ref, door: o.door, name: o.name, meals: +o.meals, kids: +o.kids || 0, contribution: +o.contribution,
       amount: +o.amount, note: o.note, status: o.status, createdAt: o.createdAt,
       paidAt: o.paidAt || null, used: +o.used || 0, lastUsedAt: o.lastUsedAt || null,
       autoPaid: o.paidBy === 'auto', claimedUtr: o.claimedUtr || ''
@@ -86,13 +86,16 @@ function pglCore(env) {
 
     createOrder: function (p) {
       var door = doorLabel(p.door), name = str(p.name, 40), phone = str(p.phone, 15).replace(/[^\d+]/g, '');
-      var meals = Math.floor(+p.meals || 0), contribution = Math.floor(+p.contribution || 0);
+      // meals = everyone on the coupon; kids = how many of them eat free (they still need a seat at the entry)
+      var meals = Math.floor(+p.meals || 0), kids = Math.floor(+p.kids || 0), contribution = Math.floor(+p.contribution || 0);
       if (!doorKey(door) || doorKey(door).length > 8) throw err('input', 'Enter your door number, like C-302');
       if (name.length < 2) throw err('input', 'Enter your name');
       if (meals < 0 || meals > S.maxMeals) throw err('input', 'Meals must be between 0 and ' + S.maxMeals);
+      if (kids < 0 || kids > meals) throw err('input', 'Check the number of kids');
+      if (kids && kids === meals) throw err('input', 'Add at least one person aged 9 or up');
       if (contribution < 0 || contribution > 100000) throw err('input', 'Check the contribution amount');
       if (contribution > 0 && contribution < S.minContribution) throw err('input', 'Minimum contribution is ₹' + S.minContribution);
-      var amount = meals * S.mealPrice + contribution;
+      var amount = (meals - kids) * S.mealPrice + contribution;
       if (amount <= 0) throw err('input', 'Pick at least one meal or a contribution');
       phone = phone.replace(/^\+/, '').replace(/^0/, '');
       if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
@@ -102,7 +105,7 @@ function pglCore(env) {
         for (var tries = 0; tries < 20; tries++) { ref = randomCode(4); if (!env.store.getOrder(ref)) break; }
         var o = {
           ref: ref, createdAt: env.now(), door: door, doorKey: doorKey(door), name: name, phone: phone,
-          meals: meals, contribution: contribution, amount: amount, note: noteFor(ref, door, name),
+          meals: meals, kids: kids, contribution: contribution, amount: amount, note: noteFor(ref, door, name),
           status: 'pending', paidAt: '', paidBy: '', viewKey: randomCode(8), used: 0, lastUsedAt: ''
         };
         env.store.insertOrder(o);

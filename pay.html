@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pay · Makar Sankranti 2027</title>
-<meta name="theme-color" content="#ffffff">
+<title>Pay · Sankranti Sangamam 2027</title>
+<meta name="theme-color" content="#fdf8ec">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..650;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/img/favicon.png"><link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <style>
 .item{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap}
@@ -18,13 +19,14 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="../index.html">Sankranti <b>2027</b></a><span class="sp"></span><small>Lunch &amp; contribution</small></div></header>
+<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small>Feast &amp; contribution</small></div></header>
 <main>
   <!-- step 1: form -->
   <section id="step1">
-    <p class="lbl" id="s1-lbl">Book &amp; pay</p>
-    <h1 id="s1-h1">Lunch coupons</h1>
-    <p class="lead" id="s1-lead">Pay by any UPI app. Your coupon comes to you on WhatsApp once the payment desk confirms it.</p>
+    <a class="home-link" href="/#feast-info"><span aria-hidden="true">←</span> Back to the festival</a>
+    <p class="lbl" id="s1-lbl" style="margin-top:22px">The Sangamam feast</p>
+    <h1 id="s1-h1">How many <em>plates?</em></h1>
+    <p class="lead" id="s1-lead">Pay by any UPI app. Your feast coupon comes to you on WhatsApp once the payment desk confirms it.</p>
 
     <form id="form" class="card" novalidate>
       <div class="field"><label for="door">Door number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. C-302" required></div>
@@ -32,15 +34,20 @@
       <div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile, for your ticket" required></div>
 
       <div class="card soft" id="meal-card">
-        <div class="item">
-          <div><h3 id="meal-label"></h3><p class="muted" id="meal-detail"></p><p><b id="meal-price"></b> per person</p></div>
-          <div class="stepper"><button type="button" id="m-less" aria-label="Fewer meals">−</button><output id="meals" aria-live="polite">0</output><button type="button" id="m-more" aria-label="More meals">+</button></div>
+        <h3 id="meal-label"></h3><p class="muted" id="meal-detail"></p>
+        <div class="item" style="margin-top:14px">
+          <div><b>Age 9 and up</b><p class="muted"><span id="meal-price"></span> each</p></div>
+          <div class="stepper"><button type="button" id="m-less" aria-label="Fewer people aged 9 and up">−</button><output id="meals" aria-live="polite">0</output><button type="button" id="m-more" aria-label="More people aged 9 and up">+</button></div>
+        </div>
+        <div class="item" style="margin-top:12px">
+          <div><b>Kids aged 8 and under</b><p class="muted">Free, but count them so we save a seat</p></div>
+          <div class="stepper"><button type="button" id="k-less" aria-label="Fewer kids">−</button><output id="kids" aria-live="polite">0</output><button type="button" id="k-more" aria-label="More kids">+</button></div>
         </div>
       </div>
 
       <div class="card soft">
         <h3 style="font-size:22px" id="c-h3">Add a festival contribution <span class="muted" style="font:500 15px var(--sans)">(optional)</span></h3>
-        <p class="muted">Funds the Bhogi fire, Pongal, kids' activities, prizes and the DJ night.</p>
+        <p class="muted">Funds the Bhogi fire, Pongal, kids' activities, games and prizes, and the DJ night.</p>
         <div class="chips" id="chips" style="margin-top:12px"></div>
         <div class="field hidden" id="other-wrap"><label for="other">Amount (₹)</label><input id="other" type="number" inputmode="numeric" min="0" step="50"></div>
       </div>
@@ -86,6 +93,7 @@
       <div id="p-phone" style="margin-top:10px"></div>
       <a class="btn line wide hidden" id="p-status" style="margin-top:14px">Go to my booking page</a>
     </div>
+    <p class="safe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a6b3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Check the recipient's name before paying. Never share your UPI PIN or OTP.</span></p>
     <p class="note" id="help"></p>
   </section>
 </main>
@@ -96,12 +104,13 @@
 const { phoneBox, C, $, esc, rupees, api, isMobile, isIOS, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, toast } = P;
 // /pay = lunch coupons (contribution optional); /contribute (or ?mode=contribute) = contribution only
 const CONTRIB = /\/contribute/.test(location.pathname) || new URLSearchParams(location.search).get('mode') === 'contribute';
-let meals = 0, contribution = 0, other = false;
+let meals = 0, kids = 0, contribution = 0, other = false;
 if (CONTRIB) {
   document.title = 'Contribute · ' + C.eventTitle;
-  $('#s1-lbl').textContent = 'Contribute';
-  $('#s1-h1').textContent = 'Festival contribution';
-  $('#s1-lead').textContent = 'Every rupee goes to the Bhogi fire, Pongal, kids\' activities, prizes and the DJ night. Pay by any UPI app.';
+  $('#s1-lbl').textContent = 'Our festival fund';
+  $('#s1-h1').innerHTML = 'Pitch in for <em>the fun</em>';
+  $('#s1-lead').textContent = 'We\'ve got Pongal to cook, kites to fly, prizes to win and a dance floor to fill. Give what feels right. Every rupee brings us closer to a fantastic celebration.';
+  document.querySelector('.home-link').href = '/#contribute';
   $('#meal-card').classList.add('hidden');
   $('#c-h3').textContent = 'Choose an amount';
 }
@@ -118,6 +127,7 @@ function renderChips() {
 function total() {
   const t = meals * C.mealPrice + contribution;
   $('#meals').textContent = meals;
+  $('#kids').textContent = kids;
   $('#total').textContent = rupees(t);
   $('#go').textContent = t ? `Continue to pay ${rupees(t)}` : 'Continue to pay';
   return t;
@@ -133,7 +143,9 @@ $('#chips').addEventListener('click', e => {
 $('#form').addEventListener('input', () => $('#err').textContent = '');
 $('#other').addEventListener('input', () => { contribution = Math.max(0, Math.floor(+$('#other').value || 0)); total(); });
 $("#m-less").onclick = () => { meals = Math.max(0, meals - 1); total(); };
-$("#m-more").onclick = () => { meals = Math.min(C.maxMeals, meals + 1); total(); };
+$("#m-more").onclick = () => { meals = Math.min(C.maxMeals - kids, meals + 1); total(); };
+$("#k-less").onclick = () => { kids = Math.max(0, kids - 1); total(); };
+$("#k-more").onclick = () => { kids = Math.min(C.maxMeals - meals, kids + 1); total(); };
 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -143,11 +155,11 @@ $('#form').addEventListener('submit', async e => {
   if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
   if (!/^(\+?91|0)?[6-9]\d{9}$/.test($('#phone').value.replace(/[\s-]/g, ''))) return err.textContent = 'Enter your 10-digit WhatsApp number', $('#phone').focus();
   if (CONTRIB && !contribution) return err.textContent = 'Choose an amount';
-  if (!CONTRIB && !meals) return err.textContent = 'Add at least one lunch coupon';
+  if (!CONTRIB && !meals) return err.textContent = kids ? 'Add at least one person aged 9 or up' : 'Add at least one person for the feast';
   if (contribution && contribution < C.minContribution) return err.textContent = `Minimum contribution is ${rupees(C.minContribution)}`;
   const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving your booking…';
   try {
-    const r = await api('createOrder', { door, name, phone: $('#phone').value, meals: CONTRIB ? 0 : meals, contribution });
+    const r = await api('createOrder', { door, name, phone: $('#phone').value, meals: CONTRIB ? 0 : meals + kids, kids: CONTRIB ? 0 : kids, contribution });
     remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
     showPay(r.order, r.viewKey, true);
   } catch (x) { err.textContent = x.message; }
@@ -160,7 +172,7 @@ function showPay(o, viewKey, fresh) {
   $('#p-amount').textContent = rupees(o.amount);
   $('#p-amt2').textContent = rupees(o.amount);
   $('#p-upi').textContent = `${C.payeeName} (${C.upiId})`;
-  $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Door ${o.door}`;
+  $('#p-what').textContent = [o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Door ${o.door}`;
   $('#p-note').textContent = o.note;
   $('#p-open').href = link;
   $('#p-status').href = statusUrl(o.ref, viewKey);
