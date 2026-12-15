@@ -236,7 +236,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Count me in", helper: "Let us know you're coming, so we can plan." },
-      pocs: [{ name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Chakra Reddy", phone: null, whatsapp: null, consent: false }, { name: "Sirisha", phone: "+91 96209 90660", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 63801 64638", whatsapp: null, consent: true }],
+      pocs: [{ name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Chakri Reddy", phone: "+91 94944 17008", whatsapp: null, consent: true }, { name: "Sirisha", phone: "+91 96209 90660", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 63801 64638", whatsapp: null, consent: true }],
       alt: "Painted Bhogi logs that catch fire and grow into a warm bonfire as you scroll."
     },
     {
