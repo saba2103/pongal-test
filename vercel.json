@@ -1,4 +1,5 @@
 {
+  "cleanUrls": true,
   "rewrites": [
     { "source": "/t/:id", "destination": "/api/pgl?t=:id" },
     { "source": "/pay", "destination": "/pay.html" },

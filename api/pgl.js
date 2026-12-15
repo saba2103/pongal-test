@@ -147,7 +147,7 @@ async function ticketLinkPage(req, res) {
   const [ref, k] = String(req.query.t).toUpperCase().split('-');
   const r = await run({ action: 'getOrder', ref, viewKey: k });
   const base = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host);
-  const page = `${base}/status.html?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(k)}`;
+  const page = `${base}/status?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(k)}`;
   const o = r.ok && r.order;
   const [img] = o ? await redis([['EXISTS', P + ':img:' + o.ref]]) : [0];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -191,7 +191,7 @@ async function whatsappIncoming(req, body) {
     const o = r.ok && r.order;
     if (!o) { await waSend(m.from, { type: 'text', text: { body: "Sorry, we couldn't find that booking. Please tap the button on your booking page again." } }); continue; }
     if (o.status !== 'paid') { await waSend(m.from, { type: 'text', text: { body: `Your booking ${o.ref} is still waiting for payment confirmation. Once it's confirmed, tap the button on your booking page again.` } }); continue; }
-    const page = `${base}/status.html?ref=${o.ref}&k=${hit[2]}`;
+    const page = `${base}/status?ref=${o.ref}&k=${hit[2]}`;
     const [img] = await redis([['EXISTS', P + ':img:' + o.ref]]);
     const caption = fill(CAPTION, o);
     const ok = img

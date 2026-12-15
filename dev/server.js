@@ -1,6 +1,6 @@
 // Local test server: serves the pages and fakes the Google Sheet with a JSON file.
 // From the repo folder:  node dev/server.js
-// Then open http://localhost:8787/ (festival site), /pay, /contribute, /admin.html (PIN 1111), /scan.html (PIN 2222). SMS key: sms
+// Then open http://localhost:8787/ (festival site), /pay, /contribute, /admin (PIN 1111), /scan (PIN 2222). SMS key: sms
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
 
@@ -46,7 +46,8 @@ http.createServer((req, res) => {
     return;
   }
   let url = decodeURIComponent(req.url.split('?')[0]);
-  if (url === '/pay' || url === '/contribute') url = '/pay.html'; // same as vercel.json
+  if (url === '/contribute') url = '/pay';
+  if (/^\/(pay|status|admin|scan)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
   const file = path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
