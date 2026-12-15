@@ -33,7 +33,7 @@
   // iOS has no app chooser for upi://, so offer each app's own link as well.
   const iosApps = o => [['GPay', 'gpay://upi/pay?'], ['PhonePe', 'phonepe://pay?'], ['Paytm', 'paytmmp://pay?']].map(([n, p]) => [n, p + upiParams(o)]);
 
-  const statusUrl = (ref, viewKey) => new URL(`status.html?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(viewKey)}`, location.href).href;
+  const statusUrl = (ref, viewKey) => new URL(`status?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(viewKey)}`, location.href).href;
 
   // ---------- my bookings, kept on this phone ----------
   const MINE = 'pgl-mine';

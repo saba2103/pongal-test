@@ -7,7 +7,7 @@ Live at https://sankrantisangamam2027.vercel.app (repo `saba2103/sankrantisangam
 | Path | What |
 |---|---|
 | `/` (`index.html`, `content/site.js`, `assets/`) | Ancy's festival site. **All text and settings live in `content/site.js`.** Ancy's full notes: `docs/HANDOFF-ancy.md` (ignore its Netlify steps: the site is on Vercel now). |
-| `/pay`, `/contribute`, `status.html`, `admin.html`, `scan.html` | Feast coupons, contributions, payment desk and the dining-entry scanner (details below), styled to match the site. |
+| `/pay`, `/contribute`, `/status`, `/admin`, `/scan` | Feast coupons, contributions, payment desk and the dining-entry scanner (details below), styled to match the site. |
 | `backend/registrations-sheet.gs`, `backend/Sangamam-registrations.xlsx` | Google Sheet + Apps Script that saves the 9 event sign-up forms (setup: `docs/HANDOFF-ancy.md` section 4). |
 
 ## Go-live switches
@@ -41,7 +41,7 @@ The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 wi
    - **It failed or I cancelled** shows "no money is taken if it fails, try again".
    - **Yes, I've paid** opens the booking page: "Thank you! We'll verify your payment and share your lunch coupon with you on WhatsApp shortly", with a card (name, door, meals, "Verifying your payment · not valid for entry", no QR). It shows the WhatsApp number the ticket will go to, with **Wrong number? Change it**.
    The website cannot tell whether a UPI payment worked (UPI apps do not report back), so nothing with a QR is shown until the desk confirms.
-3. **Payment desk** (`admin.html`) matches credits in the bank app by amount and name (search works on door, name, ref and amount) and taps **Mark paid**. WhatsApp opens on the desk phone with a personal message to that resident, already typed:
+3. **Payment desk** (`/admin`) matches credits in the bank app by amount and name (search works on door, name, ref and amount) and taps **Mark paid**. WhatsApp opens on the desk phone with a personal message to that resident, already typed:
    > Vanakkam Ravi! 🌾 Your payment is confirmed. Your Sankranti lunch coupon for house C027 (2 meals) is coming next in this chat…
    Two taps: **1 · Open chat** (wa.me, message typed in, tap send) puts their chat at the top; **2 · Share coupon image** opens the phone share menu with the coupon, pick WhatsApp and that chat. On a laptop step 2 copies the image to paste with Ctrl+V. Rows show **Send ticket / Sent ✓** so nobody is missed. (`/t/REF-KEY` links also work and preview the ticket image, if ever needed.)
 4. **Never paid?** Waiting rows show "says paid" or "has not said paid", and a **Remind** button that opens WhatsApp with "we haven't received your payment… pay here: link… or reply with your UPI ref". Before entries close, remind or cancel whatever is still waiting.
@@ -69,7 +69,7 @@ The pages are static; `api/pgl.js` is the backend (a Vercel function) and stores
    - `SECRET` long random text (signs the coupon QR codes; never change it once coupons go out)
    - `MEAL_PRICE` rupees per meal (`1` for the test), `MIN_CONTRIBUTION` (`1` for the test)
    - Optional extras: `SMS_KEY`, `MATCH_MINUTES`, `WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `WA_CAPTION`, `MEAL_DETAIL`
-3. Redeploy. Open `/pay`, `/contribute`, `/admin.html`, `/scan.html`.
+3. Redeploy. Open `/pay`, `/contribute`, `/admin`, `/scan`.
 
 Admin has two tabs: **Coupons** (bookings with meals, coupon amount only) and **Contributions** (contribution amounts only). A booking paid together shows in both with "paid together · bank amount"; marking it paid in either tab marks both. Coupons send the coupon image, contributions send the thank-you creative.
 

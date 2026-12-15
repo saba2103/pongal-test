@@ -167,7 +167,7 @@ $('#list').onclick = async e => {
   const o = orders.find(x => x.ref === b.dataset.ref), act = b.dataset.act;
   if (act === 'send') return send(o);
   if (act === 'remind') {
-    const pay = new URL(`pay.html?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
+    const pay = new URL(`pay?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
     const msg = `Vanakkam ${o.name}! 🌾 We couldn't find your payment of ${rupees(o.amount)} for the Sankranti booking (door ${o.door}, ref ${o.ref}).\n\nIf it didn't go through, please try again here: ${pay}\n\nIf you did pay, just reply with the 12-digit UPI ref from your payment app and we'll sort it out.`;
     window.open(`https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     try { const r = await api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }); o.remindedAt = r.at; render(); } catch (e) { }
