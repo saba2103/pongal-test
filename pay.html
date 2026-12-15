@@ -56,7 +56,7 @@ main.band{max-width:none;margin:0;padding-inline:0}
       <div class="cp-stub">
         <form id="form" class="card" novalidate>
           <h2 id="f-h2">Your details</h2>
-          <div class="field"><label for="door">Door number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. C-302" required></div>
+          <div class="field"><label for="door">House number</label><input id="door" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. A123" required></div>
           <div class="field"><label for="name">Your name</label><input id="name" type="text" autocomplete="name" placeholder="Name for the coupon" required></div>
           <div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile" required></div>
 
@@ -210,7 +210,7 @@ $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#err'); err.textContent = '';
   const door = $('#door').value.trim(), name = $('#name').value.trim();
-  if (!door) return err.textContent = 'Enter your door number', $('#door').focus();
+  if (!door) return err.textContent = 'Enter your house number', $('#door').focus();
   if (name.length < 2) return err.textContent = 'Enter your name', $('#name').focus();
   if (!/^(\+?91|0)?[6-9]\d{9}$/.test($('#phone').value.replace(/[\s-]/g, ''))) return err.textContent = 'Enter your 10-digit WhatsApp number', $('#phone').focus();
   if (CONTRIB && !contribution) return err.textContent = 'Choose an amount';

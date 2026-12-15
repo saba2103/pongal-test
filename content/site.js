@@ -175,7 +175,7 @@ window.SITE = {
         sheet: "Bhogi", title: "Joining us at the fire?", titleEm: "at the fire?", intro: "Tell us how many of you are coming, so we can plan.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "Adults", type: "number", required: true, min: 1, max: 20, value: 1 },
           { label: "Kids", type: "number", min: 0, max: 20, value: 0 }
@@ -205,7 +205,7 @@ window.SITE = {
         sheet: "Pongal cook-off", title: "Ready to stir things up?", titleEm: "stir things up?", intro: "No team? Leave that to us.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "Registering as", type: "choice", options: ["Individual", "Team"], required: true },
           { label: "Team name", type: "text", showIf: ["Registering as", "Team"] },
@@ -229,7 +229,7 @@ window.SITE = {
         fields: [
           { label: "Parent or guardian name", type: "text", required: true, auto: "name" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Child's name", type: "text", required: true },
           { label: "Child's age", type: "number", min: 1, max: 17 }
         ]
@@ -262,7 +262,7 @@ window.SITE = {
         sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Kids aged 8 and under eat free.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "People aged 9 and up", type: "number", required: true, min: 1, max: 30, value: 1, hint: "₹399 each" },
           { label: "Kids aged 8 and under", type: "number", min: 0, max: 20, value: 0, hint: "Free" }
@@ -284,7 +284,7 @@ window.SITE = {
         sheet: "Uriadi", title: "Take the challenge", titleEm: "challenge",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" }
         ]
       },
@@ -304,7 +304,7 @@ window.SITE = {
         sheet: "Harvest experience", title: "Coming to the farm morning?", titleEm: "farm morning?", intro: "Tell us how many kids are coming, so we can plan.",
         fields: [
           { label: "Parent or guardian name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "Number of kids", type: "number", required: true, min: 1, max: 10, value: 1 },
           { label: "Adults coming along", type: "number", min: 0, max: 10, value: 1 }
@@ -327,7 +327,7 @@ window.SITE = {
         sheet: "Rangoli", title: "Enter the competition", titleEm: "competition",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "Drawing with others?", type: "textarea", hint: "Add their names if you're entering together" }
         ]
@@ -363,7 +363,7 @@ window.SITE = {
         fields: [
           { label: "Team name", type: "text", hint: "Optional" },
           { label: "Contact person", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "Participant 1", type: "text", required: true },
           { label: "Participant 2", type: "text", required: true },
@@ -399,7 +399,7 @@ window.SITE = {
         sheet: "Performers", title: "Take the stage", titleEm: "the stage", intro: "One sign-up per act. Signing up for a child or a group? Fill this in for them. Just coming to dance? No sign-up needed for DJ night.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
-          { label: "Flat number", type: "text", required: true, placeholder: "e.g. B-1204" },
+          { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
           { label: "What will you perform?", type: "choice", options: ["Singing", "Music", "Dance", "Stand-up comedy", "Mimicry", "Skit or drama", "Something else"], required: true },
           { label: "Solo or group?", type: "choice", options: ["Solo", "Group"], required: true },

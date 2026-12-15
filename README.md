@@ -42,7 +42,7 @@ The QR on the coupon holds only `PGL1.<ref>.<meals>.<signature>` (HMAC-SHA256 wi
    - **Yes, I've paid** opens the booking page: "Thank you! We'll verify your payment and share your lunch coupon with you on WhatsApp shortly", with a card (name, door, meals, "Verifying your payment · not valid for entry", no QR). It shows the WhatsApp number the ticket will go to, with **Wrong number? Change it**.
    The website cannot tell whether a UPI payment worked (UPI apps do not report back), so nothing with a QR is shown until the desk confirms.
 3. **Payment desk** (`admin.html`) matches credits in the bank app by amount and name (search works on door, name, ref and amount) and taps **Mark paid**. WhatsApp opens on the desk phone with a personal message to that resident, already typed:
-   > Vanakkam Ravi! 🌾 Your payment is confirmed. Your Sankranti lunch coupon for door C-302 (2 meals) is coming next in this chat…
+   > Vanakkam Ravi! 🌾 Your payment is confirmed. Your Sankranti lunch coupon for house C027 (2 meals) is coming next in this chat…
    Two taps: **1 · Open chat** (wa.me, message typed in, tap send) puts their chat at the top; **2 · Share coupon image** opens the phone share menu with the coupon, pick WhatsApp and that chat. On a laptop step 2 copies the image to paste with Ctrl+V. Rows show **Send ticket / Sent ✓** so nobody is missed. (`/t/REF-KEY` links also work and preview the ticket image, if ever needed.)
 4. **Never paid?** Waiting rows show "says paid" or "has not said paid", and a **Remind** button that opens WhatsApp with "we haven't received your payment… pay here: link… or reply with your UPI ref". Before entries close, remind or cancel whatever is still waiting.
 
