@@ -7,10 +7,9 @@ window.PGL = {
   // "/api/pgl" = the Vercel backend in this repo. A Google Apps Script /exec URL also works. "" = local test server.
   apiUrl: "/api/pgl",
 
-  // PLACEHOLDER: replace with the committee's verified UPI ID before going live.
-  // A merchant/business UPI ID is strongly recommended: some apps cap or block
-  // prefilled-amount links to personal UPI IDs.
-  upiId: "sabarathinamk@ybl",      // Saba's UPI until the committee has its own
+  // Committee UPI ID used for feast bookings and festival fund contributions.
+  // A merchant/business UPI ID is recommended if any app caps prefilled amounts to personal IDs.
+  upiId: "9916436928@ptsbi",
   payeeName: "Sankranti Sangamam",   // sent to the UPI app; residents see the bank's own account name there
 
   eventTitle: "Sankranti Sangamam 2027",
