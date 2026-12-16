@@ -12,6 +12,22 @@ window.PGL = {
   upiId: "9916436928@ptsbi",
   payeeName: "Sankranti Sangamam",   // sent to the UPI app; residents see the bank's own account name there
 
+  // Set true only with a merchant/business UPI ID (personal UPI IDs fail upi://pay intent links under NPCI risk rules).
+  upiAppLink: false,
+
+  // App buttons in the "How to pay" sheet when upiAppLink is false (opens each app's home screen only, no upi://pay).
+  // Remove any entry whose button doesn't open on phones; iosScheme defaults to scheme when omitted.
+  upiApps: [
+    { name: "GPay",        scheme: "tez",                        iosScheme: "gpay",    pkg: "com.google.android.apps.nbu.paisa.user" },
+    { name: "PhonePe",     scheme: "phonepe",                                          pkg: "com.phonepe.app" },
+    { name: "Paytm",       scheme: "paytmmp",                                          pkg: "net.one97.paytm" },
+    { name: "Navi",        scheme: "navi",                                             pkg: "com.naviapp" },
+    { name: "CRED",        scheme: "cred",                       iosScheme: "credpay", pkg: "com.dreamplug.androidapp" },
+    { name: "BHIM",        scheme: "bhim",                                             pkg: "in.org.npci.upiapp" },
+    { name: "Amazon Pay",  scheme: "com.amazon.mobile.shopping",                       pkg: "in.amazon.mShop.android.shopping" },
+    { name: "super.money", scheme: "super",                                            pkg: "money.super.payments" }
+  ],
+
   eventTitle: "Sankranti Sangamam 2027",
   mealLabel: "The Sangamam feast",
   mealDetail: "Sat 9 Jan · 1 to 3 PM · Event area",
