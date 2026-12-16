@@ -17,7 +17,35 @@
 .prov-t{font:400 34px Lora,Georgia,serif;color:#304333;margin-top:6px!important}
 .prov-n{font:italic 400 26px Lora,Georgia,serif;color:#304333;margin-top:18px!important}.prov-d{font:600 16px Figtree,sans-serif;margin-top:6px!important}
 .prov-s{margin-top:20px!important;padding:12px;border-radius:14px;background:#f3e6d6;color:#7a4a2f;font:700 16px Figtree,sans-serif}.prov-s small{font-weight:500}
+/* success screens: Ancy's card (coupon/*.html) with the WhatsApp and help boxes under it */
+.ok-wrap{max-width:430px;margin:0 auto}
+.ok-art{border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.ok-box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.ok-box h2{font:600 13px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--terra-d);margin:0 0 12px}
+.ok-who{display:grid;gap:10px}
+.ok-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ok-row dt{font-size:14px;color:var(--muted)}
+.ok-row dd{margin:0;font-weight:600;color:var(--ink);text-align:right;word-break:break-word}
+.ok-phone{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.ok-phone p{margin:0;font-size:14px;color:var(--muted)}
+.ok-phone b{display:block;font-size:18px;color:var(--olive);margin-top:2px;letter-spacing:.01em}
+.ok-edit{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.ok-edit label{font-size:14px;color:var(--muted)}
+.ok-edit .row{display:flex;gap:8px}
+.ok-edit input{flex:1;min-width:0}
+.ok-edit .err{color:var(--bad);font-size:14px;margin:0;min-height:0}
+.ok-help{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ok-help p{margin:0;font-size:15px;line-height:1.4}
+.ok-help b{display:block;color:var(--olive);font-size:17px;margin-top:2px}
+.ok-help .ok-num{display:block;white-space:nowrap;color:var(--ink);font-weight:600}
+.ok-help .acts{display:flex;gap:8px;flex:none}
+.ok-help .acts a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--olive);color:var(--olive)}
+.ok-help .acts a:hover{background:var(--olive);color:#fff}
+.ok-more{text-align:center;margin:16px 0 0;font-size:14.5px;color:var(--muted)}
+.ok-more a{color:var(--terra-d);font-weight:600}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/coupon/assets/coupon.css">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -35,11 +63,93 @@
 <script src="config.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
+<script src="/coupon/assets/coupon.js"></script>
 <script>
 const { mix, phoneBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
 const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
 $('#help').textContent = C.helpText || '';
 let timer; const opened = Date.now();
+
+// Shows or hides the normal page heading (the success screens are just the card and the boxes)
+function head(show) { ['#ref', '#title', '#lead', '#help'].forEach(s => { $(s).style.display = show ? '' : 'none'; }); }
+
+// Ancy's card, taken from the standalone page in /coupon so there is one copy of the artwork
+const arts = {};
+function art(name) {
+  if (!arts[name]) arts[name] = (async () => {
+    let r = await fetch(`/coupon/${name}`);
+    if (!r.ok) r = await fetch(`/coupon/${name}.html`);
+    if (!r.ok) throw new Error('card ' + r.status);
+    const stage = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('.ss-coupon-stage');
+    if (!stage) throw new Error('card missing');
+    stage.removeAttribute('data-url-params');
+    return stage.outerHTML.replace(/(src="|url\()assets\//g, '$1/coupon/assets/');
+  })().catch(e => { delete arts[name]; throw e; });
+  return arts[name];
+}
+
+const fmtPhone = p => String(p || '').replace(/^91(\d{5})(\d{5})$/, '+91 $1 $2');
+const icoCall = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+const icoWa = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zm0-21.6A11.8 11.8 0 0 0 1.9 18L.2 24l6.2-1.6A11.8 11.8 0 1 0 12 .2z"/></svg>';
+
+function whatsappBox(el, o) {
+  let phone = o.phone;
+  const show = () => {
+    el.innerHTML = `<div class="ok-phone"><p>WhatsApp number<b>${esc(fmtPhone(phone))}</b></p><button class="btn line small" type="button" id="ok-chg">Change</button></div>`;
+    $('#ok-chg', el).onclick = edit;
+  };
+  const edit = () => {
+    el.innerHTML = `<div class="ok-edit"><label for="ok-in">New WhatsApp number</label><div class="row"><input id="ok-in" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" value="${esc(String(phone).replace(/^91/, ''))}"><button class="btn primary small" type="button" id="ok-save">Save</button></div><button class="btn small" type="button" id="ok-cancel" style="justify-self:start;padding-left:0;color:var(--muted)">Cancel</button><p class="err" id="ok-err" role="alert"></p></div>`;
+    const inp = $('#ok-in', el), save = $('#ok-save', el);
+    inp.focus();
+    inp.onkeydown = e => { if (e.key === 'Enter') save.click(); };
+    $('#ok-cancel', el).onclick = show;
+    save.onclick = async () => {
+      const v = inp.value.replace(/[\s-]/g, '');
+      if (!/^(\+?91|0)?[6-9]\d{9}$/.test(v)) { $('#ok-err', el).textContent = 'Enter a 10-digit WhatsApp number'; inp.focus(); return; }
+      save.disabled = true; save.setAttribute('aria-busy', 'true'); save.textContent = 'Saving…';
+      try { phone = (await api('updatePhone', { ref: o.ref, viewKey, phone: v })).phone; o.phone = phone; show(); toast('WhatsApp number updated'); }
+      catch (x) { $('#ok-err', el).textContent = x.message; save.disabled = false; save.removeAttribute('aria-busy'); save.textContent = 'Save'; }
+    };
+  };
+  show();
+}
+
+function helpBox(o) {
+  const h = C.helpContact; if (!h || !h.phone) return '';
+  const d = String(h.phone).replace(/\D/g, ''), msg = `Hi ${h.name}, about my Sankranti Sangamam booking ${o.ref} (flat ${o.door}): `;
+  return `<section class="ok-box ok-help" aria-label="Help"><p>Facing an issue? Contact<b>${esc(h.name)}</b><span class="ok-num">${esc(h.phone)}</span></p><div class="acts"><a href="tel:+${d}" aria-label="Call ${esc(h.name)}">${icoCall}</a><a href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(h.name)}">${icoWa}</a></div></section>`;
+}
+
+// Feast booking: "Awaiting payment confirmation" card. Contribution: "Thank you" card.
+async function success(o) {
+  const feast = o.meals > 0, pending = o.status === 'pending';
+  let card = '';
+  try { card = await art(feast ? 'awaiting-payment' : 'thank-you'); } catch (e) { }
+  head(false);
+  const rows = [['Name', o.name], ['Flat number', o.door]];
+  if (feast) rows.push(['Plates', `${o.meals}${mix(o)}`]);
+  if (!feast) rows.push(['Contribution', rupees(o.contribution)]);
+  else if (o.contribution) rows.push(['Contribution', rupees(o.contribution)]);
+  rows.push(['Amount', rupees(o.amount)]);
+  const title = feast ? 'Your coupon will be sent to' : pending ? 'We’ll confirm on WhatsApp' : 'Contribution received';
+  $('#body').innerHTML = `<div class="ok-wrap" id="ok">
+    <div class="ok-art">${card || `<div class="prov" style="margin:0;max-width:none" role="img" aria-label="${feast ? 'Awaiting payment confirmation' : 'Thank you for your contribution'}"><p class="prov-ev">${esc(C.eventTitle)}</p><p class="prov-t">${feast ? 'Awaiting payment confirmation' : 'Thank you'}</p><p class="prov-s">${feast ? 'Your coupon will arrive on WhatsApp once payment is verified.' : 'For your contribution'}</p></div>`}</div>
+    <section class="ok-box" aria-labelledby="ok-h"><h2 id="ok-h">${title}</h2>
+      <dl class="ok-who">${rows.map(([k, v]) => `<div class="ok-row"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${pending ? '<div id="ok-ph" style="margin-top:12px"></div>' : ''}
+    </section>
+    ${helpBox(o)}
+    ${pending ? `<p class="ok-more">Haven't paid yet? <a href="pay?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Pay now</a></p>` : ''}
+  </div>`;
+  if (pending) whatsappBox($('#ok-ph'), o);
+  const stage = $('#ok .ss-coupon-stage');
+  if (stage && window.SSCoupon) {
+    const fill = () => feast ? SSCoupon.scale() : SSCoupon.render({ flat: o.door, contribution: o.contribution }, stage);
+    fill();
+    if (document.fonts) document.fonts.ready.then(fill);
+  }
+}
 
 async function load() {
   try {
@@ -48,32 +158,21 @@ async function load() {
     const what = [o.meals ? `${o.meals} feast plate${o.meals > 1 ? 's' : ''}${mix(o)}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
     const facts = `<dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Booking</dt><dd>${esc(what)}</dd><dt>Amount</dt><dd>${rupees(o.amount)}</dd><dt>Payment note</dt><dd>${esc(o.note)}</dd><dt>Booked</dt><dd>${dateTime(o.createdAt)}</dd>${o.paidAt ? `<dt>Confirmed</dt><dd>${dateTime(o.paidAt)}</dd>` : ''}</dl>`;
     clearTimeout(timer);
-    if (o.status === 'pending' && $('#phone')) {
-      // already showing the waiting card; don't wipe what they're typing
+    if (o.status === 'pending' && $('#ok')) {
+      // already showing the success screen; don't wipe what they're typing
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'pending') {
-      $('#title').innerHTML = 'Thank you!';
-      $('#lead').textContent = `We'll verify your payment and ${o.meals ? 'share your feast coupon with you' : 'send you a thank-you'} on WhatsApp shortly. You don't need to come back here.`;
-      $('#body').innerHTML = `<div class="prov" role="img" aria-label="Booking received, payment being confirmed, not valid for entry">
-        <p class="prov-ev">${esc(C.eventTitle)}</p><p class="prov-t">${o.meals ? 'Feast booking' : 'Contribution'}</p>
-        <p class="prov-n">${esc(o.name)}</p><p class="prov-d">Flat ${esc(o.door)}${o.meals ? ` · ${o.meals} meal${o.meals > 1 ? 's' : ''}` : ''} · ${rupees(o.amount)}</p>
-        <p class="prov-s">Verifying your payment<br><small>${o.meals ? 'Not valid for entry. Your coupon comes on WhatsApp.' : 'We\'ll confirm on WhatsApp.'}</small></p></div>
-      <div class="card"><span class="pill pending">Waiting</span>${facts}<div class="row" style="margin-top:16px"><a class="btn line small" href="pay?ref=${esc(o.ref)}&k=${esc(viewKey)}#pay">Haven't paid yet? Pay now</a><button class="btn line small" id="refresh">Check again</button></div><div id="phone" style="margin-top:14px"></div></div>`;
-      phoneBox($('#phone'), o.ref, viewKey, o.phone);
-      $('#refresh').onclick = load;
+      await success(o);
       timer = setTimeout(load, Date.now() - opened < 15 * 60000 ? 4000 : 60000);
     } else if (o.status === 'cancelled') {
+      head(true);
       $('#title').textContent = 'This booking was cancelled';
       $('#lead').textContent = 'Contact the payment desk if this looks wrong.';
       $('#body').innerHTML = `<div class="card"><span class="pill cancelled">Cancelled</span>${facts}</div>`;
     } else if (!o.meals) {
-      $('#title').textContent = 'Thank you for contributing!';
-      $('#lead').textContent = 'Your contribution is confirmed.';
-      const { cv, blob, file } = await P.thanksFile(o);
-      $('#body').innerHTML = `<img class="coupon-img" alt="Thank-you card for ${esc(o.name)}" src="${cv.toDataURL('image/png')}"><div class="row" style="justify-content:center;margin-top:16px"><button class="btn line" id="dl">Download</button><button class="btn line" id="sh">Share</button></div><div class="card"><span class="pill paid">Paid</span>${facts}</div>`;
-      $('#dl').onclick = () => download(blob, file.name);
-      $('#sh').onclick = async () => { try { if (!await shareFile(file, 'Sankranti Sangamam 2027')) download(blob, file.name); } catch (e) { } };
+      await success(o);
     } else {
+      head(true);
       $('#title').textContent = 'Your lunch ticket is ready';
       $('#lead').textContent = `Show this QR at the dining entry. It admits ${o.meals} ${o.meals > 1 ? 'people' : 'person'}${o.used ? `, ${o.meals - o.used} left` : ''}. Keep the image on your phone in case the network is slow.`;
       const { cv, blob, file } = await couponFile(o, o.token);
@@ -92,6 +191,7 @@ async function load() {
       $('#sh').onclick = async () => { try { if (!await shareFile(file, 'My Sangamam feast coupon')) download(blob, file.name); } catch (e) { } };
     }
   } catch (e) {
+    head(true);
     $('#title').textContent = e.code === 'notfound' ? 'Booking not found' : 'Could not load your booking';
     $('#lead').textContent = e.message;
     $('#body').innerHTML = `<button class="btn line" style="margin-top:16px" onclick="location.reload()">Try again</button>`;

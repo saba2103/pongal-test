@@ -1,0 +1,31 @@
+/* Sankranti Sangamam 2027 · coupon artboards (from Ancy's Figma "SS27", node 4:2)
+   Every number is a Figma value in px on a 1272-wide artboard. Don't round or "tidy" them.
+   The artboard is scaled to the screen by coupon.js (transform), so the layout never reflows. */
+:root{
+  --ink:#163b2a; --rust:#9b4a29; --brown:#896c4f; --wine:#793b26; --terra:#a74700;
+  --paper:#f4e3d5; --stub:#e9d7c5; --rule:#bcad98; --perf:#8e927e;
+  --green-bg:#2b3f1d; --brown-bg:#7a3a25;
+}
+.ss-coupon-stage{width:100%;overflow:hidden;position:relative}
+.ss-coupon{position:absolute;left:0;top:0;width:1272px;overflow:hidden;transform-origin:0 0;
+  font-family:"DM Sans",system-ui,sans-serif;font-optical-sizing:auto;-webkit-font-smoothing:antialiased;color:var(--ink)}
+.ss-coupon *{box-sizing:border-box;margin:0}
+.ss-coupon .abs{position:absolute}
+.ss-coupon .pattern{left:0;top:0;width:1272px;height:2112px;background:url(img/pattern-buti.png) 0 0/1272px 2112px no-repeat}
+
+/* ticket: the whole "Coupon artwork" layer is clipped by the perforated outline, and the group casts Figma's 5 shadows */
+.ss-coupon .ticket-shadow{filter:
+  drop-shadow(0 51.135px 55.96px rgba(0,0,0,.10)) drop-shadow(0 203.58px 101.79px rgba(0,0,0,.09))
+  drop-shadow(0 458.29px 120.6px rgba(0,0,0,.05)) drop-shadow(0 815.27px 120.6px rgba(0,0,0,.01))}
+.ss-coupon .ticket{position:absolute;left:0;top:0;background:var(--paper);overflow:hidden;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0}
+
+/* text: Figma "line height: auto" = the font's own line box, so line-height:normal and the box top lines up */
+.ss-coupon .t{position:absolute;white-space:nowrap;line-height:normal}
+.ss-coupon .label{font-weight:700;text-transform:uppercase}
+.ss-coupon .mono{font-family:"Space Mono",ui-monospace,monospace;font-weight:700}
+.ss-coupon .tagline{font-family:Lora,Georgia,serif;font-style:italic;font-weight:500;color:#013e25;text-align:right;line-height:normal}
+.ss-coupon .multiply{mix-blend-mode:multiply}
+.ss-coupon svg.art{position:absolute;display:block;overflow:visible}
+.ss-coupon .rule{position:absolute;background:var(--rule)}
+.ss-coupon img{position:absolute;display:block;max-width:none}
