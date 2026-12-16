@@ -208,7 +208,7 @@
     variant: 'qr-centre',          // change to 'photo-top' to use the other Figma layout
     feast, thanks,
     awaitingSrc: PLATE.awaiting,
-    couponFile: async (o, token, opts) => toFile(await feast(o, token, opts), `feast-coupon-${o.door}-${o.ref}.png`),
+    couponFile: async (o, token, opts) => toFile(await feast(o, token, opts), `feast-coupon-${o.door}-${o.tokenNo || o.ref}.png`),
     thanksFile: async o => toFile(await thanks(o), `thank-you-${o.door}-${o.ref}.png`),
     preload: () => Promise.all([loadFonts(), ...Object.values(PLATE).map(loadImg)]),
   };

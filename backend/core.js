@@ -36,8 +36,27 @@ function pglCore(env) {
     // UPI notes are short; keep it under ~40 chars so every app shows it whole.
     return str(S.eventCode + ' ' + ref + ' ' + door + ' ' + name, 40);
   }
+  function fmtTokenNo(n) {
+    var s = String(Math.max(1, Math.floor(+n || 1)));
+    return s.length < 3 ? ('000' + s).slice(-3) : s;
+  }
+  function cleanTokenNo(v) {
+    var t = str(v, 12).replace(/^#/, '');
+    if (!t) return '';
+    return /^\d+$/.test(t) ? fmtTokenNo(+t) : t.toUpperCase();
+  }
+  function nextTokenInfo() {
+    var n = Math.max(1, Math.floor(+((env.store.getNextTokenNo && env.store.getNextTokenNo()) || 1)));
+    return { nextTokenNo: n, nextCouponNo: fmtTokenNo(n) };
+  }
+  function issueTokenNo() {
+    var info = nextTokenInfo();
+    if (env.store.setNextTokenNo) env.store.setNextTokenNo(info.nextTokenNo + 1);
+    return info.nextCouponNo;
+  }
   function markAutoPaid(o, c, info) {
     var patch = { status: 'paid', paidAt: env.now(), paidBy: 'auto', utr: c.utr, paidAmount: c.amount };
+    if (+o.meals > 0 && !o.tokenNo) patch.tokenNo = issueTokenNo();
     env.store.updateOrder(o.ref, patch);
     for (var k in patch) o[k] = patch[k];
     log(o, 'status:paid', 0, 'sms', 'auto', info);
@@ -63,7 +82,7 @@ function pglCore(env) {
   function upi() { return String(S.upiId || '').replace(/\s+/g, ''); }
   function publicOrder(o) {
     return {
-      ref: o.ref, door: o.door, name: o.name, meals: +o.meals, kids: +o.kids || 0, teens: +o.teens || 0, contribution: +o.contribution,
+      ref: o.ref, tokenNo: o.tokenNo || '', door: o.door, name: o.name, meals: +o.meals, kids: +o.kids || 0, teens: +o.teens || 0, contribution: +o.contribution,
       amount: +o.amount, note: o.note, status: o.status, createdAt: o.createdAt,
       paidAt: o.paidAt || null, used: +o.used || 0, lastUsedAt: o.lastUsedAt || null,
       autoPaid: o.paidBy === 'auto', claimedUtr: o.claimedUtr || ''
@@ -150,7 +169,22 @@ function pglCore(env) {
 
     adminList: function (p) {
       requireKey(p.key, 'admin');
-      return { orders: env.store.listOrders().map(adminOrder).reverse() };
+      var info = nextTokenInfo();
+      return { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo };
+    },
+
+    adminSetNextToken: function (p) {
+      requireKey(p.key, 'admin');
+      var raw = String(p.nextTokenNo == null ? '' : p.nextTokenNo).trim().replace(/^#/, '');
+      if (!/^\d+$/.test(raw)) throw err('input', 'Enter a coupon number (e.g. 001)');
+      var n = Math.floor(+raw);
+      if (!isFinite(n) || n < 1 || n > 99999) throw err('input', 'Coupon number must be between 001 and 99999');
+      return env.withLock(function () {
+        if (env.store.setNextTokenNo) env.store.setNextTokenNo(n);
+        var info = nextTokenInfo();
+        log({ ref: '', door: '' }, 'nexttoken', n, 'admin', p.by, 'Next coupon number set to ' + info.nextCouponNo);
+        return info;
+      });
     },
 
     adminLog: function (p) {
@@ -167,10 +201,13 @@ function pglCore(env) {
         if (!o) throw err('notfound', 'Booking not found');
         if (status !== 'paid' && +o.used > 0) throw err('state', 'Meals were already served on this coupon');
         var patch = { status: status, paidAt: status === 'paid' ? env.now() : '', paidBy: status === 'paid' ? str(p.by, 30) : '' };
+        if (status === 'paid' && +o.meals > 0 && !o.tokenNo) patch.tokenNo = issueTokenNo();
+        else if (status !== 'paid' && o.tokenNo) patch.tokenNo = '';
         env.store.updateOrder(o.ref, patch);
-        log(o, 'status:' + status, 0, 'admin', p.by);
+        log(o, 'status:' + status, 0, 'admin', p.by, patch.tokenNo ? 'Coupon #' + patch.tokenNo : '');
         for (var k in patch) o[k] = patch[k];
-        return { order: adminOrder(o) };
+        var info = nextTokenInfo();
+        return { order: adminOrder(o), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo };
       });
     },
 
@@ -202,17 +239,21 @@ function pglCore(env) {
         var oldAutoNote = noteFor(o.ref, o.door, o.name);
         var rawNote = p.note != null ? str(p.note, 60) : o.note;
         var note = (!rawNote || rawNote === oldAutoNote) ? noteFor(o.ref, door, name) : rawNote;
+        var tokenNo = p.tokenNo != null ? cleanTokenNo(p.tokenNo) : (o.tokenNo || '');
+        if (status === 'paid' && meals > 0 && !tokenNo && (p.tokenNo == null || o.status !== 'paid')) tokenNo = issueTokenNo();
+        else if ((status !== 'paid' || meals === 0) && p.tokenNo == null) tokenNo = '';
         var patch = {
           door: door, doorKey: doorKey(door), name: name, phone: phone,
           meals: meals, teens: teens, kids: kids, contribution: contribution,
-          amount: amount, used: used, status: status, note: note
+          amount: amount, used: used, status: status, note: note, tokenNo: tokenNo
         };
         if (status === 'paid' && o.status !== 'paid') { patch.paidAt = env.now(); patch.paidBy = str(p.by, 30); }
         else if (status !== 'paid' && o.status === 'paid') { patch.paidAt = ''; patch.paidBy = ''; }
         env.store.updateOrder(o.ref, patch);
         for (var k in patch) o[k] = patch[k];
-        log(o, 'edited', meals, 'admin', p.by, door + ' · ' + name + ' · Rs ' + amount);
-        return { order: adminOrder(o) };
+        log(o, 'edited', meals, 'admin', p.by, (tokenNo ? '#' + tokenNo + ' · ' : '') + door + ' · ' + name + ' · Rs ' + amount);
+        var info = nextTokenInfo();
+        return { order: adminOrder(o), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo };
       });
     },
 
@@ -348,6 +389,26 @@ function pglCore(env) {
       if (!k) throw err('input', 'Enter a flat number');
       var list = env.store.listOrders().filter(function (o) { return o.doorKey === k && o.status !== 'cancelled'; });
       return { orders: list.map(function (o) { var r = publicOrder(o); r.log = env.store.listLog(o.ref); return r; }) };
+    },
+
+    scanList: function (p) {
+      requireKey(p.key, 'scanner');
+      var byRef = {};
+      env.store.listLog().forEach(function (e) {
+        if (e.action === 'served' && e.ref) {
+          if (!byRef[e.ref]) byRef[e.ref] = [];
+          byRef[e.ref].push({ time: e.time, count: +e.count || 0, method: e.method || '', by: e.by || '' });
+        }
+      });
+      var list = env.store.listOrders().filter(function (o) { return o.status === 'paid' && +o.meals > 0; }).slice();
+      list.sort(function (a, b) {
+        var an = /^\d+$/.test(String(a.tokenNo || '')) ? parseInt(a.tokenNo, 10) : 1e9;
+        var bn = /^\d+$/.test(String(b.tokenNo || '')) ? parseInt(b.tokenNo, 10) : 1e9;
+        if (an !== bn) return an - bn;
+        var at = a.paidAt || a.createdAt || '', bt = b.paidAt || b.createdAt || '';
+        return at < bt ? -1 : at > bt ? 1 : 0;
+      });
+      return { orders: list.map(function (o) { var r = publicOrder(o); r.entries = byRef[o.ref] || []; return r; }) };
     },
 
     redeem: function (p) {

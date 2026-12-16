@@ -16,7 +16,7 @@
    ===================================================================== */
 
 var ORDER_COLS = ['ref', 'createdAt', 'door', 'doorKey', 'name', 'phone', 'meals', 'contribution', 'amount', 'note',
-  'status', 'paidAt', 'paidBy', 'viewKey', 'used', 'lastUsedAt', 'kids', 'teens'];
+  'status', 'paidAt', 'paidBy', 'viewKey', 'used', 'lastUsedAt', 'kids', 'teens', 'tokenNo'];
 var LOG_COLS = ['time', 'ref', 'door', 'action', 'count', 'method', 'by'];
 
 function setup() {
@@ -71,6 +71,13 @@ function sheetStore_() {
       return logs.getRange(2, 1, n, LOG_COLS.length).getValues()
         .filter(function (r) { return !ref || String(r[1]) === ref; })
         .map(function (r) { var e = {}; LOG_COLS.forEach(function (c, j) { e[c] = String(r[j]); }); return e; });
+    },
+    getNextTokenNo: function () {
+      var v = parseInt(PropertiesService.getScriptProperties().getProperty('NEXT_TOKEN_NO'), 10);
+      return v >= 1 ? v : 1;
+    },
+    setNextTokenNo: function (n) {
+      PropertiesService.getScriptProperties().setProperty('NEXT_TOKEN_NO', String(Math.max(1, Math.floor(+n || 1))));
     }
   };
 }
