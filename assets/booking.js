@@ -107,6 +107,153 @@
   const addCss = () => { if ($('#bk-css')) return; const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = css; document.head.appendChild(s); };
   const shield = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a6b3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>';
 
+    let sheetCleanup = null, appTimer = 0, cancelAppWatch = null;
+  function clearAppWatch() {
+    if (appTimer) { clearTimeout(appTimer); appTimer = 0; }
+    if (cancelAppWatch) { cancelAppWatch(); cancelAppWatch = null; }
+  }
+  function watchAppOpen(name) {
+    clearAppWatch();
+    const onHide = () => { if (document.visibilityState !== 'visible') clearAppWatch(); };
+    const onLeave = () => clearAppWatch();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onLeave);
+    cancelAppWatch = () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onLeave);
+    };
+    appTimer = setTimeout(() => {
+      clearAppWatch();
+      if (document.visibilityState === 'visible') toast(`Couldn't open ${name}. Open it from your home screen.`);
+    }, 2000);
+  }
+  function closeSheet() { if (sheetCleanup) sheetCleanup(); }
+  const appHref = a => isIOS ? `${a.iosScheme || a.scheme}://` : `intent://open#Intent;scheme=${a.scheme};package=${a.pkg};end`;
+
+  async function copy(t, msg, btn) {
+    try { await navigator.clipboard.writeText(t); toast(msg); }
+    catch (e) {
+      try {
+        const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove();
+        toast(ok ? msg : t);
+      } catch (_) { toast(t); }
+    }
+    if (btn && btn.classList.contains('bk-copy')) {
+      clearTimeout(btn._t); btn.textContent = 'Copied'; btn.setAttribute('data-copied', '');
+      btn._t = setTimeout(() => { btn.textContent = 'Copy'; btn.removeAttribute('data-copied'); }, 1600);
+    }
+  }
+
+  function openPaySheet(o, viewKey, opts = {}) {
+    addCss();
+    closeSheet();
+    const { opener, root, onDone } = opts;
+    const amt = rupees(o.amount), apps = Array.isArray(C.upiApps) ? C.upiApps : [];
+    const ov = document.createElement('div');
+    ov.className = 'bk-ov'; ov.id = 'bk-ov';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'bk-sh-h');
+    ov.innerHTML = `
+    <div class="bk-sh">
+      <div class="bk-sh-hd">
+        <h3 id="bk-sh-h">How to pay ${amt}</h3>
+      </div>
+      <div class="bk-sh-bd">
+        <ol class="bk-steps">
+          <li class="bk-st">
+            <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">1</span><span>Copy the UPI ID</span></p>
+            <div class="bk-box"><code id="bk-sh-upi">${esc(C.upiId)}</code><button class="bk-copy" type="button" data-copy="upi">Copy</button></div>
+          </li>
+          <li class="bk-st">
+            <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">2</span><span>Open any UPI app and paste the UPI ID under <b>“Pay UPI ID”</b> (or <b>“To UPI ID”</b>).</span></p>
+            ${apps.length ? `<div class="bk-apps">${apps.map(a => `<a class="bk-app" href="${esc(appHref(a))}" data-app="${esc(a.name)}">${esc(a.name)}</a>`).join('')}</div>` : ''}
+          </li>
+          <li class="bk-st">
+            <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">3</span><span>Enter <b class="bk-hl">${amt}</b> and add your flat number <b class="bk-hl" id="bk-sh-flat">${esc(o.door)}</b> in the remarks.</span></p>
+          </li>
+        </ol>
+      </div>
+      <div class="bk-sh-ft">
+        <p class="bk-sh-help" id="bk-sh-help">Please don’t close this tab.</p>
+        <button class="bk-sh-pri" type="button" id="bk-sh-done" disabled><span class="bk-spin" aria-hidden="true"></span><span>Waiting for payment</span></button>
+        <button class="bk-sh-ghost" type="button" id="bk-sh-cancel">Cancel</button>
+      </div>
+    </div>`;
+    const htmlEl = document.documentElement, prevHtmlOv = htmlEl.style.overflow, prevBodyOv = document.body.style.overflow;
+    htmlEl.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
+    if (window.lenis && window.lenis.stop) window.lenis.stop();
+    const WAIT_MS = 30000, openedAt = Date.now();
+    let waitTimer = 0, unlocked = false, cfm = null;
+    const doneBtn = $('#bk-sh-done', ov), cancelBtn = $('#bk-sh-cancel', ov);
+    const unlockDone = () => {
+      if (unlocked) return;
+      unlocked = true; clearTimeout(waitTimer);
+      doneBtn.disabled = false; doneBtn.textContent = 'Payment done';
+      const help = $('#bk-sh-help', ov); if (help) help.textContent = 'Please confirm your payment.';
+    };
+    const syncWait = () => {
+      if (unlocked) return;
+      const left = WAIT_MS - (Date.now() - openedAt);
+      if (left <= 0) unlockDone();
+      else { clearTimeout(waitTimer); waitTimer = setTimeout(unlockDone, left); }
+    };
+    syncWait();
+    const onNav = () => { if (root && !root.isConnected) closeSheet(); };
+    document.addEventListener('visibilitychange', syncWait);
+    window.addEventListener('focus', syncWait);
+    window.addEventListener('pageshow', syncWait);
+    window.addEventListener('hashchange', onNav);
+    window.addEventListener('popstate', onNav);
+    sheetCleanup = () => {
+      sheetCleanup = null;
+      clearTimeout(waitTimer);
+      clearAppWatch();
+      document.removeEventListener('visibilitychange', syncWait);
+      window.removeEventListener('focus', syncWait);
+      window.removeEventListener('pageshow', syncWait);
+      window.removeEventListener('hashchange', onNav);
+      window.removeEventListener('popstate', onNav);
+      htmlEl.style.overflow = prevHtmlOv; document.body.style.overflow = prevBodyOv;
+      if (window.lenis && window.lenis.start) window.lenis.start();
+      if (cfm) { cfm.remove(); cfm = null; }
+      ov.remove();
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+    doneBtn.onclick = async () => {
+      if (!unlocked || doneBtn.disabled) return;
+      cancelBtn.disabled = true;
+      if (onDone) return onDone(doneBtn);
+      doneBtn.disabled = true; doneBtn.setAttribute('aria-busy', 'true'); doneBtn.textContent = 'One moment…';
+      try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { }
+      closeSheet();
+      toast("Thanks! We've noted your payment.");
+    };
+    cancelBtn.onclick = () => {
+      if (cfm || cancelBtn.disabled) return;
+      cfm = document.createElement('div');
+      cfm.className = 'bk-cfm'; cfm.id = 'bk-cfm';
+      cfm.setAttribute('role', 'alertdialog'); cfm.setAttribute('aria-modal', 'true'); cfm.setAttribute('aria-labelledby', 'bk-cfm-h');
+      cfm.innerHTML = `
+      <div class="bk-cfm-card">
+        <h4 id="bk-cfm-h">Are you sure?</h4>
+        <p>If you’ve already paid, stay here to mark your payment done.</p>
+        <div class="bk-cfm-acts">
+          <button class="bk-cfm-no" type="button" id="bk-cfm-no">No</button>
+          <button class="bk-cfm-yes" type="button" id="bk-cfm-yes">Yes</button>
+        </div>
+      </div>`;
+      $('#bk-cfm-no', cfm).onclick = () => { cfm.remove(); cfm = null; cancelBtn.focus({ preventScroll: true }); };
+      $('#bk-cfm-yes', cfm).onclick = () => closeSheet();
+      document.body.appendChild(cfm);
+      $('#bk-cfm-no', cfm).focus({ preventScroll: true });
+    };
+    ov.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy === 'upi' ? C.upiId : o.note, b.dataset.copy === 'upi' ? 'UPI ID copied' : 'Note copied', b));
+    ov.querySelectorAll('[data-app]').forEach(a => a.addEventListener('click', () => watchAppOpen(a.dataset.app)));
+    document.body.appendChild(ov);
+    const c1 = ov.querySelector('[data-copy="upi"]'); if (c1) c1.focus({ preventScroll: true });
+  }
+
   function mount({ root, bar, mode = 'feast', onStep }) {
     addCss();
     const CONTRIB = mode === 'contribute';
@@ -200,29 +347,6 @@
       } catch (x) { err.textContent = x.message; go.disabled = false; go.removeAttribute('aria-busy'); total(); }
     }
 
-    let sheetCleanup = null, appTimer = 0, cancelAppWatch = null;
-    function clearAppWatch() {
-      if (appTimer) { clearTimeout(appTimer); appTimer = 0; }
-      if (cancelAppWatch) { cancelAppWatch(); cancelAppWatch = null; }
-    }
-    function watchAppOpen(name) {
-      clearAppWatch();
-      const onHide = () => { if (document.visibilityState !== 'visible') clearAppWatch(); };
-      const onLeave = () => clearAppWatch();
-      document.addEventListener('visibilitychange', onHide);
-      window.addEventListener('pagehide', onLeave);
-      cancelAppWatch = () => {
-        document.removeEventListener('visibilitychange', onHide);
-        window.removeEventListener('pagehide', onLeave);
-      };
-      appTimer = setTimeout(() => {
-        clearAppWatch();
-        if (document.visibilityState === 'visible') toast(`Couldn't open ${name}. Open it from your home screen.`);
-      }, 2000);
-    }
-    function closeSheet() { if (sheetCleanup) sheetCleanup(); }
-    const appHref = a => isIOS ? `${a.iosScheme || a.scheme}://` : `intent://open#Intent;scheme=${a.scheme};package=${a.pkg};end`;
-
     async function finishPaid(o, viewKey, btn) {
       if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'One moment…'; }
       go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'One moment…';
@@ -230,108 +354,7 @@
       clearTimeout(watching); clearAppWatch();
       location.href = statusUrl(o.ref, viewKey);
     }
-
-    function openSheet(o, viewKey, opener) {
-      closeSheet();
-      const amt = rupees(o.amount), apps = Array.isArray(C.upiApps) ? C.upiApps : [];
-      const ov = document.createElement('div');
-      ov.className = 'bk-ov'; ov.id = 'bk-ov';
-      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'bk-sh-h');
-      ov.innerHTML = `
-      <div class="bk-sh">
-        <div class="bk-sh-hd">
-          <h3 id="bk-sh-h">How to pay ${amt}</h3>
-        </div>
-        <div class="bk-sh-bd">
-          <ol class="bk-steps">
-            <li class="bk-st">
-              <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">1</span><span>Copy the UPI ID</span></p>
-              <div class="bk-box"><code id="bk-sh-upi">${esc(C.upiId)}</code><button class="bk-copy" type="button" data-copy="upi">Copy</button></div>
-            </li>
-            <li class="bk-st">
-              <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">2</span><span>Open any UPI app and paste the UPI ID under <b>“Pay UPI ID”</b> (or <b>“To UPI ID”</b>).</span></p>
-              ${apps.length ? `<div class="bk-apps">${apps.map(a => `<a class="bk-app" href="${esc(appHref(a))}" data-app="${esc(a.name)}">${esc(a.name)}</a>`).join('')}</div>` : ''}
-            </li>
-            <li class="bk-st">
-              <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">3</span><span>Enter <b class="bk-hl">${amt}</b> and add your flat number <b class="bk-hl" id="bk-sh-flat">${esc(o.door)}</b> in the remarks.</span></p>
-            </li>
-          </ol>
-        </div>
-        <div class="bk-sh-ft">
-          <p class="bk-sh-help" id="bk-sh-help">Please don’t close this tab.</p>
-          <button class="bk-sh-pri" type="button" id="bk-sh-done" disabled><span class="bk-spin" aria-hidden="true"></span><span>Waiting for payment</span></button>
-          <button class="bk-sh-ghost" type="button" id="bk-sh-cancel">Cancel</button>
-        </div>
-      </div>`;
-      const htmlEl = document.documentElement, prevHtmlOv = htmlEl.style.overflow, prevBodyOv = document.body.style.overflow;
-      htmlEl.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
-      if (window.lenis && window.lenis.stop) window.lenis.stop();
-      const WAIT_MS = 30000, openedAt = Date.now();
-      let waitTimer = 0, unlocked = false, cfm = null;
-      const doneBtn = $('#bk-sh-done', ov), cancelBtn = $('#bk-sh-cancel', ov);
-      const unlockDone = () => {
-        if (unlocked) return;
-        unlocked = true; clearTimeout(waitTimer);
-        doneBtn.disabled = false; doneBtn.textContent = 'Payment done';
-        const help = $('#bk-sh-help', ov); if (help) help.textContent = 'Please confirm your payment.';
-      };
-      const syncWait = () => {
-        if (unlocked) return;
-        const left = WAIT_MS - (Date.now() - openedAt);
-        if (left <= 0) unlockDone();
-        else { clearTimeout(waitTimer); waitTimer = setTimeout(unlockDone, left); }
-      };
-      syncWait();
-      const onNav = () => { if (!root.isConnected) closeSheet(); };
-      document.addEventListener('visibilitychange', syncWait);
-      window.addEventListener('focus', syncWait);
-      window.addEventListener('pageshow', syncWait);
-      window.addEventListener('hashchange', onNav);
-      window.addEventListener('popstate', onNav);
-      sheetCleanup = () => {
-        sheetCleanup = null;
-        clearTimeout(waitTimer);
-        clearAppWatch();
-        document.removeEventListener('visibilitychange', syncWait);
-        window.removeEventListener('focus', syncWait);
-        window.removeEventListener('pageshow', syncWait);
-        window.removeEventListener('hashchange', onNav);
-        window.removeEventListener('popstate', onNav);
-        htmlEl.style.overflow = prevHtmlOv; document.body.style.overflow = prevBodyOv;
-        if (window.lenis && window.lenis.start) window.lenis.start();
-        if (cfm) { cfm.remove(); cfm = null; }
-        ov.remove();
-        if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-      };
-      doneBtn.onclick = () => {
-        if (!unlocked || doneBtn.disabled) return;
-        cancelBtn.disabled = true;
-        finishPaid(o, viewKey, doneBtn);
-      };
-      cancelBtn.onclick = () => {
-        if (cfm || cancelBtn.disabled) return;
-        cfm = document.createElement('div');
-        cfm.className = 'bk-cfm'; cfm.id = 'bk-cfm';
-        cfm.setAttribute('role', 'alertdialog'); cfm.setAttribute('aria-modal', 'true'); cfm.setAttribute('aria-labelledby', 'bk-cfm-h');
-        cfm.innerHTML = `
-        <div class="bk-cfm-card">
-          <h4 id="bk-cfm-h">Are you sure?</h4>
-          <p>If you’ve already paid, stay here to mark your payment done.</p>
-          <div class="bk-cfm-acts">
-            <button class="bk-cfm-no" type="button" id="bk-cfm-no">No</button>
-            <button class="bk-cfm-yes" type="button" id="bk-cfm-yes">Yes</button>
-          </div>
-        </div>`;
-        $('#bk-cfm-no', cfm).onclick = () => { cfm.remove(); cfm = null; cancelBtn.focus({ preventScroll: true }); };
-        $('#bk-cfm-yes', cfm).onclick = () => closeSheet();
-        document.body.appendChild(cfm);
-        $('#bk-cfm-no', cfm).focus({ preventScroll: true });
-      };
-      ov.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy === 'upi' ? C.upiId : o.note, b.dataset.copy === 'upi' ? 'UPI ID copied' : 'Note copied', b));
-      ov.querySelectorAll('[data-app]').forEach(a => a.addEventListener('click', () => watchAppOpen(a.dataset.app)));
-      document.body.appendChild(ov);
-      const c1 = ov.querySelector('[data-copy="upi"]'); if (c1) c1.focus({ preventScroll: true });
-    }
+    const openSheet = (o, viewKey, opener) => openPaySheet(o, viewKey, { opener, root, onDone: btn => finishPaid(o, viewKey, btn) });
 
     async function saveQr(link, o) {
       const S = 560, pad = 24, cv = document.createElement('canvas');
@@ -401,8 +424,8 @@
       if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
       // Android shows its UPI app chooser straight away (merchant/business UPI IDs only)
       if (fresh && C.upiAppLink && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
-      // phones with a personal UPI ID: show the How to pay sheet straight after Continue to pay
-      if (fresh && manual && pb) openSheet(o, viewKey, pb);
+      // phones with a personal UPI ID: show the How to pay sheet straight away
+      if (manual && pb) openSheet(o, viewKey, pb);
     }
     // checks every few seconds while the page is on screen, and moves to the coupon once the desk marks it paid
     function watch(ref, viewKey) {
@@ -416,21 +439,6 @@
         watching = setTimeout(tick, Date.now() - started < 15 * 60000 ? 4000 : 30000);
       };
       watching = setTimeout(tick, 4000);
-    }
-    async function copy(t, msg, btn) {
-      try { await navigator.clipboard.writeText(t); toast(msg); }
-      catch (e) {
-        try {
-          const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
-          ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select();
-          const ok = document.execCommand('copy'); ta.remove();
-          toast(ok ? msg : t);
-        } catch (_) { toast(t); }
-      }
-      if (btn && btn.classList.contains('bk-copy')) {
-        clearTimeout(btn._t); btn.textContent = 'Copied'; btn.setAttribute('data-copied', '');
-        btn._t = setTimeout(() => { btn.textContent = 'Copy'; btn.removeAttribute('data-copied'); }, 1600);
-      }
     }
 
     form();
@@ -446,5 +454,5 @@
     }
     return { destroy() { clearTimeout(watching); closeSheet(); } };
   }
-  window.Booking = { mount };
+  window.Booking = { mount, openPaySheet };
 })();

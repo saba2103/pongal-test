@@ -32,7 +32,7 @@ th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);verti
 th{font-weight:700;color:var(--muted);font-size:13px;background:#fff}
 td.num,th.num{text-align:right}
 @media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em;white-space:normal;text-align:left!important}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
-dialog{border:0;border-radius:18px;padding:20px;max-width:min(480px,94vw);width:100%}
+dialog{border:0;border-radius:18px;padding:20px;max-width:min(480px,94vw);width:100%;max-height:calc(100svh - 28px);overflow-y:auto;box-sizing:border-box}
 dialog::backdrop{background:rgba(20,30,20,.5)}
 </style>
 </head>
@@ -67,6 +67,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 <script src="config.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
+<script src="assets/coupon-art.js"></script>
 <script>
 const { mix, C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, thanksFile, download, shareFile, toast } = P;
 const waNum = o => String(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1');
@@ -143,7 +144,7 @@ function render() {
     return;
   }
   if (view === 'log') {
-    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
+    const what = l => ({ created: 'Booked', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', 'whatsapp:couponremind': 'Reminder coupon sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
     const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase(), String(l.detail || '').toUpperCase()].some(v => v.includes(s)));
     $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Flat</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
     return;
@@ -157,7 +158,7 @@ function render() {
       </div>
       <div class="amt">${rupees(secAmt(o))}${together(o) ? `<div class="muted" style="font-size:12px;font-weight:400">of ${rupees(o.amount)}</div>` : ''}</div>
       <div class="acts">${o.status === 'pending' ? `<button class="btn ok small" data-act="paid" data-ref="${o.ref}">Mark paid</button>${waNum(o) ? `<button class="btn line small" data-act="remind" data-ref="${o.ref}">${o.remindedAt ? 'Not received · again' : 'Not received'}</button>` : ''}<button class="btn line small" data-act="cancelled" data-ref="${o.ref}">Cancel</button>`
-        : o.status === 'paid' ? `<button class="btn ${sentAt(o) ? 'line' : 'primary'} small" data-act="send" data-ref="${o.ref}">${sentAt(o) ? 'Sent ✓ · resend' : section === 'coupons' ? 'Send coupon' : 'Send thanks'}</button>${o.used ? '' : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Undo paid</button>`}`
+        : o.status === 'paid' ? `<button class="btn ${sentAt(o) ? 'line' : 'primary'} small" data-act="send" data-ref="${o.ref}">${sentAt(o) ? 'Sent ✓ · resend' : section === 'coupons' ? 'Send coupon' : 'Send thanks'}</button>${section === 'coupons' && o.meals && o.token ? `<button class="btn line small" data-act="remindcoupon" data-ref="${o.ref}">${o.couponRemindedAt ? 'Reminder sent ✓ · again' : 'Reminder coupon'}</button>` : ''}${o.used ? '' : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Undo paid</button>`}`
         : `<button class="btn line small" data-act="pending" data-ref="${o.ref}">Restore</button>`}</div>
     </div>`).join('') : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
 }
@@ -166,9 +167,10 @@ $('#list').onclick = async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const o = orders.find(x => x.ref === b.dataset.ref), act = b.dataset.act;
   if (act === 'send') return send(o);
+  if (act === 'remindcoupon') return showCoupon(o, true);
   if (act === 'remind') {
     const pay = new URL(`pay?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
-    const msg = `Vanakkam ${o.name}! 🌾 We couldn't find your payment of ${rupees(o.amount)} for the Sankranti booking (door ${o.door}, ref ${o.ref}).\n\nIf it didn't go through, please try again here: ${pay}\n\nIf you did pay, just reply with the 12-digit UPI ref from your payment app and we'll sort it out.`;
+    const msg = `Vanakkam ${o.name}! 🌾 We couldn't find your payment of ${rupees(o.amount)} for the Sankranti booking (flat ${o.door}, ref ${o.ref}).\n\nIf it didn't go through, please try again here: ${pay}\n\nIf you did pay, just reply with the 12-digit UPI ref from your payment app and we'll sort it out.`;
     window.open(`https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     try { const r = await api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }); o.remindedAt = r.at; render(); } catch (e) { }
     return;
@@ -186,32 +188,44 @@ $('#list').onclick = async e => {
 // After "Mark paid": opens WhatsApp on this phone with a personal message to the
 // resident. The /t/ link shows their ticket image as the preview in the chat.
 function waMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon for door ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+}
+// Sent closer to the feast with the QR-centred coupon, as a nudge to keep the coupon handy.
+function reminderMessage(o) {
+  return `Vanakkam ${o.name}! 🌾 A quick reminder: the Sangamam feast is on ${C.mealDetail}\n\nYour coupon for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat. Please keep it handy and show the QR at the dining entry.\n\nSee you there! Happy Pongal!`;
 }
 // Step 1 opens their chat with the message (wa.me carries text only).
 // Step 2 hands the coupon image to WhatsApp via the share menu (phone) or the clipboard (laptop);
 // their chat is then at the top of the list.
-async function showCoupon(o) {
-  const msg = waMessage(o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
+// reminder=false: first-time coupon (photo-top design). reminder=true: reminder coupon (QR-centred design).
+async function showCoupon(o, reminder) {
+  const msg = reminder ? reminderMessage(o) : waMessage(o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
+  const what = reminder ? 'reminder coupon' : 'coupon';
   let img = '', blob, file;
   if (o.meals) {
-    const c = await couponFile(o, o.token); blob = c.blob; file = c.file;
+    $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">Preparing the ${what}…</p>`;
+    if (!dlg.open) dlg.showModal();
+    const c = await couponFile(o, o.token, reminder ? 'qr-centre' : 'photo-top'); blob = c.blob; file = c.file;
     img = c.cv.toDataURL('image/png');
-    api('saveTicketImage', { ref: o.ref, viewKey: o.viewKey, img: c.cv.toDataURL('image/jpeg', 0.88) }).catch(() => {});
+    // The /t/ link preview always shows the first-time coupon.
+    if (!reminder) api('saveTicketImage', { ref: o.ref, viewKey: o.viewKey, img: c.cv.toDataURL('image/jpeg', 0.88) }).catch(() => {});
   }
   const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
   const canCopy = !!(file && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
-  const step2 = !o.meals ? '' : canShare ? '<button class="btn primary small" id="c-share">2 · Share coupon image</button>'
-    : canCopy ? '<button class="btn primary small" id="c-copyimg">2 · Copy coupon image</button>' : '<button class="btn primary small" id="c-dl2">2 · Download coupon image</button>';
+  const step2 = !o.meals ? '' : canShare ? `<button class="btn primary small" id="c-share">2 · Share ${what} image</button>`
+    : canCopy ? `<button class="btn primary small" id="c-copyimg">2 · Copy ${what} image</button>` : `<button class="btn primary small" id="c-dl2">2 · Download ${what} image</button>`;
   const how = !o.meals ? `Opens a chat with ${esc(o.name)} with the thank-you typed in. Tap send.`
     : canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
     : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the coupon: paste it into the chat (Ctrl+V) and send.`;
-  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''} · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${reminder ? ' · Reminder' : ''}</h3><p class="muted">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''} · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
     ${img ? `<img class="coupon-img" alt="Coupon" src="${img}" style="max-width:260px">` : ''}
+    ${reminder ? `<p class="muted" style="margin-top:10px;font-size:13px;text-align:left;white-space:pre-line;background:#f4f1ea;border-radius:10px;padding:10px 12px">${esc(msg)}</p>` : ''}
     <p class="muted" style="margin-top:10px;font-size:14px">${how}</p>
     <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="c-wa" target="_blank" rel="noopener" href="${esc(wa)}">${o.meals ? '1 · ' : ''}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
     <div class="row" style="margin-top:8px;justify-content:center">${o.meals ? '<button class="btn line small" id="c-dl">Download</button>' : ''}<button class="btn line small" id="c-copy">Copy message</button></div>`;
-  const sent = () => api('adminLogWhatsApp', { key, ref: o.ref, by }).then(r => { o.waSentAt = r.at; render(); }).catch(() => {});
+  const sent = reminder
+    ? () => api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'couponremind' }).then(r => { o.couponRemindedAt = r.at; render(); }).catch(() => {})
+    : () => api('adminLogWhatsApp', { key, ref: o.ref, by }).then(r => { o.waSentAt = r.at; render(); }).catch(() => {});
   if (o.meals) {
     $('#c-dl').onclick = () => download(blob, file.name);
     if ($('#c-dl2')) $('#c-dl2').onclick = () => { download(blob, file.name); sent(); };
@@ -224,11 +238,11 @@ async function showCoupon(o) {
     };
   } else if ($('#c-wa')) $('#c-wa').addEventListener('click', sent);
   $('#c-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(msg); } };
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
 }
 
 function thanksMessage(o) {
-  return `Vanakkam ${o.name}! 🙏 We received your festival contribution of ${rupees(o.contribution)} (door ${o.door}).\n\nThank you for helping make Sankranti Sangamam 2027 happen for the whole community. A small thank-you card is coming next in this chat.\n\nHappy Pongal! 🌾`;
+  return `Vanakkam ${o.name}! 🙏 We received your festival contribution of ${rupees(o.contribution)} (flat ${o.door}).\n\nThank you for helping make Sankranti Sangamam 2027 happen for the whole community. A small thank-you card is coming next in this chat.\n\nHappy Pongal! 🌾`;
 }
 // Same two steps as the coupon, with the thank-you creative instead.
 async function showThanks(o) {

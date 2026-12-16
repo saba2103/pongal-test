@@ -165,12 +165,20 @@
     ctx.fillStyle = COL.olive; ctx.font = `italic 400 44px ${serif}`; ctx.fillText('Happy Pongal!', W / 2, 1160);
     return cv;
   }
+  // Ancy's Figma artwork (assets/coupon-art.js) when the page loads it; the older drawing stays as a fallback.
+  // Feast coupons: variant 'photo-top' (first-time coupon, default) or 'qr-centre' (reminder coupon).
+  // "Amount paid" on the coupon is the feast part only; a contribution paid together gets its own thank-you.
   async function thanksFile(o) {
+    if (window.CouponArt) { try { return await CouponArt.thanksFile(o); } catch (e) { console.warn('CouponArt', e); } }
     const cv = await thanksCanvas(o);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     return { cv, blob, file: new File([blob], `thank-you-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
   }
-  async function couponFile(o, token) {
+  async function couponFile(o, token, variant) {
+    if (window.CouponArt) {
+      try { return await CouponArt.couponFile({ ...o, amount: (+o.amount || 0) - (+o.contribution || 0) }, token, { variant: variant || 'photo-top' }); }
+      catch (e) { console.warn('CouponArt', e); }
+    }
     const cv = await couponCanvas(o, token);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     return { cv, blob, file: new File([blob], `lunch-coupon-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
