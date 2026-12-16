@@ -21,6 +21,7 @@ Plain static HTML/CSS/JS, **no framework, no build step**. One serverless functi
 | `status.html` (`/status`) | Resident's private booking page: "Booking received" card (no QR) until paid, then the coupon image (download/share). |
 | `admin.html` (`/admin`) | Payment desk, admin PIN. Tabs **Coupons** and **Contributions**. Search by flat/name/ref/amount, **Mark paid**, **Remind**, cancel/undo, activity log, CSV. |
 | `scan.html` (`/scan`) | Dining-entry scanner, scanner PIN. Camera or "scan from photo"; verifies signature; **Admit N** of remaining meals; "Already used" on rescans; **Search flat** manual fallback with Approve, logged with volunteer name. |
+| `stats.html` (`/stats`) | Public read-only visitor analytics page powered by Vercel's Web Analytics API via `GET /api/pgl?stats=1`. Omits the tracking snippet so viewing `/stats` never counts as a visit. |
 | `common.js`, `config.js` | Shared helpers (`window.P`) and display settings (`window.PGL`: UPI ID, payee name, chips, display prices). |
 | `api/pgl.js` | Vercel function: the whole backend. Stores in Upstash Redis. `/t/:id` rewrites here (ticket image link). |
 | `backend/core.js` | Business logic shared by `api/pgl.js`, the Apps Script alternative (`backend/Code.gs`) and `dev/server.js`. **Server computes all amounts** (client prices are display only). |
@@ -57,6 +58,7 @@ Names only; never commit values.
 | `SCANNER_KEY` | Scanner volunteer PIN |
 | `SECRET` | Signs coupon QRs. **Never change it**: every issued coupon would stop scanning. |
 | `MEAL_PRICE=399`, `TEEN_PRICE=199`, `MIN_CONTRIBUTION=200` | Prices |
+| `VERCEL_TOKEN` | Read-only Vercel access token used by `/api/pgl?stats=1` to power the public `/stats` analytics page (optional `STATS_KEY` restricts `/stats?k=` if ever desired) |
 | Optional (off) | `SMS_KEY`, `MATCH_MINUTES`, `WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `WA_CAPTION`, `MEAL_DETAIL`, `MAX_MEALS`, `EVENT_CODE`, `REDIS_PREFIX` |
 
 ## 5. Run locally / deploy
@@ -103,4 +105,4 @@ Names only; never commit values.
 - Gallery hidden (`gallery.show:false`) until Saba says.
 
 ## Analytics
-Vercel Web Analytics (free Hobby tier). The snippet `/_vercel/insights/script.js` is in the `<head>` of index, pay, status and 404 (not admin/scan, so desk use doesn't inflate numbers). It only records once Analytics is enabled for the project in the Vercel dashboard (project > Analytics tab). View stats there.
+Vercel Web Analytics (free Hobby tier). The snippet `/_vercel/insights/script.js` is in the `<head>` of index, pay, status and 404 (not `admin`, `scan` or `stats`, so desk/committee checks never inflate numbers). Public shareable view lives at `/stats` (`stats.html` → `GET /api/pgl?stats=1`, requires `VERCEL_TOKEN` in Vercel env vars).

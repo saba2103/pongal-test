@@ -28,10 +28,34 @@ const handle = pglCore({
 });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.gs': 'text/plain' };
+function demoStats(range) {
+  const now = new Date(), is24 = range === '24h', n = is24 ? 24 : range === '30d' ? 30 : 7, step = is24 ? 3600000 : 86400000;
+  const base = is24 ? Math.floor(now.getTime() / step) * step - 23 * step : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (n - 1) * step;
+  const series = Array.from({ length: n }, (_, i) => {
+    const iso = new Date(base + i * step).toISOString();
+    const uv = Math.max(2, Math.round(14 + 18 * Math.sin(i * 0.7) + (i % 4) * 5));
+    return { bucket: is24 ? iso.slice(0, 13) + ':00:00.000Z' : iso.slice(0, 10), visitors: uv, pageviews: Math.round(uv * 1.65) };
+  });
+  const pv = series.reduce((s, r) => s + r.pageviews, 0), uv = Math.round(series.reduce((s, r) => s + r.visitors, 0) * 0.78);
+  return {
+    ok: true, demo: true, range, unit: is24 ? 'hour' : 'day', since: new Date(base).toISOString(), until: now.toISOString(), fetchedAt: now.toISOString(),
+    totals: { visitors: uv, pageviews: pv }, series,
+    pages: [{ key: '/', visitors: Math.round(uv * 0.94), pageviews: Math.round(pv * 0.72) }, { key: '/contribute', visitors: Math.round(uv * 0.28), pageviews: Math.round(pv * 0.18) }, { key: '/status', visitors: Math.round(uv * 0.14), pageviews: Math.round(pv * 0.10) }],
+    devices: [{ key: 'mobile', visitors: Math.round(uv * 0.91), pageviews: Math.round(pv * 0.90) }, { key: 'desktop', visitors: Math.max(1, uv - Math.round(uv * 0.91)), pageviews: Math.max(1, pv - Math.round(pv * 0.90)) }],
+    referrers: [{ key: '', visitors: Math.round(uv * 0.88), pageviews: Math.round(pv * 0.88) }, { key: 'chat.whatsapp.com', visitors: Math.max(1, uv - Math.round(uv * 0.88)), pageviews: Math.max(1, pv - Math.round(pv * 0.88)) }],
+    systems: [{ key: 'Android', visitors: Math.round(uv * 0.54), pageviews: Math.round(pv * 0.53) }, { key: 'iOS', visitors: Math.round(uv * 0.37), pageviews: Math.round(pv * 0.37) }, { key: 'macOS', visitors: Math.max(1, Math.round(uv * 0.06)), pageviews: Math.max(1, Math.round(pv * 0.06)) }, { key: 'Windows', visitors: Math.max(1, Math.round(uv * 0.03)), pageviews: Math.max(1, Math.round(pv * 0.04)) }]
+  };
+}
 http.createServer((req, res) => {
+  const [pathname, qs] = req.url.split('?'), params = new URLSearchParams(qs || '');
+  if (req.method === 'GET' && /^\/api(\/pgl)?$/.test(pathname) && params.get('stats')) {
+    const r = ['24h', '7d', '30d'].includes(params.get('range')) ? params.get('range') : '7d';
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(demoStats(r)));
+  }
   // /api = the pages; /api?sms=sms = pretend SMS forwarder (POST {"text": "..."})
-  if (req.method === 'POST' && /^\/api(\/pgl)?$/.test(req.url.split('?')[0])) {
-    const sms = new URLSearchParams(req.url.split('?')[1] || '').get('sms');
+  if (req.method === 'POST' && /^\/api(\/pgl)?$/.test(pathname)) {
+    const sms = params.get('sms');
     let body = '';
     req.on('data', c => body += c);
     req.on('end', () => {
@@ -45,9 +69,9 @@ http.createServer((req, res) => {
     });
     return;
   }
-  let url = decodeURIComponent(req.url.split('?')[0]);
+  let url = decodeURIComponent(pathname);
   if (url === '/contribute') url = '/pay';
-  if (/^\/(pay|status|admin|scan)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
+  if (/^\/(pay|status|admin|scan|stats)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
   const file = path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404, {'content-type': 'text/html; charset=utf-8'}); return res.end(fs.readFileSync(path.join(ROOT, '404.html'))); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
