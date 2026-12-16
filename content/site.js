@@ -52,6 +52,11 @@ window.SITE = {
       factsLabel: "Good to know",
       showVenue: false,
       highlight: "₹199 for ages 11–18 · Free for 10 & under",
+      tiers: [
+        { amount: "₹399", label: "Ages 19+" },
+        { amount: "₹199", label: "Ages 11–18" },
+        { amount: "FREE", label: "Kids 10 & under" }
+      ],
       amount: "₹399",
       per: "per person",
       cta: "Book your feast",
@@ -67,6 +72,11 @@ window.SITE = {
       per: "₹200 or more",
       cta: "Contribute"
     }
+  },
+
+  payments: {
+    heading: "Payments",
+    pocs: [{ name: "Saba", phone: "+91 85469 61441", whatsapp: null, consent: true }]
   },
 
   announcement: {

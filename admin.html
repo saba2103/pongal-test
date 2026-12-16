@@ -47,6 +47,15 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 .ed-f input,.ed-f select{width:100%;min-height:42px;padding:8px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:500 15px/1.2 var(--sans);color:var(--ink);box-sizing:border-box}
 .ed-f input:focus,.ed-f select:focus{outline:none;border-color:var(--terra)}
 .ed-sub{font-size:12.5px;color:var(--muted);margin:0}
+.next-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:14px;padding:11px 15px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.next-bar .nb-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.next-bar .nb-lbl{font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-t)}
+.next-bar .nb-val{font:700 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--olive);background:var(--soft);padding:4px 10px;border-radius:8px}
+.next-bar .nb-sub{font-size:13.5px;color:var(--muted)}
+.next-bar .nb-ed{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.next-bar .nb-ed input{width:96px;min-height:38px;padding:6px 10px;font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:9px}
+.tok-pill{display:inline-block;padding:2px 9px;border-radius:8px;background:#eef3ea;color:var(--olive);font:700 13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;vertical-align:1px}
+.clip-ok{margin:10px auto 0;padding:8px 12px;border-radius:10px;background:var(--okbg);color:var(--ok);font-size:13.5px;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -62,13 +71,22 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 
   <section id="app" class="hidden">
     <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
+    <div class="next-bar" id="next-bar">
+      <div class="nb-l"><span class="nb-lbl">Next coupon no.</span><b class="nb-val" id="nb-val">001</b><span class="nb-sub">Assigned when a feast booking is marked paid</span></div>
+      <div class="nb-ed" id="nb-view"><button class="btn line small" type="button" id="nb-edit">Edit</button></div>
+      <form class="nb-ed hidden" id="nb-form">
+        <input id="nb-in" type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" aria-label="Next coupon number" placeholder="001">
+        <button class="btn primary small" type="submit" id="nb-save">Save</button>
+        <button class="btn line small" type="button" id="nb-cancel">Cancel</button>
+      </form>
+    </div>
     <div class="views" role="tablist" id="sections" style="margin:14px 0 0"><button role="tab" data-sec="coupons">🍽️ Coupons</button><button role="tab" data-sec="contrib">🙏 Contributions</button></div>
     <div class="stats" id="stats"></div>
     <div class="views" role="tablist" id="views"><button role="tab" data-view="review" aria-selected="true">Review</button><button role="tab" data-view="table" aria-selected="false">All entries</button><button role="tab" data-view="log" aria-selected="false">Activity log</button></div>
     <div class="card">
       <div class="row between" id="filters">
         <div class="tabs" id="tabs"></div>
-        <input type="search" id="search" placeholder="Search flat, name, ref or amount" style="max-width:320px">
+        <input type="search" id="search" placeholder="Search coupon #, flat, name or amount" style="max-width:340px">
       </div>
       <p class="muted" id="hint" style="margin-top:10px;font-size:14.5px">Match each credit in the bank app by amount, name or UPI ref, then Mark paid. WhatsApp opens with the ticket message for that resident: tap send.</p>
       <div id="list" style="margin-top:8px"></div>
@@ -93,7 +111,37 @@ const together = o => o.meals > 0 && o.contribution > 0 ? (section === 'coupons'
 const sentAt = o => section === 'coupons' ? o.waSentAt : o.thanksSentAt;
 const send = o => section === 'coupons' ? showCoupon(o) : showThanks(o);
 let key = localStorage.getItem('pgl-admin') || '', by = localStorage.getItem('pgl-by') || '', orders = [], log = [], tab = 'pending', view = 'review';
+let nextCouponNo = '001';
+const setNextNo = r => {
+  if (r && r.nextCouponNo) nextCouponNo = r.nextCouponNo;
+  else if (r && r.nextTokenNo) nextCouponNo = String(r.nextTokenNo).padStart(3, '0');
+  $('#nb-val').textContent = nextCouponNo;
+};
 $('#by').value = by;
+
+$('#nb-edit').onclick = () => {
+  $('#nb-in').value = nextCouponNo;
+  $('#nb-view').classList.add('hidden');
+  $('#nb-form').classList.remove('hidden');
+  $('#nb-in').focus(); $('#nb-in').select();
+};
+$('#nb-cancel').onclick = () => {
+  $('#nb-form').classList.add('hidden');
+  $('#nb-view').classList.remove('hidden');
+};
+$('#nb-form').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('#nb-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const r = await api('adminSetNextToken', { key, nextTokenNo: $('#nb-in').value.trim(), by });
+    setNextNo(r);
+    $('#nb-form').classList.add('hidden');
+    $('#nb-view').classList.remove('hidden');
+    toast(`Next coupon number set to ${nextCouponNo}`);
+    if (view === 'log') loadLog();
+  } catch (x) { toast(x.message, 'bad'); }
+  finally { btn.disabled = false; btn.textContent = 'Save'; }
+};
 
 $('#login-f').onsubmit = async e => {
   e.preventDefault(); key = $('#pin').value.trim(); by = $('#by').value.trim();
@@ -111,7 +159,9 @@ $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { t
 async function load(fromLogin) {
   try {
     api('config').then(c => { if (c.mealPrice) C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; }).catch(() => {});
-    orders = (await api('adminList', { key })).orders;
+    const res = await api('adminList', { key });
+    orders = res.orders;
+    setNextNo(res);
     localStorage.setItem('pgl-admin', key);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
     render(); if (view === 'log') loadLog();
@@ -142,8 +192,8 @@ function render() {
   ]).map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
   const counts = { pending: pend.length, paid: paid.length, all: mine.length };
   $('#tabs').innerHTML = [['pending', 'Waiting'], ['paid', 'Paid'], ['all', 'All']].map(([t, l]) => `<button class="chip" data-tab="${t}" aria-pressed="${tab === t}">${l} (${counts[t]})</button>`).join('');
-  const s = $('#search').value.trim().toUpperCase().replace(/[\s-]/g, '');
-  const match = o => !s || [o.ref, String(o.door).replace('-', ''), String(o.name).toUpperCase(), String(o.amount), o.claimedUtr || ''].some(v => v.includes(s));
+  const s = $('#search').value.trim().toUpperCase().replace(/[\s#-]/g, '');
+  const match = o => !s || [o.tokenNo || '', o.ref, String(o.door).replace('-', ''), String(o.name).toUpperCase(), String(o.amount), o.claimedUtr || ''].some(v => String(v).toUpperCase().includes(s));
   const list = mine.filter(o => (tab === 'all' || o.status === tab) && match(o));
   $$('#views [data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   $('#tabs').classList.toggle('hidden', view === 'log');
@@ -154,21 +204,21 @@ function render() {
     const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
     const actCol = ['Actions', o => `<span style="display:inline-flex;gap:6px">${manageBtns(o)}</span>`, 0, 1];
     const cols = section === 'coupons'
-      ? [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Ages 11–18', o => o.teens || '', 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note], actCol]
+      ? [['Coupon #', o => o.tokenNo ? '#' + o.tokenNo : ''], ['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Ages 11–18', o => o.teens || '', 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note], actCol]
       : [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Contribution', o => rupees(o.contribution), 1], ['With meals', o => o.meals || '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Thanks sent', o => dateTime(o.thanksSentAt)], ['Note', o => o.note], actCol];
     $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
     return;
   }
   if (view === 'log') {
-    const what = l => ({ created: 'Booked', edited: 'Edited details', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', 'whatsapp:couponremind': 'Reminder coupon sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
+    const what = l => ({ created: 'Booked', edited: 'Edited details', nexttoken: 'Set next coupon #', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', 'whatsapp:couponremind': 'Reminder coupon sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
     const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase(), String(l.detail || '').toUpperCase()].some(v => v.includes(s)));
-    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Flat</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Door">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Door search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
+    $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Flat</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Flat">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Flat search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
     return;
   }
   $('#list').innerHTML = list.length ? list.map(o => `
     <div class="order">
       <div>
-        <div class="who">${esc(o.door)} · ${esc(o.name)} <span class="pill ${o.status}">${o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled'}</span></div>
+        <div class="who">${section === 'coupons' && o.tokenNo ? `<span class="tok-pill">#${esc(o.tokenNo)}</span> ` : ''}${esc(o.door)} · ${esc(o.name)} <span class="pill ${o.status}">${o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled'}</span></div>
         <div class="meta">${section === 'coupons' ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${mix(o)}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'Contribution'}${together(o) ? ` · <b class="together">${together(o)}</b>` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}${o.claimedUtr && o.status === 'pending' ? ` · <b>UPI ref given: ${esc(o.claimedUtr)}</b>` : ''}${o.status === 'pending' ? (o.saidPaidAt ? ` · <b>says paid ${dateTime(o.saidPaidAt)}</b>` : ' · has not said paid') + (o.remindedAt ? ` · reminded ${dateTime(o.remindedAt)}` : '') : ''}</div>
         <p class="note">${esc(o.note)}</p>
       </div>
@@ -189,13 +239,14 @@ function openEdit(o) {
   dlgFoot(false);
   $('#dlg-body').innerHTML = `<h3>Edit ${esc(o.door)} · ref ${esc(o.ref)}</h3>
     <form class="ed-form" id="ed-f" novalidate>
-      <div class="ed-2">
+      <div class="ed-3">
         <div class="ed-f"><label for="ed-door">Flat number</label><input id="ed-door" type="text" autocapitalize="characters" value="${esc(o.door)}"></div>
         <div class="ed-f"><label for="ed-status">Status</label><select id="ed-status">
           <option value="pending"${o.status === 'pending' ? ' selected' : ''}>Waiting</option>
           <option value="paid"${o.status === 'paid' ? ' selected' : ''}>Paid</option>
           <option value="cancelled"${o.status === 'cancelled' ? ' selected' : ''}>Cancelled</option>
         </select></div>
+        <div class="ed-f"><label for="ed-tok">Coupon #</label><input id="ed-tok" type="text" inputmode="numeric" maxlength="10" placeholder="auto" value="${esc(o.tokenNo || '')}"></div>
       </div>
       <div class="ed-2">
         <div class="ed-f"><label for="ed-name">Name</label><input id="ed-name" type="text" value="${esc(o.name)}"></div>
@@ -240,12 +291,13 @@ function openEdit(o) {
       const r = await api('adminUpdateOrder', {
         key, ref: o.ref, by,
         door: $('#ed-door').value, name: $('#ed-name').value, phone: $('#ed-phone').value,
-        status: $('#ed-status').value,
+        status: $('#ed-status').value, tokenNo: $('#ed-tok').value,
         adults: numV('#ed-adults'), teens: numV('#ed-teens'), kids: numV('#ed-kids'),
         used: numV('#ed-used'), contribution: numV('#ed-contrib'), amount: numV('#ed-amt'),
         note: $('#ed-note').value
       });
       Object.assign(o, r.order);
+      setNextNo(r);
       dlg.close(); render(); toast(`Saved ${o.door} · ${o.name}`);
     } catch (x) { $('#ed-err').textContent = x.message; btn.disabled = false; btn.textContent = 'Save changes'; }
   };
@@ -256,7 +308,7 @@ function openDelete(o) {
   dlgFoot(false);
   const st = o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
   $('#dlg-body').innerHTML = `<h3>Delete ${esc(o.door)} · ${esc(o.name)}?</h3>
-    <p class="muted" style="margin-top:6px">Ref <b>${esc(o.ref)}</b> · ${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}` : 'Contribution'}${o.meals && o.contribution ? ` + ${rupees(o.contribution)} contribution` : ''} · <b>${rupees(o.amount)}</b> · ${st}</p>
+    <p class="muted" style="margin-top:6px">${o.tokenNo ? `Coupon <b>#${esc(o.tokenNo)}</b> · ` : ''}Ref <b>${esc(o.ref)}</b> · ${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''}` : 'Contribution'}${o.meals && o.contribution ? ` + ${rupees(o.contribution)} contribution` : ''} · <b>${rupees(o.amount)}</b> · ${st}</p>
     <p style="margin:12px 0 0;font-size:14.5px;line-height:1.45;color:#872920;background:#fdf2f0;border:1px solid #ecc6c2;border-radius:12px;padding:10px 12px">This permanently deletes this booking and its activity log. It cannot be undone.</p>
     <p class="err" id="del-err" style="margin:8px 0 0"></p>
     <div class="row" style="justify-content:flex-end;margin-top:14px">
@@ -296,7 +348,8 @@ $('#list').onclick = async e => {
   b.disabled = true;
   try {
     const r = await api('adminSetStatus', { key, ref: o.ref, status: act, by });
-    Object.assign(o, r.order); render(); toast(act === 'paid' ? `${o.door} marked paid` : 'Updated');
+    Object.assign(o, r.order); setNextNo(r); render();
+    toast(act === 'paid' ? `${o.door} marked paid${o.tokenNo ? ' · Coupon #' + o.tokenNo : ''}` : 'Updated');
     if (act === 'paid') send(o);
   } catch (x) { toast(x.message, 'bad'); b.disabled = false; }
 };
@@ -304,46 +357,61 @@ $('#list').onclick = async e => {
 // After "Mark paid": opens WhatsApp on this phone with a personal message to the
 // resident. The /t/ link shows their ticket image as the preview in the chat.
 function waMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon${o.tokenNo ? ` (#${o.tokenNo})` : ''} for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
 }
 // Sent closer to the feast with the QR-centred coupon, as a nudge to keep the coupon handy.
 function reminderMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 A quick reminder: the Sangamam feast is on ${C.mealDetail}\n\nYour coupon for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat. Please keep it handy and show the QR at the dining entry.\n\nSee you there! Happy Pongal!`;
+  return `Vanakkam ${o.name}! 🌾 A quick reminder: the Sangamam feast is on ${C.mealDetail}\n\nYour coupon${o.tokenNo ? ` (#${o.tokenNo})` : ''} for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat. Please keep it handy and show the QR at the dining entry.\n\nSee you there! Happy Pongal!`;
 }
 // Step 1 opens their chat with the message (wa.me carries text only).
-// Step 2 hands the coupon image to WhatsApp via the share menu (phone) or the clipboard (laptop);
-// their chat is then at the top of the list.
+// The coupon image is automatically copied to the clipboard on open so it can be pasted directly in WhatsApp;
+// Step 2 also offers one-tap Share (phone) or re-copy / download.
 // reminder=false: first-time coupon (photo-top design). reminder=true: reminder coupon (QR-centred design).
 async function showCoupon(o, reminder) {
   dlgFoot(true);
   const msg = reminder ? reminderMessage(o) : waMessage(o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
   const what = reminder ? 'reminder coupon' : 'coupon';
-  let img = '', blob, file;
+  let img = '', blob, file, autoCopied = false;
   if (o.meals) {
-    $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">Preparing the ${what}…</p>`;
+    const cProm = couponFile(o, o.token, reminder ? 'qr-centre' : 'photo-top');
+    let copyAttempt = null;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      copyAttempt = navigator.clipboard.write([new ClipboardItem({ 'image/png': cProm.then(c => c.blob) })])
+        .then(() => true)
+        .catch(async () => {
+          try { const c = await cProm; await navigator.clipboard.write([new ClipboardItem({ 'image/png': c.blob })]); return true; }
+          catch (e) { return false; }
+        });
+    }
+    $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${o.tokenNo ? ` · #${esc(o.tokenNo)}` : ''}</h3><p class="muted">Preparing the ${what}…</p>`;
     if (!dlg.open) dlg.showModal();
-    const c = await couponFile(o, o.token, reminder ? 'qr-centre' : 'photo-top'); blob = c.blob; file = c.file;
+    const c = await cProm; blob = c.blob; file = c.file;
+    if (copyAttempt) autoCopied = await copyAttempt;
     img = c.cv.toDataURL('image/png');
     // The /t/ link preview always shows the first-time coupon.
     if (!reminder) api('saveTicketImage', { ref: o.ref, viewKey: o.viewKey, img: c.cv.toDataURL('image/jpeg', 0.88) }).catch(() => {});
+    if (autoCopied) toast('Coupon image copied — paste directly in WhatsApp');
   }
   const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
   const canCopy = !!(file && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
   const step2 = !o.meals ? '' : canShare ? `<button class="btn primary small" id="c-share">2 · Share ${what} image</button>`
-    : canCopy ? `<button class="btn primary small" id="c-copyimg">2 · Copy ${what} image</button>` : `<button class="btn primary small" id="c-dl2">2 · Download ${what} image</button>`;
+    : canCopy ? `<button class="btn ${autoCopied ? 'line' : 'primary'} small" id="c-copyimg">${autoCopied ? 'Copy image again' : `2 · Copy ${what} image`}</button>` : `<button class="btn primary small" id="c-dl2">2 · Download ${what} image</button>`;
   const how = !o.meals ? `Opens a chat with ${esc(o.name)} with the thank-you typed in. Tap send.`
+    : autoCopied ? `The ${what} image is already copied! Click <b>Open chat with ${esc(o.name)}</b>, send the message, then paste the image (Ctrl+V / ⌘V) and send.`
     : canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
     : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the coupon: paste it into the chat (Ctrl+V) and send.`;
-  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${reminder ? ' · Reminder' : ''}</h3><p class="muted">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''} · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${o.tokenNo ? ` · #${esc(o.tokenNo)}` : ''}${reminder ? ' · Reminder' : ''}</h3><p class="muted">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''} · ` : ''}${o.tokenNo ? `coupon #${esc(o.tokenNo)} · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
     ${img ? `<img class="coupon-img" alt="Coupon" src="${img}" style="max-width:260px">` : ''}
+    ${autoCopied ? `<p class="clip-ok">✓ Coupon image copied to clipboard — ready to paste in WhatsApp</p>` : ''}
     ${reminder ? `<p class="muted" style="margin-top:10px;font-size:13px;text-align:left;white-space:pre-line;background:#f4f1ea;border-radius:10px;padding:10px 12px">${esc(msg)}</p>` : ''}
     <p class="muted" style="margin-top:10px;font-size:14px">${how}</p>
-    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="c-wa" target="_blank" rel="noopener" href="${esc(wa)}">${o.meals ? '1 · ' : ''}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
+    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="c-wa" target="_blank" rel="noopener" href="${esc(wa)}">${o.meals && !autoCopied ? '1 · ' : ''}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
     <div class="row" style="margin-top:8px;justify-content:center">${o.meals ? '<button class="btn line small" id="c-dl">Download</button>' : ''}<button class="btn line small" id="c-copy">Copy message</button></div>`;
   const sent = reminder
     ? () => api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'couponremind' }).then(r => { o.couponRemindedAt = r.at; render(); }).catch(() => {})
     : () => api('adminLogWhatsApp', { key, ref: o.ref, by }).then(r => { o.waSentAt = r.at; render(); }).catch(() => {});
   if (o.meals) {
+    if (autoCopied && $('#c-wa')) $('#c-wa').addEventListener('click', sent);
     $('#c-dl').onclick = () => download(blob, file.name);
     if ($('#c-dl2')) $('#c-dl2').onclick = () => { download(blob, file.name); sent(); };
     if ($('#c-share')) $('#c-share').onclick = async () => {
@@ -396,7 +464,7 @@ $('#csv').onclick = () => {
     return download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-activity.csv');
   }
   const cols = section === 'coupons'
-    ? ['ref', 'door', 'name', 'phone', 'meals', 'teens', 'kids', 'used', 'couponAmount', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'waSentAt']
+    ? ['tokenNo', 'ref', 'door', 'name', 'phone', 'meals', 'teens', 'kids', 'used', 'couponAmount', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'waSentAt']
     : ['ref', 'door', 'name', 'phone', 'contribution', 'meals', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'thanksSentAt'];
   const val = (o, c) => c === 'couponAmount' ? secAmt(o) : o[c];
   const rows = [cols.join(',')].concat(orders.filter(inSec).map(o => cols.map(c => `"${String(val(o, c) ?? '').replace(/"/g, '""')}"`).join(',')));

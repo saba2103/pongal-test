@@ -29,11 +29,19 @@ async function redis(cmds) {
 // Loads everything (an event has a few hundred bookings), lets core.js work on it
 // in memory, then writes back only what changed.
 async function snapshot() {
-  const [h, l] = await redis([['HGETALL', P + ':orders'], ['LRANGE', P + ':log', '0', '-1']]);
+  const [h, l, nt] = await redis([['HGETALL', P + ':orders'], ['LRANGE', P + ':log', '0', '-1'], ['GET', P + ':nextTokenNo']]);
   const orders = [];
   for (let i = 0; i < (h || []).length; i += 2) orders.push(JSON.parse(h[i + 1]));
   orders.sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
-  return { orders, log: (l || []).map(s => JSON.parse(s)), dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
+  let nextTokenNo = parseInt(nt, 10);
+  if (!(nextTokenNo >= 1)) {
+    const maxExisting = orders.reduce((m, o) => {
+      const v = /^\d+$/.test(String(o.tokenNo || '')) ? parseInt(o.tokenNo, 10) : 0;
+      return v > m ? v : m;
+    }, 0);
+    nextTokenNo = maxExisting + 1;
+  }
+  return { orders, log: (l || []).map(s => JSON.parse(s)), nextTokenNo, nextTokenDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
 }
 
 async function lock() {
@@ -46,7 +54,7 @@ async function lock() {
 }
 const unlock = () => redis([['DEL', P + ':lock']]);
 
-const WRITES = new Set(['createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
+const WRITES = new Set(['createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'adminSetNextToken', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
 const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 
 module.exports = async (req, res) => {
@@ -91,7 +99,7 @@ async function run(body, internal) {
   let locked = false;
   try {
     if (write) { await lock(); locked = true; }
-    const db = body.action === 'config' ? { orders: [], log: [], dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] } : await snapshot();
+    const db = body.action === 'config' ? { orders: [], log: [], nextTokenNo: 1, nextTokenDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] } : await snapshot();
     const handle = pglCore({
       settings: {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
@@ -114,7 +122,9 @@ async function run(body, internal) {
           if (db.log.length !== before) db.logPurged = true;
         },
         appendLog: e => { db.log.push(e); db.newLog.push(e); },
-        listLog: ref => ref ? db.log.filter(e => e.ref === ref) : db.log
+        listLog: ref => ref ? db.log.filter(e => e.ref === ref) : db.log,
+        getNextTokenNo: () => db.nextTokenNo,
+        setNextTokenNo: n => { db.nextTokenNo = Math.max(1, Math.floor(+n || 1)); db.nextTokenDirty = true; }
       },
       now: () => new Date().toISOString(),
       random: () => crypto.randomInt(1 << 30) / (1 << 30),
@@ -125,6 +135,7 @@ async function run(body, internal) {
     const cmds = [];
     db.dirty.forEach(ref => cmds.push(['HSET', P + ':orders', ref, JSON.stringify(db.orders.find(o => o.ref === ref))]));
     db.deleted.forEach(ref => { cmds.push(['HDEL', P + ':orders', ref]); cmds.push(['DEL', P + ':img:' + ref]); });
+    if (db.nextTokenDirty) cmds.push(['SET', P + ':nextTokenNo', String(db.nextTokenNo)]);
     if (db.logPurged) {
       cmds.push(['DEL', P + ':log']);
       if (db.log.length) cmds.push(['RPUSH', P + ':log', ...db.log.map(e => JSON.stringify(e))]);

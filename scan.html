@@ -43,10 +43,35 @@ main{padding-top:14px}
 .admit-note{font-size:14px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 11px}
 .still-valid{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700;color:var(--olive);font-size:15px}
 .hit{padding:14px 0;border-top:1px solid var(--line)}
+.top .in{gap:8px}
+#who{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+@media(max-width:380px){#who{max-width:68px}}
+#nav-coupons[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.tok-pill{display:inline-block;padding:2px 8px;border-radius:8px;background:#eef3ea;color:var(--olive);font:700 13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
+.c-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.c-stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 8px}
+.c-stat b{display:block;font:700 24px/1.1 var(--sans);color:var(--olive)}
+.c-stat span{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.c-stat.s-done b{color:var(--ok)}.c-stat.s-part b{color:var(--warn)}
+.c-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--muted)}
+.c-bar{display:grid;gap:10px;margin-top:12px}
+.c-chips{display:flex;gap:6px;flex-wrap:wrap}
+.c-chips .chip{min-height:36px;padding:6px 12px;font-size:13.5px}
+.c-list{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:4px 16px}
+.c-row{padding:14px 0;border-top:1px solid var(--line)}
+.c-row:first-child{border-top:0}
+.c-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.c-who{font-weight:700;font-size:16px;color:var(--olive);line-height:1.3}
+.c-meta{margin-top:4px;font-size:14px;color:var(--muted)}
+.c-by{margin-top:7px;padding:7px 10px;border-radius:10px;background:var(--soft);font-size:13.5px;line-height:1.45;color:var(--ink)}
+.c-by b{color:var(--olive)}
+.pill.st-done{background:var(--okbg);color:var(--ok)}
+.pill.st-part{background:var(--warnbg);color:var(--warn)}
+.pill.st-wait{background:#eef1ec;color:var(--olive)}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small id="who">Lunch entry</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
+<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small id="who">Lunch entry</small><button class="btn line small hidden" id="nav-coupons" type="button" aria-pressed="false">Coupons</button><button class="btn line small hidden" id="logout">Lock</button></div></header>
 <main>
   <section id="login" class="card" style="max-width:420px;margin:30px auto">
     <h2>Lunch entry scanner</h2>
@@ -75,6 +100,16 @@ main{padding-top:14px}
       <form id="door-f" class="row" style="margin-top:14px;flex-wrap:nowrap"><input type="search" id="door" placeholder="Flat number, e.g. A123" autocapitalize="characters"><button class="btn primary">Find</button></form>
       <div id="door-result"></div>
     </div>
+
+    <div id="p-list" class="hidden">
+      <div class="c-stats" id="c-stats"></div>
+      <div class="c-head"><span id="c-guests"></span><button class="btn line small" type="button" id="c-reload">Refresh</button></div>
+      <div class="c-bar">
+        <input type="search" id="c-search" placeholder="Search coupon #, flat or name">
+        <div class="c-chips" id="c-chips"></div>
+      </div>
+      <div id="c-body"></div>
+    </div>
   </section>
 </main>
 <script src="config.js"></script>
@@ -93,19 +128,30 @@ $('#login-f').onsubmit = async e => {
 };
 function enter() {
   localStorage.setItem('pgl-scan', key);
-  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden'); $('#nav-coupons').classList.remove('hidden');
   if (by) $('#who').textContent = by;
 }
 $('#logout').onclick = () => { localStorage.removeItem('pgl-scan'); location.reload(); };
 if (key) enter();
 
-// ---------- tabs ----------
+// ---------- tabs & navbar coupons list ----------
+let curTab = 'scan', prevTab = 'scan';
 function show(t) {
-  $('#t-scan').setAttribute('aria-selected', t === 'scan'); $('#t-door').setAttribute('aria-selected', t === 'door');
-  $('#p-scan').classList.toggle('hidden', t !== 'scan'); $('#p-door').classList.toggle('hidden', t !== 'door');
-  if (t === 'door') { setScanOpen(false); stopCam(); $('#door').focus(); }
+  if (t !== 'list') prevTab = t;
+  curTab = t;
+  $('#t-scan').setAttribute('aria-selected', t === 'scan');
+  $('#t-door').setAttribute('aria-selected', t === 'door');
+  $('#nav-coupons').setAttribute('aria-pressed', t === 'list');
+  $('#p-scan').classList.toggle('hidden', t !== 'scan');
+  $('#p-door').classList.toggle('hidden', t !== 'door');
+  $('#p-list').classList.toggle('hidden', t !== 'list');
+  if (t !== 'scan') { setScanOpen(false); stopCam(); }
+  if (t === 'door') $('#door').focus();
+  if (t === 'list') loadCoupons();
 }
-$('#t-scan').onclick = () => show('scan'); $('#t-door').onclick = () => show('door');
+$('#t-scan').onclick = () => show('scan');
+$('#t-door').onclick = () => show('door');
+$('#nav-coupons').onclick = () => show(curTab === 'list' ? prevTab : 'list');
 
 // ---------- camera ----------
 let stream, busy = false, holding = false, clearTimer = 0, lastToken = '', lastAt = 0, detector = null;
@@ -178,12 +224,16 @@ function beep(ok) {
 const ppl = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 function whoBlock(o) {
   const m = mix(o);
-  return `<p class="who">${esc(o.name)} · Flat ${esc(o.door)}</p>${m ? `<p class="mix">${ppl(o.meals)}${esc(m)}</p>` : ''}`;
+  return `<p class="who">${o.tokenNo ? `#${esc(o.tokenNo)} · ` : ''}${esc(o.name)} · Flat ${esc(o.door)}</p>${m ? `<p class="mix">${ppl(o.meals)}${esc(m)}</p>` : ''}`;
 }
 function mealsBox(o) { return `<div class="meals"><div><b>${o.meals}</b><span>total</span></div><div><b>${o.used}</b><span>entered</span></div><div><b>${o.meals - o.used}</b><span>left</span></div></div>`; }
+function entryLine(l) {
+  const how = l.method === 'manual' ? 'flat search' : 'QR';
+  return `${l.by ? `Allowed by <b>${esc(l.by)}</b>` : 'Allowed'} · ${l.count} entered (${how}${l.time ? ', ' + esc(time(l.time)) : ''})`;
+}
 function logLines(log) {
   const s = (log || []).filter(l => l.action === 'served');
-  return s.length ? `<p class="logl">${s.map(l => `${time(l.time)}: ${l.count} admitted (${l.method === 'manual' ? 'flat search' : 'QR'}${l.by ? ', ' + esc(l.by) : ''})`).join('<br>')}</p>` : '';
+  return s.length ? `<p class="logl">${s.map(entryLine).join('<br>')}</p>` : '';
 }
 function admitLabel(n, left, used) {
   if (left === 1) return used ? 'Admit remaining 1 person' : 'Admit 1 person';
@@ -282,7 +332,7 @@ async function searchDoor() {
       if (o.status !== 'paid') return `<div class="hit"><b>${esc(o.name)}</b> · ref ${o.ref} <span class="pill pending">Not paid</span><p class="muted">${ppl(o.meals)} · ₹${o.amount} waiting for confirmation. Send to the payment desk.</p></div>`;
       if (!o.meals) return `<div class="hit"><b>${esc(o.name)}</b> · ref ${o.ref} <span class="pill paid">Paid</span><p class="muted">Contribution only, no meals.</p></div>`;
       const left = o.meals - o.used;
-      return `<div class="hit"><b>${esc(o.name)}</b> · Flat ${esc(o.door)} · ref ${o.ref} <span class="pill paid">Paid</span>${mix(o) ? `<p class="muted" style="font-size:14px;margin-top:2px">${ppl(o.meals)}${esc(mix(o))}</p>` : ''}${mealsBox(o)}${logLines(o.log)}${left > 0 ? admitControls(o, 'manual') : `<p style="margin-top:10px;font-weight:700;color:var(--bad)">All ${ppl(o.meals)} entered, last at ${time(o.lastUsedAt)}</p>`}</div>`;
+      return `<div class="hit">${o.tokenNo ? `<span class="tok-pill">#${esc(o.tokenNo)}</span> ` : ''}<b>${esc(o.name)}</b> · Flat ${esc(o.door)} · ref ${o.ref} <span class="pill paid">Paid</span>${mix(o) ? `<p class="muted" style="font-size:14px;margin-top:2px">${ppl(o.meals)}${esc(mix(o))}</p>` : ''}${mealsBox(o)}${logLines(o.log)}${left > 0 ? admitControls(o, 'manual') : `<p style="margin-top:10px;font-weight:700;color:var(--bad)">All ${ppl(o.meals)} entered, last at ${time(o.lastUsedAt)}</p>`}</div>`;
     }).join('');
     wireAdmit(box, (r, n) => {
       const rem = r.order.meals - r.order.used;
@@ -290,6 +340,65 @@ async function searchDoor() {
       searchDoor();
     });
   } catch (x) { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+}
+
+// ---------- all issued coupons list ----------
+let issued = [], cFilter = 'all';
+const scanState = o => o.used >= o.meals ? 'done' : o.used > 0 ? 'part' : 'wait';
+const scanStateLabel = s => s === 'done' ? 'Completed' : s === 'part' ? 'Partially entered' : 'Awaiting';
+$('#c-reload').onclick = () => loadCoupons(true);
+$('#c-search').oninput = renderCoupons;
+$('#c-chips').onclick = e => { const b = e.target.closest('[data-cf]'); if (b) { cFilter = b.dataset.cf; renderCoupons(); } };
+
+async function loadCoupons(manual) {
+  if (!issued.length) $('#c-body').innerHTML = `<p class="muted" style="margin-top:14px">Loading coupons…</p>`;
+  try {
+    issued = (await api('scanList', { key })).orders || [];
+    renderCoupons();
+    if (manual) toast('Coupons refreshed');
+  } catch (x) { $('#c-body').innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+}
+
+function renderCoupons() {
+  const counts = { all: issued.length, wait: 0, part: 0, done: 0 };
+  let totalMeals = 0, usedMeals = 0;
+  issued.forEach(o => { counts[scanState(o)]++; totalMeals += +o.meals || 0; usedMeals += +o.used || 0; });
+  $('#c-stats').innerHTML = [
+    ['s-done', counts.done, 'Completed'],
+    ['s-part', counts.part, 'Partially entered'],
+    ['s-wait', counts.wait, 'Awaiting']
+  ].map(([cls, n, l]) => `<div class="c-stat ${cls}"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#c-guests').textContent = `${usedMeals} of ${totalMeals} guests entered · ${issued.length} coupon${issued.length === 1 ? '' : 's'} issued`;
+  $('#c-chips').innerHTML = [
+    ['all', 'All'], ['wait', 'Awaiting'], ['part', 'Partially entered'], ['done', 'Completed']
+  ].map(([k, l]) => `<button class="chip" type="button" data-cf="${k}" aria-pressed="${cFilter === k}">${l} (${counts[k]})</button>`).join('');
+
+  const q = $('#c-search').value.trim().toUpperCase().replace(/[\s#-]/g, '');
+  const list = issued.filter(o => {
+    if (cFilter !== 'all' && scanState(o) !== cFilter) return false;
+    if (!q) return true;
+    const byNames = (o.entries || []).map(l => l.by || '').join(' ');
+    return [o.tokenNo || '', o.door || '', o.name || '', o.ref || '', byNames].some(v => String(v).toUpperCase().replace(/[\s-]/g, '').includes(q));
+  });
+  if (!list.length) {
+    $('#c-body').innerHTML = `<p class="muted" style="margin-top:16px;text-align:center">${issued.length ? 'No matching coupons.' : 'No paid feast coupons issued yet.'}</p>`;
+    return;
+  }
+  $('#c-body').innerHTML = `<div class="c-list">${list.map(o => {
+    const st = scanState(o), left = o.meals - o.used;
+    const entries = o.entries || [];
+    const byHtml = entries.length
+      ? `<div class="c-by">${entries.map(entryLine).join('<br>')}</div>`
+      : (o.used > 0 ? `<div class="c-by">Entered (${o.used} of ${o.meals})${o.lastUsedAt ? ' · last at ' + esc(time(o.lastUsedAt)) : ''}</div>` : '');
+    return `<div class="c-row">
+      <div class="c-top">
+        <div class="c-who">${o.tokenNo ? `<span class="tok-pill">#${esc(o.tokenNo)}</span> ` : ''}Flat ${esc(o.door)} · ${esc(o.name)}</div>
+        <span class="pill st-${st}" style="flex:none">${scanStateLabel(st)}</span>
+      </div>
+      <div class="c-meta">${o.used} of ${o.meals} entered${left > 0 ? ` · <b>${left} left</b>` : ''}${esc(mix(o))} · ref ${esc(o.ref)}</div>
+      ${byHtml}
+    </div>`;
+  }).join('')}</div>`;
 }
 </script>
 </body>

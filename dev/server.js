@@ -17,7 +17,17 @@ const store = {
   updateOrder: (ref, patch) => { const d = load(); Object.assign(d.orders.find(o => o.ref === ref), patch); save(d); },
   deleteOrder: ref => { const d = load(); d.orders = d.orders.filter(o => o.ref !== ref); d.log = d.log.filter(e => e.ref !== ref); save(d); },
   appendLog: e => { const d = load(); d.log.push(e); save(d); },
-  listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log
+  listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log,
+  getNextTokenNo: () => {
+    const d = load(), n = parseInt(d.nextTokenNo, 10);
+    if (n >= 1) return n;
+    const maxExisting = (d.orders || []).reduce((m, o) => {
+      const v = /^\d+$/.test(String(o.tokenNo || '')) ? parseInt(o.tokenNo, 10) : 0;
+      return v > m ? v : m;
+    }, 0);
+    return maxExisting + 1;
+  },
+  setNextTokenNo: n => { const d = load(); d.nextTokenNo = Math.max(1, Math.floor(+n || 1)); save(d); }
 };
 const handle = pglCore({
   settings: { adminKey: '1111', scannerKey: '2222', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },

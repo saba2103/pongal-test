@@ -378,8 +378,9 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
 .cp-chips li.hi b{font-weight:700;color:var(--olive)}
 /* a green stub (set "stub": "green" on a coupon in content/site.js); the default stub is beige like the ticket */
 .stub-green .cp-stub{background:#3d5c37;color:#fdf8ec}
-.stub-green .cp-fig{color:#f2c46b}
-.stub-green .cp-per{color:#f4ead6}
+.stub-green .cp-fig,.stub-green .cp-t-fig{color:#f2c46b}
+.stub-green .cp-per,.stub-green .cp-t-lbl{color:#f4ead6}
+.stub-green .cp-tier+.cp-tier{border-left-color:rgba(253,248,236,.26)}
 .stub-green .cp-pill{border-color:rgba(253,248,236,.3);background:rgba(255,255,255,.07)}
 .stub-green .cp-cta{background:#e9b95a;color:#233a2d}
 .stub-green .cp-cta:hover{background:#f2c46b}
@@ -392,6 +393,11 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
 .cp-stub{background:var(--paper);color:var(--ink);padding:28px 24px 32px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center}
 .cp-fig{margin:0;font:500 clamp(52px,13vw,64px)/1 var(--serif);letter-spacing:-.02em;color:var(--accent);white-space:nowrap}
 .cp-per{margin:6px 0 0;font-size:17px;color:var(--muted)}
+.cp-tiers{display:grid;grid-template-columns:1fr 1fr 1.18fr;width:100%;max-width:440px;align-items:center}
+.cp-tier{padding:2px 10px;text-align:center;min-width:0}
+.cp-tier+.cp-tier{border-left:1px solid #d6c39f}
+.cp-t-fig{margin:0;font:500 38px/1 var(--serif);letter-spacing:-.02em;color:var(--accent);white-space:nowrap}
+.cp-t-lbl{margin:6px 0 0;font:italic 400 14.5px/1.25 var(--serif);color:var(--muted);white-space:nowrap}
 .cp-pill{margin:16px 0 0;padding:8px 16px;border-radius:99px;border:1px solid #e2d4b8;background:#fff;font-weight:600;font-size:14.5px;line-height:1.3}
 .cp-cta{margin-top:20px;width:100%;max-width:300px;min-height:54px;padding:0 20px;border:0;border-radius:12px;background:var(--terra);color:#fff;font:700 17px/1 var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:background .2s,transform .15s}
 .cp-cta:hover{background:var(--terra-d)}.cp-cta:active{transform:scale(.98)}
@@ -417,8 +423,13 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
   .cp-chips svg{width:18px;height:18px}
   .cp-chips b{font-size:13.5px}
   .cp-stub{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;align-content:start;column-gap:10px;text-align:left;padding:calc(22px + var(--sp,0px)) 22px calc(24px + var(--sp,0px))}
+  .has-tiers .cp-stub{padding-inline:16px}
   .cp-fig{grid-column:1;font-size:34px}
   .cp-per{grid-column:2;margin:0;font-size:15px}
+  .cp-tiers{grid-column:1/-1;max-width:none}
+  .cp-tier{padding:2px 6px}
+  .cp-t-fig{font-size:clamp(25px,7.2vw,32px)}
+  .cp-t-lbl{font-size:clamp(12px,3.3vw,13.5px);margin-top:5px}
   .cp-cta{grid-column:1/-1;width:100%;max-width:none;margin:calc(16px + var(--sp,0px)) 0 0;min-height:52px;padding:0 18px;font-size:16px}
   .cp-pill{grid-column:1/-1;justify-self:start;margin-top:16px;padding:7px 13px;font-size:13.5px}
   .cp-stub .meter,.cp-note{grid-column:1/-1}
@@ -427,7 +438,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
   .cps-dots{margin-top:10px}
 }
 @media(max-width:399px){.cp-fig{font-size:31px}.cp-cta{padding:0 14px;font-size:15px}.cp-chips b{font-size:13px}}
-@media(max-width:359px){.cp-main{padding:calc(20px + var(--sp,0px)) 16px calc(16px + var(--sp,0px))}.cp-stub{padding:calc(14px + var(--sp,0px)) 16px calc(16px + var(--sp,0px))}.cp-cut i{inset-inline:16px}.cp-art{width:78px}.cp-text h2{font-size:24px}.cp-fig{font-size:32px}.cp-cta{padding:0 14px;font-size:15px}.cp-chips b{font-size:13px}}
+@media(max-width:359px){.cp-main{padding:calc(20px + var(--sp,0px)) 16px calc(16px + var(--sp,0px))}.cp-stub{padding:calc(14px + var(--sp,0px)) 16px calc(16px + var(--sp,0px))}.has-tiers .cp-stub{padding-inline:10px}.cp-t-fig{font-size:22px}.cp-t-lbl{font-size:11px}.cp-cut i{inset-inline:16px}.cp-art{width:78px}.cp-text h2{font-size:24px}.cp-fig{font-size:32px}.cp-cta{padding:0 14px;font-size:15px}.cp-chips b{font-size:13px}}
 @media(min-width:600px){.cp-main{padding:40px 44px 36px}.cp-stub{padding:34px 44px 40px}.cp-cut i{inset-inline:44px}.cp-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pay{position:relative;align-self:start;--pp:clamp(22px,3vw,32px)}
 .give .pay>.btn{min-height:54px;padding-inline:34px;font-size:17px;width:100%;margin-top:22px}
@@ -493,11 +504,16 @@ figure.qr figcaption{font-size:14px;color:var(--muted)}
 }
 /* wide screens: the stub sits on the right behind a vertical perforation, with scalloped left and right ends */
 @media(min-width:1180px){
-  .coupon{grid-template-columns:minmax(0,1fr) 0 340px;grid-template-rows:auto;
+  .coupon{grid-template-columns:minmax(0,1fr) 0 380px;grid-template-rows:auto;
     -webkit-mask:radial-gradient(circle var(--r) at 0 50%,#0000 96%,#000) 0 0/51% var(--gap) no-repeat round,radial-gradient(circle var(--r) at 100% 50%,#0000 96%,#000) 100% 0/51% var(--gap) no-repeat round;
     mask:radial-gradient(circle var(--r) at 0 50%,#0000 96%,#000) 0 0/51% var(--gap) no-repeat round,radial-gradient(circle var(--r) at 100% 50%,#0000 96%,#000) 100% 0/51% var(--gap) no-repeat round}
   .cp-main{padding:68px 56px 60px 72px}
   .cp-stub{padding:52px 40px;justify-content:center}
+  .has-tiers .cp-stub{padding-inline:22px}
+  .cp-tiers{max-width:none}
+  .cp-tier{padding:2px 8px}
+  .cp-t-fig{font-size:32px}
+  .cp-t-lbl{font-size:13.5px;margin-top:6px}
   .cp-cut{height:auto;width:0}
   .cp-cut i{inset:30px auto 30px -1px;border-top:0;border-left:2px dashed #d6c39f}
   .cp-cut::before,.cp-cut::after{left:-15px;right:auto}
@@ -687,6 +703,7 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .reg .btn{width:100%}
 .helper{font-size:14px;color:var(--muted);margin-top:8px;text-align:center}
 .ask{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px;color:var(--olive);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ask.pay-hd{font:700 12.5px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--terra)}
 .ask .tbc{font-size:14px}
 .ask-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);text-decoration:none;font-size:14px;font-weight:600;color:var(--olive)}
@@ -758,6 +775,12 @@ a.ag:hover .ag-t b{color:var(--terra)}
 .d-reg::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;translate:-50% 0;background:linear-gradient(rgba(253,248,236,0),var(--bg) 16px);pointer-events:none}
 .d-reg .reg-by{margin-top:6px}
 .d-reg .btn{width:100%;min-height:54px;font-size:17px}
+.bk-zone{position:relative}
+.d-reg.bk-cta{max-width:none;margin:10px calc(-1 * clamp(20px,3vw,30px)) 0;padding:12px clamp(20px,3vw,30px) 14px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 22px -12px rgba(48,67,51,.18);transition:box-shadow .2s,border-color .2s}
+.d-reg.bk-cta:empty{display:none}
+.d-reg.bk-cta::after{display:none}
+.d-reg.bk-cta.settled{border-top-color:transparent;box-shadow:none}
+.bk-end{display:block;height:1px;pointer-events:none}
 .reg-by{margin-top:10px;font-size:13.5px;color:var(--muted);text-align:center}
 /* desktop: event pages go side by side and fit the screen. The artwork and the back link stay put,
    the info card scrolls inside itself (with a fade while there's more), and Register sits below it. */
@@ -779,6 +802,13 @@ a.ag:hover .ag-t b{color:var(--terra)}
  .detail .d-reg{position:static;flex:none;max-width:none;margin:16px 0 0;padding:0}
  .detail .d-reg::after{display:none}
  .detail .d-reg .reg-by{text-align:left}
+ .detail.is-book{height:auto;min-height:100svh;overflow:visible;padding-bottom:64px}
+ .detail.is-book .wrap{height:auto;align-items:start}
+ .detail.is-book .d-art{position:sticky;top:calc(var(--top) + 24px);max-height:calc(100svh - var(--top) - 56px)}
+ .detail.is-book .d-art img,.detail.is-book .d-art svg{height:auto;max-height:calc(100svh - var(--top) - 56px)}
+ .detail.is-book .d-body>.card{overflow:visible}
+ .detail.is-book .d-fade{display:none}
+ .detail.is-book .d-reg.bk-cta{position:sticky;bottom:0;margin:10px calc(-1 * clamp(20px,3vw,30px)) 0;padding:12px clamp(20px,3vw,30px) 14px;border-radius:0 0 20px 20px}
 }
 }
 
@@ -1149,6 +1179,11 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
   if (!ps.length) return `<p class="ask"><span>${esc(lead)}</span><span class="tbc">Contact details coming soon</span></p>`;
   return `<p class="ask"><span>${esc(lead)} ${suffix ? esc(suffix.replace(/^,\s*/, '')) : 'Get in touch with'}</span></p>${peopleHTML(ps, about)}`;
 };
+const paymentsAsk = () => {
+  const pm = S.payments || {}, ps = (pm.pocs || []).filter(p => p && p.name);
+  if (!ps.length) return '';
+  return `<p class="ask pay-hd"><span>${esc(pm.heading || 'Payments')}</span></p>${peopleHTML(ps, 'payments')}`;
+};
 /* ================= hero ================= */
 {
   const f = S.festival;
@@ -1186,7 +1221,10 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
   const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const chips = list => `<ul class="cp-chips">${list.filter(x => x.title).map(x => `<li${x.hi ? ' class="hi"' : ''}><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[x.icon] || ''}</svg></span><b>${esc(x.title)}</b></li>`).join('')}</ul>`;
   const mark = (t, h) => { t = esc(t || ''); h = h ? esc(h) : ''; return h && t.includes(h) ? t.replace(h, `<strong>${h}</strong>`) : t; };
-  const coupon = (k, d, lead, facts, art, action, extra = '') => `<article class="coupon cp-${k}${d.stub === 'green' ? ' stub-green' : ''}" id="cp-${k}" role="tabpanel" aria-labelledby="cpt-${k}">
+  const stubPrice = d => Array.isArray(d.tiers) && d.tiers.length
+    ? `<div class="cp-tiers">${d.tiers.map(t => `<div class="cp-tier"><p class="cp-t-fig">${esc(t.amount)}</p><p class="cp-t-lbl">${esc(t.label)}</p></div>`).join('')}</div>`
+    : `<p class="cp-fig">${esc(d.amount)}</p><p class="cp-per">${esc(d.per)}</p>`;
+  const coupon = (k, d, lead, facts, art, action, extra = '') => `<article class="coupon cp-${k}${d.stub === 'green' ? ' stub-green' : ''}${Array.isArray(d.tiers) && d.tiers.length ? ' has-tiers' : ''}" id="cp-${k}" role="tabpanel" aria-labelledby="cpt-${k}">
       <div class="cp-main">
         <div class="cp-art"><img src="${esc(art)}" alt="" width="460" height="420" loading="lazy" decoding="async"></div>
         <div class="cp-text">${d.eyebrow ? `<p class="lbl">${esc(d.eyebrow)}</p>` : ''}<h2>${esc(d.heading)} <em>${esc(d.headingEm)}</em></h2><p class="lead">${lead}</p></div>
@@ -1194,7 +1232,7 @@ const askLine = (pocs, about, lead = 'Questions?', suffix = '') => {
       </div>
       <div class="cp-cut" aria-hidden="true"><i></i></div>
       <div class="cp-stub">
-        <p class="cp-fig">${esc(d.amount)}</p><p class="cp-per">${esc(d.per)}</p>${d.pill ? `<p class="cp-pill">${esc(d.pill)}</p>` : ''}
+        ${stubPrice(d)}${d.pill ? `<p class="cp-pill">${esc(d.pill)}</p>` : ''}
         ${action}${extra}${d.note ? `<p class="cp-note">${esc(d.note)}</p>` : ''}<p class="cp-brand">${esc(S.festival.title)}</p>
       </div>
     </article>`;
@@ -1450,8 +1488,7 @@ const infoCard = (e, book) => {
   if (e.price) facts.push(['Price', `<span class="price">${esc(e.price)}</span>`]);
   const rounds = e.slots ? `<ol class="rounds">${e.slots.map(s => { const r = own.find(o => o.title === s.schedule), c = r ? clash(r, rows) : []; return `<li class="${s.gap ? 'gap' : ''}"><i></i><b>${esc(s.title)}</b><span class="t">${esc(range(s))}${s.venue ? ' · ' + esc(s.venue) : ''}</span><p>${esc(s.text)}${c.length ? ` <span class="pair" style="display:inline">Overlaps with ${esc(andList(c))}.</span>` : ''}</p>${s.serves ? `<p class="serve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.4 1.2-1.6 1.2-3M13.5 7.5c0-1.4 1.2-1.6 1.2-3"/></svg>${esc(s.serves)}</p>` : ''}</li>`; }).join('')}</ol>` : '';
   const dishes = (e.menu || []).reduce((n, g) => n + g.items.length, 0);
-  return `<div class="card">
-    ${e.format ? `<p class="fmt">${esc(e.format)}</p>` : ''}
+  const topBody = `${e.format ? `<p class="fmt">${esc(e.format)}</p>` : ''}
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     ${String(e.description || '').split(/\n\s*\n/).filter(Boolean).map(t => `<p class="desc">${esc(t.trim())}</p>`).join('')}
     ${e.extra ? `<p class="extra">${esc(e.extra)}</p>` : ''}
@@ -1459,8 +1496,22 @@ const infoCard = (e, book) => {
     ${e.how?.length ? `<div class="how"><h3>${esc(e.howLabel || 'How it works')}</h3><ul>${e.how.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     ${rounds}
     ${dishes ? `<details class="menu-l" data-open-wide><summary>${esc(e.menuHeading || 'Menu')} <span>${dishes} dishes</span></summary><div class="mg">${e.menu.map(g => `<section><h4>${esc(g.group)}</h4><ul>${g.items.map(dishLi).join('')}</ul></section>`).join('')}</div></details>` : ''}
-    ${e.program?.length ? `<div class="ros"><h3>${esc(e.programHeading || 'Lineup')}</h3><ol>${e.program.map(x => `<li><time>${esc(x.time)}</time><span><b>${esc(x.title)}</b></span></li>`).join('')}</ol></div>` : ''}
-    ${book ? '<div class="bk-in" id="bk-root"></div>' : regHTML(e)}
+    ${e.program?.length ? `<div class="ros"><h3>${esc(e.programHeading || 'Lineup')}</h3><ol>${e.program.map(x => `<li><time>${esc(x.time)}</time><span><b>${esc(x.title)}</b></span></li>`).join('')}</ol></div>` : ''}`;
+  if (book) {
+    return `<div class="card">
+      <div class="bk-zone">
+        ${topBody}
+        <div class="bk-in" id="bk-root"></div>
+        <div class="d-reg bk-cta" id="bk-bar"></div>
+        <i class="bk-end" id="bk-end" aria-hidden="true"></i>
+      </div>
+      ${eventAsk(e)}
+      ${paymentsAsk()}
+    </div>`;
+  }
+  return `<div class="card">
+    ${topBody}
+    ${regHTML(e)}
     ${eventAsk(e)}
   </div>`;
 };
@@ -1567,7 +1618,7 @@ const nav = {page: 'home', sheet: null, paint() {
   $$('.links [data-nav]').forEach(el => el.setAttribute('aria-current', String(el.dataset.nav === k)));
 }};
 const contactsHTML = () => {
-  const st = S.stalls || {}, sp = S.sponsorship || {}, co = (S.contribution || {}).coordinator || {};
+  const st = S.stalls || {}, sp = S.sponsorship || {}, co = (S.contribution || {}).coordinator || {}, pm = S.payments || {};
   const row = (what, pocs, about, note = '') => { const ps = (pocs || []).filter(p => p && p.name);
     return `<li class="crow"><p class="what">${what}${note ? `<small>${esc(note.trim())}</small>` : ''}</p>${ps.length ? peopleHTML(ps, about) : `<p class="who">${tbc('To be announced')}</p>`}</li>`; };
   // the Contributions contact is hidden for now (contribution.inContacts: true in content/site.js brings it back)
@@ -1575,6 +1626,8 @@ const contactsHTML = () => {
   let out = `<p class="lead">Need a hand with an event${showCo ? ', contribution' : ''} or stall booking? Here's who to get in touch with.</p>
     <h3 class="grp">${[showCo && 'Contributions', 'Stalls', sp.show !== false && 'Sponsorship'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' &amp; $1')}</h3><ul class="clist">${showCo ? row('Contributions', co.name ? [co] : [], 'my contribution') : ''}${row('Stalls', st.coordinator ? [st.coordinator] : [], 'a stall')}${sp.show === false ? '' : row('Sponsorship', sp.coordinator ? [sp.coordinator] : [], 'sponsorship')}</ul>`;
   for (const d of S.festival.days || []) out += `<h3 class="grp">${esc((d.date || 'Day ' + d.n).split(',')[0])} events</h3><ul class="clist">${evs.filter(e => e.day === d.n).map(e => (e.teams || []).length ? e.teams.filter(t => t.inContacts !== false).map(t => row(esc(t.label), t.pocs, `${t.label} at ${e.name}`)).join('') : row(esc(e.name), e.pocs, e.name, e.slots ? ' (both rounds)' : '')).join('')}</ul>`;
+  const pmPocs = (pm.pocs || []).filter(p => p && p.name);
+  if (pmPocs.length) out += `<h3 class="grp">${esc(pm.heading || 'Payments')}</h3><ul class="clist"><li class="crow">${peopleHTML(pmPocs, 'payments')}</li></ul>`;
   return out;
 };
 
@@ -1872,21 +1925,32 @@ for (const sec of $$('.ev')) {
       <h1 class="d-title">${emph(e.name, e.em)}</h1>
       ${e.hook ? `<p class="ev-hook d-hook">${esc(e.hook)}</p>` : ''}
       <div class="d-body">${infoCard(e, e.book)}<span class="d-fade" aria-hidden="true"></span></div>
-      ${e.book ? `<div class="d-reg" id="bk-bar"></div>` : ''}
       ${e.form && (e.registration || {}).type === 'site' ? (regShut(e) ? `<p class="d-shut reg-shut">Registrations are closed.</p>` : `<div class="d-reg"><button class="btn primary" type="button" id="reg-open" data-open="register" data-ev="${esc(e.id)}" aria-haspopup="dialog">Register now</button>${regClose(e) ? `<p class="reg-by">Registrations close ${esc(fmtDay(regClose(e)))}</p>` : ''}</div>`) : ''}
       </div>
     </div>`;
   const detail = $('#detail'), main = $('#main');
+  let bkIo = null;
   const route = () => {
     const m = location.hash.slice(1).match(/^(event|register)-(.+)$/), e = m && evs.find(x => x.id === m[2]);
+    if (bkIo) { bkIo.disconnect(); bkIo = null; }
     if (e) {
+      detail.classList.toggle('is-book', !!e.book);
       detail.innerHTML = detailHTML(e); detail.hidden = false; main.hidden = true;
+      if (matchMedia('(min-width: 900px)').matches) $$('[data-open-wide]', detail).forEach(d => d.open = true);
       const db = detail.querySelector('.d-body'), dc = db && db.querySelector('.card');
-      if (dc) { const f = () => db.classList.toggle('more', dc.scrollHeight - dc.scrollTop - dc.clientHeight > 4); dc.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); requestAnimationFrame(f); }
-      if (e.book && window.Booking) Booking.mount({root: $('#bk-root'), bar: $('#bk-bar'), mode: 'feast', onStep: n => { if (n === 2) $('#bk-root').scrollIntoView({block: 'start'}); if (dc) dc.dispatchEvent(new Event('scroll')); }});
+      if (dc && !e.book) { const f = () => db.classList.toggle('more', dc.scrollHeight - dc.scrollTop - dc.clientHeight > 4); dc.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); requestAnimationFrame(f); }
+      if (e.book && window.Booking) {
+        const bkBar = $('#bk-bar'), bkEnd = $('#bk-end');
+        if (bkBar && bkEnd && 'IntersectionObserver' in window) {
+          bkIo = new IntersectionObserver(([en]) => bkBar.classList.toggle('settled', en.isIntersecting), {rootMargin: matchMedia('(max-width: 899px)').matches ? '0px 0px -68px 0px' : '0px'});
+          bkIo.observe(bkEnd);
+        }
+        Booking.mount({root: $('#bk-root'), bar: bkBar, mode: 'feast', onStep: n => { if (n === 2) $('#bk-root').scrollIntoView({block: 'start'}); }});
+      }
       document.title = `${e.name} · ${S.festival.title}`;
       requestAnimationFrame(() => { jumpTop(); if (m[1] === 'register') openSheet('register', $('#reg-open'), e.id); });
     } else if (!detail.hidden) {
+      detail.classList.remove('is-book');
       detail.hidden = true; detail.innerHTML = ''; main.hidden = false; document.title = S.festival.title;
       const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
       requestAnimationFrame(() => { if (el) smoothTo(el, true); scenes.forEach(s => s.p = -1); kick(); });
