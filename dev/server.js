@@ -3,6 +3,7 @@
 // Then open http://localhost:8787/ (festival site), /pay, /contribute, /admin (PIN 1111), /scan (PIN 2222). SMS key: sms
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
+const { fetchCampaignPosts } = require('../backend/campaign-sheet.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DB = process.env.PGL_DB || path.join(__dirname, 'test-data.json');
@@ -29,6 +30,13 @@ const handle = pglCore({
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.gs': 'text/plain' };
 http.createServer((req, res) => {
+  if (req.method === 'GET' && /^\/api(\/pgl)?$/.test(req.url.split('?')[0]) && new URLSearchParams(req.url.split('?')[1] || '').get('campaign')) {
+    fetchCampaignPosts(process.env.CAMPAIGN_SHEET_ID).then(
+      posts => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(posts)); },
+      e => { res.writeHead(502, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify({ ok: false, error: e.message })); }
+    );
+    return;
+  }
   // /api = the pages; /api?sms=sms = pretend SMS forwarder (POST {"text": "..."})
   if (req.method === 'POST' && /^\/api(\/pgl)?$/.test(req.url.split('?')[0])) {
     const sms = new URLSearchParams(req.url.split('?')[1] || '').get('sms');

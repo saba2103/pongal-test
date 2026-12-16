@@ -11,6 +11,7 @@
 //   WA_CAPTION, MEAL_DETAIL optional text for the WhatsApp reply
 const crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
+const { fetchCampaignPosts } = require('../backend/campaign-sheet.js');
 
 // The Vercel integration may add a prefix (e.g. STORAGE_KV_REST_API_URL), so match by suffix.
 const envEnding = (...ends) => { const k = Object.keys(process.env).find(k => ends.some(e => k === e || k.endsWith('_' + e)) && !/READ_ONLY/.test(k)); return k ? process.env[k] : ''; };
@@ -52,12 +53,16 @@ const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const send = o => res.status(200).json(o);
+  const q = req.query || {};
+  if (req.method === 'GET' && q.campaign) {
+    try { return send(await fetchCampaignPosts(process.env.CAMPAIGN_SHEET_ID)); }
+    catch (e) { return res.status(502).json({ ok: false, error: 'Sheet fetch failed: ' + e.message }); }
+  }
   if (!URL_ || !TOKEN) {
     const seen = Object.keys(process.env).filter(k => /REDIS|KV|UPSTASH/.test(k)); // names only, never values
     return send({ ok: false, error: 'Storage is not connected yet. In Vercel, add Storage > Upstash for Redis to this project and redeploy.' + (seen.length ? ' Storage variables found: ' + seen.join(', ') : ' No storage variables found in this deployment.') });
   }
   if (!process.env.SECRET || !process.env.ADMIN_KEY || !process.env.SCANNER_KEY) return send({ ok: false, error: 'Set SECRET, ADMIN_KEY and SCANNER_KEY in Vercel environment variables, then redeploy.' });
-  const q = req.query || {};
   // WhatsApp webhook verification (Meta calls this once when you save the webhook)
   if (req.method === 'GET' && q['hub.mode'] === 'subscribe') {
     return q['hub.verify_token'] && q['hub.verify_token'] === process.env.WA_VERIFY ? res.status(200).send(String(q['hub.challenge'])) : res.status(403).send('no');

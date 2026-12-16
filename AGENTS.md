@@ -21,7 +21,7 @@ Plain static HTML/CSS/JS, **no framework, no build step**. One serverless functi
 | `status.html` (`/status`) | Resident's private booking page: "Booking received" card (no QR) until paid, then the coupon image (download/share). |
 | `admin.html` (`/admin`) | Payment desk, admin PIN. Tabs **Coupons** and **Contributions**. Search by flat/name/ref/amount, **Mark paid**, **Remind**, cancel/undo, activity log, CSV. |
 | `scan.html` (`/scan`) | Dining-entry scanner, scanner PIN. Camera or "scan from photo"; verifies signature; **Admit N** of remaining meals; "Already used" on rescans; **Search flat** manual fallback with Approve, logged with volunteer name. |
-| `campaign/` | Internal WhatsApp campaign calendar; data in `campaign/posts.json` (from the campaign Google Sheet), creatives in `campaign/creatives/`. |
+| `campaign/` | Internal WhatsApp campaign calendar; reads the campaign Google Sheet live via `/api/pgl?campaign=1` (`backend/campaign-sheet.js`, fallback `campaign/posts.json`), creatives in `campaign/creatives/`. |
 | `common.js`, `config.js` | Shared helpers (`window.P`) and display settings (`window.PGL`: UPI ID, payee name, chips, display prices). |
 | `api/pgl.js` | Vercel function: the whole backend. Stores in Upstash Redis. `/t/:id` rewrites here (ticket image link). |
 | `backend/core.js` | Business logic shared by `api/pgl.js`, the Apps Script alternative (`backend/Code.gs`) and `dev/server.js`. **Server computes all amounts** (client prices are display only). |

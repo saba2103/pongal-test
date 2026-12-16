@@ -134,38 +134,64 @@ footer{color:var(--muted);font-size:13px;padding:0 0 30px}
 </dialog>
 <script>
 (async()=>{
-const P=await (await fetch('/campaign/posts.json',{cache:'no-cache'})).json();
+const fetchJson=async(u,opt)=>{const r=await fetch(u,opt);if(!r.ok)throw new Error(r.status);return r.json()};
+const [liveRes,fbRes]=await Promise.allSettled([fetchJson('/api/pgl?campaign=1',{cache:'no-store'}),fetchJson('/campaign/posts.json',{cache:'no-cache'})]);
+const fb=fbRes.status==='fulfilled'&&Array.isArray(fbRes.value)?fbRes.value:[];
+const bundled=Object.fromEntries(fb.filter(p=>p.drive).map(p=>[p.n,p.drive]));
+let P=liveRes.status==='fulfilled'&&Array.isArray(liveRes.value)&&liveRes.value.length?liveRes.value:fb;
 const PH={'1. Tease':'--p1','2. Launch':'--p2','3. Push':'--p3','4. Event week':'--p4','5. Event days':'--p5','6. After':'--p6'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const col=p=>`var(${PH[p.phase]||'--p2'})`;
-const img=p=>p.drive?`/campaign/creatives/${pad(p.n)}.jpg`:null;
+const isBundled=p=>p.drive&&bundled[p.n]===p.drive;
+const img=p=>!p.drive?null:isBundled(p)?`/campaign/creatives/${pad(p.n)}.jpg`:`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.drive)}=w1080`;
+const thumb=p=>!p.drive?null:isBundled(p)?`/campaign/creatives/t/${pad(p.n)}.webp`:`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.drive)}=w300`;
 const fmt=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
-const byDay={};P.forEach(p=>(byDay[p.d]??=[]).push(p));
-const now=new Date();const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
 const EVENT={'2027-01-09':'Day 1','2027-01-10':'Day 2'};
-const sent=P.filter(p=>p.status==='Sent').length, withImg=P.filter(p=>p.drive).length;
-const next=P.find(p=>p.d>=today);
-document.getElementById('stats').innerHTML=[[P.length,'posts planned'],[withImg,'creatives'],[sent,'sent'],[next?fmt(next.d).replace(/ \d{4}$/,''):'Done','next post']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 document.getElementById('legend').innerHTML=Object.keys(PH).map(k=>`<span class="lg"><i style="background:var(${PH[k]})"></i>${esc(k.replace(/^\d\. /,''))}</span>`).join('')+'<span class="lg ev"><i></i>Festival days</span>';
-function month(y,m){
+let byDay={},cur=null;
+const dlg=document.getElementById('dlg'),tip=document.getElementById('tip'),fs=document.getElementById('fs');
+const get=n=>P.find(p=>p.n===+n);
+function month(y,m,today){
   const first=new Date(y,m,1), days=new Date(y,m+1,0).getDate(), lead=(first.getDay()+6)%7;
   let cells='';
   for(let i=0;i<lead;i++)cells+='<div class="day out"></div>';
   for(let d=1;d<=days;d++){
     const key=`${y}-${pad(m+1)}-${pad(d)}`, ps=byDay[key]||[];
     const cls=['day',ps.length?'has':'',EVENT[key]?'event':'',key===today?'today':''].join(' ');
-    cells+=`<div class="${cls}"><span class="num">${d}</span>${EVENT[key]?`<span class="tag">${EVENT[key]}</span>`:''}<div class="posts">${ps.map(p=>`<button class="p" type="button" data-n="${p.n}" style="--c:${col(p)}" aria-label="Post ${p.n}: ${esc(p.post)}">${p.drive?`<img src="/campaign/creatives/t/${pad(p.n)}.webp" alt="" loading="lazy">`:`<span class="ph">${esc(p.note||'No creative')}</span>`}<span class="n">${p.n}</span></button>`).join('')}</div></div>`;
+    cells+=`<div class="${cls}"><span class="num">${d}</span>${EVENT[key]?`<span class="tag">${EVENT[key]}</span>`:''}<div class="posts">${ps.map(p=>`<button class="p" type="button" data-n="${p.n}" style="--c:${col(p)}" aria-label="Post ${p.n}: ${esc(p.post)}">${p.drive?`<img src="${thumb(p)}" alt="" loading="lazy"${isBundled(p)?'':` data-fb="${bundled[p.n]?`/campaign/creatives/t/${pad(p.n)}.webp`:''}"`}>`:`<span class="ph">${esc(p.note||'No creative')}</span>`}<span class="n">${p.n}</span></button>`).join('')}</div></div>`;
   }
   const name=first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-  const cnt=P.filter(p=>p.d.startsWith(`${y}-${pad(m+1)}`)).length;
+  const cnt=P.filter(p=>String(p.d||'').startsWith(`${y}-${pad(m+1)}`)).length;
   return `<section class="month"><h2>${name}<small>${cnt} posts</small></h2><div class="dow">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div>${x}</div>`).join('')}</div><div class="grid">${cells}</div></section>`;
 }
-document.getElementById('months').innerHTML=month(2026,11)+month(2027,0);
-const tip=document.getElementById('tip'), get=n=>P.find(p=>p.n===+n);
-const first=s=>s.split('\n')[0];
+function attachImgFallbacks(root){
+  root.querySelectorAll('img[data-fb]').forEach(el=>{
+    el.onerror=()=>{
+      if(el.dataset.fb&&el.getAttribute('src')!==el.dataset.fb){el.src=el.dataset.fb;el.dataset.fb='';return}
+      const sp=document.createElement(el.closest('#mi')?'div':'span');
+      sp.className=el.closest('#mi')?'noimg':'ph';
+      sp.textContent=el.closest('#mi')?'Creative in Drive':'In Drive';
+      el.replaceWith(sp);
+    };
+  });
+}
+function render(posts){
+  P=posts;byDay={};P.forEach(p=>(byDay[p.d]??=[]).push(p));
+  const now=new Date(),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const sorted=[...P].sort((a,b)=>String(a.d).localeCompare(String(b.d))||a.n-b.n);
+  const sent=P.filter(p=>p.status==='Sent').length,withImg=P.filter(p=>p.drive).length;
+  const next=sorted.find(p=>p.d>=today);
+  document.getElementById('stats').innerHTML=[[P.length,'posts planned'],[withImg,'creatives'],[sent,'sent'],[next?fmt(next.d).replace(/ \d{4}$/,''):'Done','next post']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const mlist=[...new Set(['2026-12','2027-01',...P.map(p=>String(p.d||'').slice(0,7)).filter(s=>/^\d{4}-\d{2}$/.test(s))])].sort();
+  const monthsEl=document.getElementById('months');
+  monthsEl.innerHTML=mlist.map(ym=>{const [y,m]=ym.split('-');return month(+y,+m-1,today)}).join('');
+  attachImgFallbacks(monthsEl);
+  if(dlg.open&&cur){const u=get(cur.n);if(u)open(u.n);else close()}
+}
+const first=s=>String(s||'').split('\n')[0];
 function showTip(el){
-  const p=get(el.dataset.n);
+  const p=get(el.dataset.n);if(!p)return;
   tip.innerHTML=`<div class="m"><span>#${p.n}</span><span>${esc(fmt(p.d))}</span><span>${esc(p.phase.replace(/^\d\. /,''))}</span><span>${esc(p.status)}</span></div><h3>${esc(p.post)}</h3><p>${esc(p.goal)}</p><em>${esc(first(p.wa).replace(/\*/g,''))}</em>`;
   const r=el.getBoundingClientRect(), w=300;
   let x=r.right+10; if(x+w>innerWidth-8)x=r.left-w-10; if(x<8)x=Math.max(8,Math.min(innerWidth-w-8,r.left));
@@ -180,18 +206,18 @@ months.addEventListener('mouseout',e=>{const b=e.target.closest('.p');if(b&&!b.c
 months.addEventListener('focusin',e=>{const b=e.target.closest('.p');if(b)showTip(b)});
 months.addEventListener('focusout',hide);
 months.addEventListener('click',e=>{const b=e.target.closest('.p');if(b){hide();open(+b.dataset.n)}});
-const dlg=document.getElementById('dlg');let cur=null;
 const wa=s=>esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
 function open(n){
-  const p=get(n);cur=p;
+  const p=get(n);if(!p)return;cur=p;
   document.getElementById('mc').innerHTML=`<span class="chip">#${p.n} · ${esc(fmt(p.d))}</span><span class="chip ph" style="--c:${col(p)}">${esc(p.phase.replace(/^\d\. /,''))}</span><span class="chip">${esc(p.status)}</span>`;
   document.getElementById('mt').textContent=p.post;
   document.getElementById('mg').textContent=p.goal;
   document.getElementById('mcp').textContent=p.copy;
   document.getElementById('mw').innerHTML=wa(p.wa);
   document.getElementById('mbr').textContent=p.brief;
-  const src=img(p);
-  document.getElementById('mi').innerHTML=src?`<img src="${src}" alt="${esc(p.post)} creative">`:`<div class="noimg">${esc(p.note||'No creative')}</div>`;
+  const src=img(p),mi=document.getElementById('mi');
+  mi.innerHTML=src?`<img src="${src}" alt="${esc(p.post)} creative"${isBundled(p)?'':` data-fb="${bundled[p.n]?`/campaign/creatives/${pad(p.n)}.jpg`:''}"`}>`:`<div class="noimg">${esc(p.note||'No creative')}</div>`;
+  attachImgFallbacks(mi);
   document.getElementById('bfs').hidden=!src;document.getElementById('bdl').hidden=!src||!dl;
   const dr=document.getElementById('bdr');dr.hidden=!p.drive;if(p.drive)dr.href=`https://drive.google.com/file/d/${encodeURIComponent(p.drive)}/view`;
   const i=P.indexOf(p);document.getElementById('bpv').disabled=i===0;document.getElementById('bnx').disabled=i===P.length-1;
@@ -208,14 +234,26 @@ document.getElementById('bpv').onclick=()=>step(-1);document.getElementById('bnx
 document.addEventListener('keydown',e=>{if(fs.classList.contains('on')){if(e.key==='Escape'){e.preventDefault();exitFs()}return}if(!dlg.open)return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)};
 document.getElementById('bcp').onclick=async()=>{try{await navigator.clipboard.writeText(cur.wa);toast('Message copied')}catch(e){toast('Copy not allowed here')}};
-const fs=document.getElementById('fs');
 function exitFs(){fs.t=0;fs.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 document.getElementById('bfs').onclick=async()=>{document.getElementById('fsi').src=img(cur);fs.t=Date.now();fs.classList.add('on');try{await fs.requestFullscreen()}catch(e){}};
 document.getElementById('fsx').onclick=exitFs;fs.onclick=e=>{if(e.target===fs)exitFs()};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fs.t&&Date.now()-fs.t>300)fs.classList.remove('on')});
 const dl=true;
-document.getElementById('bdl').onclick=()=>{const a=document.createElement('a');a.href=img(cur);a.download=`${pad(cur.n)} ${cur.post.replace(/[^\w +&-]/g,'').trim()}.jpg`;document.body.appendChild(a);a.click();a.remove()};
+document.getElementById('bdl').onclick=()=>{const src=img(cur);if(!src)return;const a=document.createElement('a');a.href=src;if(!src.startsWith('/')){a.target='_blank';a.rel='noopener'}a.download=`${pad(cur.n)} ${cur.post.replace(/[^\w +&-]/g,'').trim()}.jpg`;document.body.appendChild(a);a.click();a.remove()};
+render(P);
 const h=location.hash.match(/^#post-(\d+)$/);if(h&&get(h[1]))open(+h[1]);
+let syncing=false,lastSync=Date.now();
+async function sync(){
+  if(syncing||Date.now()-lastSync<2000)return;
+  syncing=true;lastSync=Date.now();
+  try{
+    const fresh=await fetchJson('/api/pgl?campaign=1',{cache:'no-store'});
+    if(Array.isArray(fresh)&&fresh.length&&JSON.stringify(fresh)!==JSON.stringify(P))render(fresh);
+  }catch(e){}
+  syncing=false;
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+window.addEventListener('focus',sync);
 })();
 </script>
 </body>
