@@ -73,6 +73,7 @@
 .bk-steps{list-style:none;margin:0;padding:0;display:grid;gap:15px}
 .bk-st{display:grid;gap:8px}
 .bk-st-t{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.42;color:var(--ink,#262d26);margin:0}
+.bk-hl{color:var(--terra-d,#8f4c31);font-weight:700;white-space:nowrap}
 .bk-st-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--terra,#a45e40);color:#fff;font:700 13px/24px var(--sans,system-ui,sans-serif);text-align:center;margin-top:1px}
 .bk-box{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft,#f7efdf);border:1px dashed #cdb98f;border-radius:12px;padding:8px 8px 8px 12px}
 .bk-box code{font:600 15px/1.3 ui-monospace,Menlo,monospace;color:var(--olive,#304333);word-break:break-all;min-width:0}
@@ -261,8 +262,7 @@
               ${apps.length ? `<div class="bk-apps">${apps.map(a => `<a class="bk-app" href="${esc(appHref(a))}" data-app="${esc(a.name)}">${esc(a.name)}</a>`).join('')}</div>` : ''}
             </li>
             <li class="bk-st">
-              <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">3</span><span>Enter <b>${amt}</b> and add this in the remarks:</span></p>
-              <div class="bk-box"><code id="bk-sh-note">${esc(o.note)}</code><button class="bk-copy" type="button" data-copy="note">Copy</button></div>
+              <p class="bk-st-t"><span class="bk-st-n" aria-hidden="true">3</span><span>Enter <b class="bk-hl">${amt}</b> and add your flat number <b class="bk-hl" id="bk-sh-flat">${esc(o.door)}</b> in the remarks.</span></p>
             </li>
           </ol>
         </div>
@@ -409,6 +409,8 @@
       if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
       // Android shows its UPI app chooser straight away (merchant/business UPI IDs only)
       if (fresh && C.upiAppLink && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
+      // phones with a personal UPI ID: show the How to pay sheet straight after Continue to pay
+      if (fresh && manual && pb) openSheet(o, viewKey, pb);
     }
     // checks every few seconds while the page is on screen, and moves to the coupon once the desk marks it paid
     function watch(ref, viewKey) {
