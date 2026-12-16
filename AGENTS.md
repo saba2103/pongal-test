@@ -58,6 +58,7 @@ Names only; never commit values.
 | `SCANNER_KEY` | Scanner volunteer PIN |
 | `SECRET` | Signs coupon QRs. **Never change it**: every issued coupon would stop scanning. |
 | `MEAL_PRICE=399`, `TEEN_PRICE=199`, `MIN_CONTRIBUTION=200` | Prices |
+| `UPI_ID` | Payee UPI ID for feast bookings and contributions (overrides `config.js` `upiId` when set) |
 | `VERCEL_TOKEN` | Read-only Vercel access token used by `/api/pgl?stats=1` to power the public `/stats` analytics page (optional `STATS_KEY` restricts `/stats?k=` if ever desired) |
 | Optional (off) | `SMS_KEY`, `MATCH_MINUTES`, `WA_TOKEN`, `WA_PHONE_ID`, `WA_VERIFY`, `WA_CAPTION`, `MEAL_DETAIL`, `MAX_MEALS`, `EVENT_CODE`, `REDIS_PREFIX` |
 

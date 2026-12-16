@@ -60,6 +60,7 @@ function pglCore(env) {
   }
   // price for ages 11 to 18; falls back to the adult price where it isn't set
   function tp() { return S.teenPrice == null || isNaN(S.teenPrice) ? S.mealPrice : S.teenPrice; }
+  function upi() { return String(S.upiId || '').replace(/\s+/g, ''); }
   function publicOrder(o) {
     return {
       ref: o.ref, door: o.door, name: o.name, meals: +o.meals, kids: +o.kids || 0, teens: +o.teens || 0, contribution: +o.contribution,
@@ -83,7 +84,9 @@ function pglCore(env) {
 
   var actions = {
     config: function () {
-      return { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode };
+      var out = { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode };
+      if (upi()) out.upiId = upi();
+      return out;
     },
 
     createOrder: function (p) {
@@ -114,7 +117,9 @@ function pglCore(env) {
         env.store.insertOrder(o);
         log(o, 'created', meals, 'web', name);
         var out = publicOrder(o); out.phone = o.phone;
-        return { order: out, viewKey: o.viewKey };
+        var res = { order: out, viewKey: o.viewKey };
+        if (upi()) res.upiId = upi();
+        return res;
       });
     },
 
@@ -124,7 +129,9 @@ function pglCore(env) {
       var out = publicOrder(o);
       if (o.status === 'paid' && +o.meals > 0) out.token = tokenFor(o);
       out.phone = o.phone || '';
-      return { order: out };
+      var res = { order: out };
+      if (upi()) res.upiId = upi();
+      return res;
     },
 
     // Resident fixes their WhatsApp number from their booking page.
