@@ -95,7 +95,6 @@ Names only; never commit values.
 
 ## 10. Open items
 
-- **Naveen's phone number** for the planting contact (`content/site.js` events pocs) — waiting on Saba.
 - **UPI ID** in `config.js` is still Saba's personal UPI, by Saba's choice. A committee merchant UPI ID is recommended (some apps cap prefilled amounts to personal IDs). Ask Saba before changing.
 - **Bookings and sign-ups close Wed 6 Jan 10 PM** (assumed, not confirmed). Before close, remind or cancel all waiting bookings.
 - **Desk must verify the bank amount** on every Mark paid (UPI amount is editable).
