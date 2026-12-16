@@ -42,5 +42,8 @@ window.PGL = {
   whatsappBot: "",
 
   // Where residents ask questions about payment (shown on pages). null hides it.
-  helpText: "Questions? Message the payment desk on the community WhatsApp group."
+  helpText: "Questions? Message the payment desk on the community WhatsApp group.",
+
+  // Person to call or WhatsApp about a booking, shown under the success cards on /status. null hides it.
+  helpContact: { name: "Saba", phone: "+91 85469 61441" }
 };
