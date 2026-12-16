@@ -10,7 +10,7 @@
 (function () {
   const P = window.P, C = window.PGL;
   if (!P || !C) return;
-  const { $, esc, rupees, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, phoneBox, toast } = P;
+  const { mix, $, esc, rupees, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, phoneBox, toast } = P;
 
   const css = `
 .bk{text-align:left;color:var(--ink,#262d26);font-family:var(--sans,system-ui,sans-serif)}
@@ -67,7 +67,7 @@
   function mount({ root, bar, mode = 'feast', onStep }) {
     addCss();
     const CONTRIB = mode === 'contribute';
-    let meals = 0, kids = 0, contribution = 0, other = false, watching = 0;
+    let meals = 0, teens = 0, kids = 0, contribution = 0, other = false, watching = 0;
     root.classList.add('bk');
     bar.innerHTML = `<button class="btn primary" type="button" id="bk-go">${CONTRIB ? 'Contribute' : 'Continue to pay'}</button>`;
     const go = $('#bk-go', bar);
@@ -83,9 +83,11 @@
         </div>
         ${CONTRIB ? '' : `<div class="bk-sec">
           <h3>How many plates?</h3>
-          <div class="bk-row"><div><b>Age 9 and up</b><span><span class="bk-price"></span> each</span></div>
-            <div class="bk-step"><button type="button" data-k="m" data-d="-1" aria-label="One less, age 9 and up">−</button><output id="bk-m" aria-live="polite">0</output><button type="button" data-k="m" data-d="1" aria-label="One more, age 9 and up">+</button></div></div>
-          <div class="bk-row"><div><b>Kids 8 and under</b><span>Free. Count them so we save a seat.</span></div>
+          <div class="bk-row"><div><b>Adults (19 and up)</b><span><span class="bk-price"></span> each</span></div>
+            <div class="bk-step"><button type="button" data-k="m" data-d="-1" aria-label="One less adult">−</button><output id="bk-m" aria-live="polite">0</output><button type="button" data-k="m" data-d="1" aria-label="One more adult">+</button></div></div>
+          <div class="bk-row"><div><b>Ages 11 to 18</b><span><span class="bk-tprice"></span> each</span></div>
+            <div class="bk-step"><button type="button" data-k="t" data-d="-1" aria-label="One less, ages 11 to 18">−</button><output id="bk-t" aria-live="polite">0</output><button type="button" data-k="t" data-d="1" aria-label="One more, ages 11 to 18">+</button></div></div>
+          <div class="bk-row"><div><b>Kids 10 and under</b><span>Free. Count them so we save a seat.</span></div>
             <div class="bk-step"><button type="button" data-k="k" data-d="-1" aria-label="One less kid">−</button><output id="bk-k" aria-live="polite">0</output><button type="button" data-k="k" data-d="1" aria-label="One more kid">+</button></div></div>
         </div>`}
         <div class="bk-sec">
@@ -98,7 +100,7 @@
         <p class="bk-err" id="bk-err" role="alert"></p>
         <div class="bk-sec" id="bk-mine-w" hidden><h3>Your bookings on this phone</h3><ul class="bk-mine" id="bk-mine"></ul></div>
       </form>`;
-      $$('.bk-price').forEach(x => x.textContent = rupees(C.mealPrice));
+      prices();
       chips(); total();
       $('#bk-chips', root).addEventListener('click', e => {
         const b = e.target.closest('.bk-chip'); if (!b) return;
@@ -111,7 +113,10 @@
       $('#bk-other', root).addEventListener('input', () => { contribution = Math.max(0, Math.floor(+$('#bk-other', root).value || 0)); total(); });
       root.querySelectorAll('.bk-step button').forEach(b => b.addEventListener('click', () => {
         const d = +b.dataset.d;
-        if (b.dataset.k === 'm') meals = Math.max(0, Math.min(C.maxMeals - kids, meals + d)); else kids = Math.max(0, Math.min(C.maxMeals - meals, kids + d));
+        const room = k => C.maxMeals - meals - teens - kids + k;
+        if (b.dataset.k === 'm') meals = Math.max(0, Math.min(room(meals), meals + d));
+        else if (b.dataset.k === 't') teens = Math.max(0, Math.min(room(teens), teens + d));
+        else kids = Math.max(0, Math.min(room(kids), kids + d));
         total();
       }));
       $('.bk-form', root).addEventListener('input', () => { $('#bk-err', root).textContent = ''; });
@@ -126,13 +131,15 @@
       onStep && onStep(1);
     };
     const $$ = s => [...root.querySelectorAll(s)];
+    const teenPrice = () => C.teenPrice == null ? C.mealPrice : C.teenPrice;
+    const prices = () => { $$('.bk-price').forEach(x => x.textContent = rupees(C.mealPrice)); $$('.bk-tprice').forEach(x => x.textContent = rupees(teenPrice())); };
     const chips = () => {
       $('#bk-chips', root).innerHTML = C.contributionChips.filter(v => !CONTRIB || v).map(v => `<button type="button" class="bk-chip" data-v="${v}" aria-pressed="${!other && contribution === v}">${v ? rupees(v) : 'None'}</button>`).join('')
         + `<button type="button" class="bk-chip" data-v="other" aria-pressed="${other}">Other</button>`;
     };
     const total = () => {
-      const t = meals * C.mealPrice + contribution;
-      if (!CONTRIB) { $('#bk-m', root).textContent = meals; $('#bk-k', root).textContent = kids; }
+      const t = meals * C.mealPrice + teens * teenPrice() + contribution;
+      if (!CONTRIB) { $('#bk-m', root).textContent = meals; $('#bk-t', root).textContent = teens; $('#bk-k', root).textContent = kids; }
       $('#bk-total', root).textContent = rupees(t);
       go.textContent = t ? `${CONTRIB ? 'Contribute' : 'Continue to pay'} ${rupees(t)}` : (CONTRIB ? 'Contribute' : 'Continue to pay');
       return t;
@@ -145,11 +152,11 @@
       if (name.length < 2) return bad('Enter your name', $('#bk-name', root));
       if (!/^(\+?91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return bad('Enter your 10-digit WhatsApp number', $('#bk-phone', root));
       if (CONTRIB && !contribution) return bad('Choose an amount');
-      if (!CONTRIB && !meals) return bad(kids ? 'Add at least one person aged 9 or up' : 'Add at least one plate');
+      if (!CONTRIB && !meals && !teens) return bad(kids ? 'Add at least one person aged 11 or up' : 'Add at least one plate');
       if (contribution && contribution < C.minContribution) return bad(`Minimum contribution is ${rupees(C.minContribution)}`);
       go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'Saving…';
       try {
-        const r = await api('createOrder', { door, name, phone, meals: CONTRIB ? 0 : meals + kids, kids: CONTRIB ? 0 : kids, contribution });
+        const r = await api('createOrder', { door, name, phone, meals: CONTRIB ? 0 : meals + teens + kids, teens: CONTRIB ? 0 : teens, kids: CONTRIB ? 0 : kids, contribution });
         remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
         pay(r.order, r.viewKey, true);
       } catch (x) { err.textContent = x.message; go.disabled = false; go.removeAttribute('aria-busy'); total(); }
@@ -157,7 +164,7 @@
 
     function pay(o, viewKey, fresh) {
       const link = upiLink(o);
-      const what = [o.meals ? `${o.meals} plate${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''}, free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Flat ${o.door}`;
+      const what = [o.meals ? `${o.meals} plate${o.meals > 1 ? 's' : ''}${mix(o)}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Flat ${o.door}`;
       root.innerHTML = `
       <div class="bk-sec">
         <h3>Pay ${rupees(o.amount)}</h3>
@@ -210,7 +217,7 @@
 
     form();
     // the server decides the prices: show its numbers
-    api('config').then(c => { C.mealPrice = c.mealPrice; C.minContribution = c.minContribution; root.querySelectorAll('.bk-price').forEach(x => x.textContent = rupees(C.mealPrice)); const cp = $('#bk-cp', root); if (cp && CONTRIB) cp.textContent = `Minimum ${rupees(C.minContribution)}. Give what feels right.`; if ($('#bk-total', root)) total(); }).catch(() => {});
+    api('config').then(c => { C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; C.minContribution = c.minContribution; prices(); const cp = $('#bk-cp', root); if (cp && CONTRIB) cp.textContent = `Minimum ${rupees(C.minContribution)}. Give what feels right.`; if ($('#bk-total', root)) total(); }).catch(() => {});
     // a link back to a booking that isn't paid yet opens on the pay step
     const q = new URLSearchParams(location.search);
     if (q.get('ref') && q.get('k')) {

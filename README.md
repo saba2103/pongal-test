@@ -13,10 +13,10 @@ Live at https://sankrantisangamam2027.vercel.app (repo `saba2103/sankrantisangam
 ## Go-live switches
 
 1. **Sign-up forms:** set up the Google Sheet and Apps Script, then put the `/exec` URL in `content/site.js` → `forms.endpoint`. Until then every form says "Registrations open soon".
-2. **Payments:** in `config.js` set the committee's `upiId`, `payeeName` and `contributionChips` (`[0, 500, 1000, 1500]`); in Vercel set `MEAL_PRICE=399` and `MIN_CONTRIBUTION=200`, then redeploy.
+2. **Payments:** in `config.js` set the committee's `upiId`, `payeeName` and `contributionChips` (`[0, 500, 1000, 1500]`); in Vercel set `MEAL_PRICE=399`, `TEEN_PRICE=199` and `MIN_CONTRIBUTION=200`, then redeploy.
 3. **Turn the buttons on:** in `content/site.js` set `contribution.payPage.live: true`. "Contribute now" then opens `/contribute`, and the feast's "Count me in for lunch" opens `/pay` (via `registration.payUrl`).
 
-The feast is ₹399 for age 9 and up; kids aged 8 and under are free but counted on the coupon (`kids` on the booking), so the scanner admits the whole family.
+The feast is ₹399 for ages 19 and up (`MEAL_PRICE`) and ₹199 for ages 11 to 18 (`TEEN_PRICE`, `teens` on the booking); kids aged 10 and under are free but counted on the coupon (`kids` on the booking), so the scanner admits the whole family.
 
 ---
 

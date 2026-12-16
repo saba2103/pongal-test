@@ -68,7 +68,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, thanksFile, download, shareFile, toast } = P;
+const { mix, C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, thanksFile, download, shareFile, toast } = P;
 const waNum = o => String(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1');
 const dlg = $('#dlg');
 let section = localStorage.getItem('pgl-sec') === 'contrib' ? 'contrib' : 'coupons';
@@ -137,7 +137,7 @@ function render() {
   if (view === 'table') {
     const st = o => o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled';
     const cols = section === 'coupons'
-      ? [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note]]
+      ? [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Meals', o => o.meals, 1], ['Ages 11–18', o => o.teens || '', 1], ['Kids free', o => o.kids || '', 1], ['Served', o => o.status === 'paid' ? o.used : '', 1], ['Coupon amount', o => rupees(secAmt(o)), 1], ['Also contributed', o => o.contribution ? rupees(o.contribution) : '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Coupon sent', o => dateTime(o.waSentAt)], ['Note', o => o.note]]
       : [['Ref', o => o.ref], ['Flat', o => o.door], ['Name', o => o.name], ['Phone', o => o.phone], ['Contribution', o => rupees(o.contribution), 1], ['With meals', o => o.meals || '', 1], ['Bank amount', o => rupees(o.amount), 1], ['Status', o => `<span class="pill ${o.status}">${st(o)}</span>`, 0, 1], ['Booked', o => dateTime(o.createdAt)], ['Paid at', o => dateTime(o.paidAt)], ['Paid by', o => o.paidBy], ['Thanks sent', o => dateTime(o.thanksSentAt)], ['Note', o => o.note]];
     $('#list').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(([h, , n]) => `<th class="${n ? 'num' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${cols.map(([h, f, n, raw]) => { const v = f(o); return `<td data-l="${h}" class="${n ? 'num' : ''}">${raw ? v : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
     return;
@@ -152,7 +152,7 @@ function render() {
     <div class="order">
       <div>
         <div class="who">${esc(o.door)} · ${esc(o.name)} <span class="pill ${o.status}">${o.status === 'pending' ? 'Waiting' : o.status === 'paid' ? 'Paid' : 'Cancelled'}</span></div>
-        <div class="meta">${section === 'coupons' ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${o.kids ? ` incl. ${o.kids} kid${o.kids > 1 ? 's' : ''} free` : ''}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'Contribution'}${together(o) ? ` · <b class="together">${together(o)}</b>` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}${o.claimedUtr && o.status === 'pending' ? ` · <b>UPI ref given: ${esc(o.claimedUtr)}</b>` : ''}${o.status === 'pending' ? (o.saidPaidAt ? ` · <b>says paid ${dateTime(o.saidPaidAt)}</b>` : ' · has not said paid') + (o.remindedAt ? ` · reminded ${dateTime(o.remindedAt)}` : '') : ''}</div>
+        <div class="meta">${section === 'coupons' ? `${o.meals} meal${o.meals > 1 ? 's' : ''}${mix(o)}${o.status === 'paid' ? ` (${o.used} served)` : ''}` : 'Contribution'}${together(o) ? ` · <b class="together">${together(o)}</b>` : ''} · booked ${dateTime(o.createdAt)}${o.paidAt ? ` · paid ${dateTime(o.paidAt)}${o.paidBy ? ' by ' + esc(o.paidBy) : ''}` : ''}${o.phone ? ` · ${esc(o.phone)}` : ''}${o.claimedUtr && o.status === 'pending' ? ` · <b>UPI ref given: ${esc(o.claimedUtr)}</b>` : ''}${o.status === 'pending' ? (o.saidPaidAt ? ` · <b>says paid ${dateTime(o.saidPaidAt)}</b>` : ' · has not said paid') + (o.remindedAt ? ` · reminded ${dateTime(o.remindedAt)}` : '') : ''}</div>
         <p class="note">${esc(o.note)}</p>
       </div>
       <div class="amt">${rupees(secAmt(o))}${together(o) ? `<div class="muted" style="font-size:12px;font-weight:400">of ${rupees(o.amount)}</div>` : ''}</div>
@@ -264,7 +264,7 @@ $('#csv').onclick = () => {
     return download(new Blob([rows.join('\n')], { type: 'text/csv' }), 'pongal-activity.csv');
   }
   const cols = section === 'coupons'
-    ? ['ref', 'door', 'name', 'phone', 'meals', 'kids', 'used', 'couponAmount', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'waSentAt']
+    ? ['ref', 'door', 'name', 'phone', 'meals', 'teens', 'kids', 'used', 'couponAmount', 'contribution', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'waSentAt']
     : ['ref', 'door', 'name', 'phone', 'contribution', 'meals', 'amount', 'status', 'note', 'createdAt', 'paidAt', 'paidBy', 'thanksSentAt'];
   const val = (o, c) => c === 'couponAmount' ? secAmt(o) : o[c];
   const rows = [cols.join(',')].concat(orders.filter(inSec).map(o => cols.map(c => `"${String(val(o, c) ?? '').replace(/"/g, '""')}"`).join(',')));

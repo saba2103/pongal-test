@@ -16,7 +16,7 @@
    ===================================================================== */
 
 var ORDER_COLS = ['ref', 'createdAt', 'door', 'doorKey', 'name', 'phone', 'meals', 'contribution', 'amount', 'note',
-  'status', 'paidAt', 'paidBy', 'viewKey', 'used', 'lastUsedAt', 'kids'];
+  'status', 'paidAt', 'paidBy', 'viewKey', 'used', 'lastUsedAt', 'kids', 'teens'];
 var LOG_COLS = ['time', 'ref', 'door', 'action', 'count', 'method', 'by'];
 
 function setup() {
@@ -77,7 +77,7 @@ function handler_() {
   return pglCore({
     settings: {
       adminKey: P.getProperty('ADMIN_KEY'), scannerKey: P.getProperty('SCANNER_KEY'),
-      mealPrice: num('MEAL_PRICE', 250), minContribution: num('MIN_CONTRIBUTION', 100),
+      mealPrice: num('MEAL_PRICE', 250), teenPrice: num('TEEN_PRICE', 199), minContribution: num('MIN_CONTRIBUTION', 100),
       maxMeals: num('MAX_MEALS', 12), eventCode: P.getProperty('EVENT_CODE') || 'PGL'
     },
     store: sheetStore_(),
