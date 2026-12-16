@@ -10,6 +10,9 @@ window.PGL = {
   // Committee UPI ID used for feast bookings and festival fund contributions.
   // A merchant/business UPI ID is recommended if any app caps prefilled amounts to personal IDs.
   upiId: "9916436928@ptsbi",
+  // Personal UPI IDs: keep false. Since NPCI's 2024 risk rules, UPI apps decline "open UPI app" (upi://) payments
+  // to personal IDs, so phones get "copy UPI ID" and "save QR" steps instead. Set true only for a merchant/business UPI ID.
+  upiAppLink: false,
   payeeName: "Sankranti Sangamam",   // sent to the UPI app; residents see the bank's own account name there
 
   eventTitle: "Sankranti Sangamam 2027",
