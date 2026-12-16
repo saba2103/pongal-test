@@ -71,7 +71,7 @@ function pglCore(env) {
   }
   function adminOrder(o) {
     var p = publicOrder(o);
-    p.phone = o.phone || ''; p.paidBy = o.paidBy || ''; p.viewKey = o.viewKey; p.utr = o.utr || ''; p.waSentAt = o.waSentAt || ''; p.saidPaidAt = o.saidPaidAt || ''; p.remindedAt = o.remindedAt || ''; p.thanksSentAt = o.thanksSentAt || '';
+    p.phone = o.phone || ''; p.paidBy = o.paidBy || ''; p.viewKey = o.viewKey; p.utr = o.utr || ''; p.waSentAt = o.waSentAt || ''; p.saidPaidAt = o.saidPaidAt || ''; p.remindedAt = o.remindedAt || ''; p.thanksSentAt = o.thanksSentAt || ''; p.couponRemindedAt = o.couponRemindedAt || '';
     if (o.status === 'paid' && +o.meals > 0) p.token = tokenFor(o);
     return p;
   }
@@ -258,10 +258,11 @@ function pglCore(env) {
         var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
         if (!o) throw err('notfound', 'Booking not found');
         var at = env.now();
-        var field = remind ? 'remindedAt' : p.kind === 'thanks' ? 'thanksSentAt' : 'waSentAt', patch = {};
+        var cr = p.kind === 'couponremind';
+        var field = remind ? 'remindedAt' : cr ? 'couponRemindedAt' : p.kind === 'thanks' ? 'thanksSentAt' : 'waSentAt', patch = {};
         patch[field] = at;
         env.store.updateOrder(o.ref, patch);
-        log(o, remind ? 'whatsapp:remind' : p.kind === 'thanks' ? 'whatsapp:thanks' : 'whatsapp', 0, 'desk', p.by, 'to ' + (o.phone || ''));
+        log(o, remind ? 'whatsapp:remind' : cr ? 'whatsapp:couponremind' : p.kind === 'thanks' ? 'whatsapp:thanks' : 'whatsapp', 0, 'desk', p.by, 'to ' + (o.phone || ''));
         return { at: at };
       });
     },

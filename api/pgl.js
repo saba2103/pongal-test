@@ -258,7 +258,7 @@ async function serveStats(req, res) {
     });
   }
   const range = ['24h', '7d', '30d'].includes(q.range) ? q.range : '7d';
-  const cacheKey = P + ':stats:v1:' + range;
+  const cacheKey = P + ':stats:v2:' + range;
   if (URL_ && TOKEN && !q.fresh) {
     try {
       const [cached] = await redis([['GET', cacheKey]]);
@@ -291,7 +291,7 @@ async function serveStats(req, res) {
 
   const base = { projectId, since: since.toISOString(), until: now.toISOString() };
   const [countRes, seriesRes, pagesRes, devicesRes, refsRes, osRes] = await Promise.all([
-    vaRequest('/v1/query/web-analytics/visits/count', base, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/count', base, token, teamId).catch(() => null),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by, limit: bucketCount + 5 }, token, teamId),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'requestPath', limit: 12 }, token, teamId),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'deviceType', limit: 6 }, token, teamId),
@@ -316,9 +316,18 @@ async function serveStats(req, res) {
     }
   }
   const series = [...map.values()];
+  const pages = vaRows(pagesRes, 'requestPath');
+  const devices = vaRows(devicesRes, 'deviceType');
+  const referrers = vaRows(refsRes, 'referrerHostname');
+  const systems = vaRows(osRes, 'osName');
   const rawCount = Array.isArray(countRes && countRes.data) ? (countRes.data[0] || {}) : ((countRes && countRes.data) || {});
   const sumPv = series.reduce((s, r) => s + r.pageviews, 0);
   const sumUv = series.reduce((s, r) => s + r.visitors, 0);
+  const devPv = devices.reduce((s, r) => s + r.pageviews, 0);
+  const devUv = devices.reduce((s, r) => s + r.visitors, 0);
+  const cntUv = rawCount.visitors != null && rawCount.visitors !== '' ? +rawCount.visitors : NaN;
+  const cntPv = rawCount.pageviews != null && rawCount.pageviews !== '' ? +rawCount.pageviews : NaN;
+  const useCount = Number.isFinite(cntPv) && (cntPv > 0 || (sumPv === 0 && devPv === 0));
   const out = {
     ok: true,
     range,
@@ -327,14 +336,14 @@ async function serveStats(req, res) {
     until: now.toISOString(),
     fetchedAt: now.toISOString(),
     totals: {
-      visitors: Number.isFinite(+rawCount.visitors) ? +rawCount.visitors : sumUv,
-      pageviews: Number.isFinite(+rawCount.pageviews) ? +rawCount.pageviews : sumPv
+      visitors: useCount && Number.isFinite(cntUv) && cntUv > 0 ? cntUv : (devUv || sumUv),
+      pageviews: useCount ? cntPv : (sumPv || devPv)
     },
     series,
-    pages: vaRows(pagesRes, 'requestPath'),
-    devices: vaRows(devicesRes, 'deviceType'),
-    referrers: vaRows(refsRes, 'referrerHostname'),
-    systems: vaRows(osRes, 'osName')
+    pages,
+    devices,
+    referrers,
+    systems
   };
 
   if (URL_ && TOKEN) {
