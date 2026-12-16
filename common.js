@@ -26,7 +26,11 @@
 
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isMobile = isIOS || /Android|Mobile/i.test(ua);
+  // Android Chrome's "Desktop site" mode sends a desktop UA, so also count
+  // touch-only devices with a phone-sized screen as mobile.
+  const touchPhone = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches
+    && Math.min(screen.width, screen.height) <= 600);
+  const isMobile = isIOS || /Android|Mobile/i.test(ua) || touchPhone;
 
   function upiParams(order) {
     return `pa=${encodeURIComponent(C.upiId)}&pn=${encodeURIComponent(C.payeeName)}&am=${Number(order.amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent(order.note)}`;
