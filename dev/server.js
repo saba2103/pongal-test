@@ -27,7 +27,7 @@ const handle = pglCore({
   withLock: fn => fn()
 });
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.gs': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.gs': 'text/plain' };
 http.createServer((req, res) => {
   // /api = the pages; /api?sms=sms = pretend SMS forwarder (POST {"text": "..."})
   if (req.method === 'POST' && /^\/api(\/pgl)?$/.test(req.url.split('?')[0])) {
@@ -48,7 +48,8 @@ http.createServer((req, res) => {
   let url = decodeURIComponent(req.url.split('?')[0]);
   if (url === '/contribute') url = '/pay';
   if (/^\/(pay|status|admin|scan)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
-  const file = path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
+  let file = path.join(ROOT, url);
+  if (file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404, {'content-type': 'text/html; charset=utf-8'}); return res.end(fs.readFileSync(path.join(ROOT, '404.html'))); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
