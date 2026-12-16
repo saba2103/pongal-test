@@ -10,7 +10,7 @@
 (function () {
   const P = window.P, C = window.PGL;
   if (!P || !C) return;
-  const { mix, $, esc, rupees, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, shareFile, download, phoneBox, toast } = P;
+  const { mix, $, esc, rupees, api, isIOS, isMobile, upiLink, iosApps, statusUrl, remember, qrCanvas, drawQR, shareFile, download, phoneBox, toast } = P;
 
   const css = `
 .bk{text-align:left;color:var(--ink,#262d26);font-family:var(--sans,system-ui,sans-serif)}
@@ -58,9 +58,6 @@
 .bk .bk-phone{margin-top:12px;font-size:14.5px;line-height:1.45}
 .bk .bk-phone a{color:var(--terra-d,#8f4c31);font-weight:600}
 .bk .bk-phone .row{display:flex;gap:8px}
-.bk .bk-mine{list-style:none;margin:10px 0 0;padding:0}
-.bk .bk-mine li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line,#ebe5d9);font-size:14.5px}
-.bk .bk-mine a{color:var(--terra-d,#8f4c31);font-weight:600}
 .bk [hidden]{display:none!important}
 .bk-ov{position:fixed;inset:0;z-index:100;background:rgba(25,36,28,.55);display:flex;align-items:flex-end;justify-content:center;animation:bkFade .2s ease-out}
 .bk-ov[hidden]{display:none!important}
@@ -144,7 +141,6 @@
         </div>
         <div class="bk-total"><span>Total</span><strong id="bk-total">₹0</strong></div>
         <p class="bk-err" id="bk-err" role="alert"></p>
-        <div class="bk-sec" id="bk-mine-w" hidden><h3>Your bookings on this phone</h3><ul class="bk-mine" id="bk-mine"></ul></div>
       </form>`;
       prices();
       chips(); total();
@@ -167,11 +163,6 @@
       }));
       $('.bk-form', root).addEventListener('input', () => { $('#bk-err', root).textContent = ''; });
       $('.bk-form', root).addEventListener('submit', e => { e.preventDefault(); submit(); });
-      const m = mine();
-      if (m.length) {
-        $('#bk-mine-w', root).hidden = false;
-        $('#bk-mine', root).innerHTML = m.map(b => `<li><span>Flat ${esc(b.door)} · ${rupees(b.amount)}</span><a href="${esc(statusUrl(b.ref, b.viewKey))}">View</a></li>`).join('');
-      }
       go.textContent = CONTRIB ? 'Contribute' : 'Continue to pay'; go.disabled = false;
       go.onclick = submit;
       onStep && onStep(1);
@@ -282,6 +273,7 @@
         if (unlocked) return;
         unlocked = true; clearTimeout(waitTimer);
         doneBtn.disabled = false; doneBtn.textContent = 'Payment done';
+        const help = $('#bk-sh-help', ov); if (help) help.textContent = 'Please confirm your payment.';
       };
       const syncWait = () => {
         if (unlocked) return;
