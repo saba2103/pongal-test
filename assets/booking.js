@@ -10,7 +10,9 @@
 (function () {
   const P = window.P, C = window.PGL;
   if (!P || !C) return;
-  const { mix, $, esc, rupees, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, phoneBox, toast } = P;
+  const { mix, $, esc, rupees, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, phoneBox, toast, shareFile, download } = P;
+  // false: personal UPI ID, so no upi:// "open app" links (apps decline them under NPCI's risk rules). true only for a merchant UPI ID.
+  const APPLINK = !!C.upiAppLink;
 
   const css = `
 .bk{text-align:left;color:var(--ink,#262d26);font-family:var(--sans,system-ui,sans-serif)}
@@ -46,6 +48,10 @@
 .bk .bk-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .bk .bk-btns .btn{min-height:42px;padding:8px 14px;font-size:14.5px}
 .bk .bk-wide{width:100%}
+.bk .bk-steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:st;display:grid;gap:12px}
+.bk .bk-steps li{counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.bk .bk-steps li::before{content:counter(st);grid-row:span 2;align-self:start;width:28px;height:28px;border-radius:50%;background:var(--olive,#304333);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.bk .bk-steps .btn{justify-self:start;min-height:40px;padding:6px 14px;font-size:14.5px}
 .bk .bk-qr{display:grid;justify-items:center;gap:8px;margin-top:16px;text-align:center}
 .bk .bk-qr canvas{width:220px;height:220px;border:1px solid var(--line,#ebe5d9);border-radius:12px;background:#fff}
 .bk .bk-safe{display:flex;gap:8px;margin-top:16px;font-size:13.5px;line-height:1.45;color:var(--muted,#5f6359)}
@@ -170,23 +176,35 @@
         <h3>Pay ${rupees(o.amount)}</h3>
         <p class="bk-muted">Pay the <b>exact amount</b> from any UPI app. Your coupon comes on WhatsApp once the payment desk sees it.</p>
         <dl class="bk-facts"><div><dt>Pay to</dt><dd>${esc(C.upiId)}</dd></div><div><dt>Amount</dt><dd class="hot">${rupees(o.amount)}</dd></div><div><dt>Booking</dt><dd>${esc(what)}</dd></div></dl>
-        <p class="bk-muted" style="margin-top:14px">Payment note (filled in for you)</p>
+        <p class="bk-muted" style="margin-top:14px">Payment note${APPLINK ? ' (filled in for you)' : ''}</p>
         <p class="bk-note">${esc(o.note)}</p>
+        ${APPLINK ? `
         ${isMobile ? `<a class="btn line bk-wide" style="margin-top:14px" href="${esc(link)}">Open UPI app</a>` : ''}
         ${isIOS ? `<p class="bk-muted" style="margin-top:12px">Or open a specific app:</p><div class="bk-btns">${iosApps(o).map(([n, h]) => `<a class="btn line" href="${esc(h)}">${n}</a>`).join('')}</div>` : ''}
         <div class="bk-qr" id="bk-qr"${isMobile ? ' hidden' : ''}><p class="bk-muted">Scan with GPay, PhonePe, Paytm or any UPI app</p></div>
-        <div class="bk-btns"><button class="btn line" type="button" data-copy="upi">Copy UPI ID</button><button class="btn line" type="button" data-copy="note">Copy note</button>${isMobile ? '<button class="btn line" type="button" id="bk-showqr">Show QR</button>' : ''}</div>
+        <div class="bk-btns"><button class="btn line" type="button" data-copy="upi">Copy UPI ID</button><button class="btn line" type="button" data-copy="note">Copy note</button>${isMobile ? '<button class="btn line" type="button" id="bk-showqr">Show QR</button>' : ''}</div>` : isMobile ? `
+        <ol class="bk-steps">
+          <li><span><b>Copy the UPI ID.</b></span><button class="btn line" type="button" data-copy="upi">Copy UPI ID</button></li>
+          <li><span>Open <b>GPay, PhonePe or Paytm</b>, tap <b>Pay UPI ID</b> (or "To UPI ID") and paste it.</span></li>
+          <li><span>Enter <b>${rupees(o.amount)}</b> and paste the note.</span><button class="btn line" type="button" data-copy="note">Copy note</button></li>
+        </ol>
+        <p class="bk-muted" style="margin-top:16px"><b>Or pay by QR:</b> save this QR, then in your UPI app tap <b>Scan</b> and pick it from your photos. Amount and note fill in by themselves.</p>
+        <div class="bk-qr" id="bk-qr"><button class="btn line" type="button" id="bk-saveqr">Save QR to photos</button></div>
+        <p class="bk-muted" style="margin-top:12px">UPI apps block "open in app" payment links to personal UPI IDs for safety, so please pay by UPI ID or QR.</p>` : `
+        <div class="bk-qr" id="bk-qr"><p class="bk-muted">Scan with GPay, PhonePe, Paytm or any UPI app</p></div>
+        <div class="bk-btns"><button class="btn line" type="button" data-copy="upi">Copy UPI ID</button><button class="btn line" type="button" data-copy="note">Copy note</button></div>`}
         <p class="bk-safe">${shield}<span>We never ask for your UPI PIN outside your UPI app.</span></p>
       </div>
       <div class="bk-sec">
         <h3>Did your payment go through?</h3>
         <p class="bk-muted">No screenshot needed. The payment desk checks payments a few times a day.</p>
         <p style="margin-top:12px"><button class="bk-link" type="button" id="bk-no">It failed or I cancelled</button></p>
-        <p class="bk-muted" id="bk-retry" hidden>No problem. When a payment fails, no money is taken. ${isMobile ? 'Tap <b>Open UPI app</b> to try again, or try another app.' : 'Scan the QR again, or try another app.'}</p>
+        <p class="bk-muted" id="bk-retry" hidden>No problem. When a payment fails, no money is taken. ${isMobile && APPLINK ? 'Tap <b>Open UPI app</b> to try again, or try another app.' : isMobile ? 'Try again by UPI ID or the saved QR, or try another app.' : 'Scan the QR again, or try another app.'}</p>
         <div class="bk-phone" id="bk-ph"></div>
         ${C.helpText ? `<p class="bk-muted" style="margin-top:12px">${esc(C.helpText)}</p>` : ''}
       </div>`;
       const qr = $('#bk-qr', root); qr.prepend(qrCanvas(link, 260));
+      const sv = $('#bk-saveqr', root); if (sv) sv.onclick = () => qr.querySelector('canvas').toBlob(async b => { const f = new File([b], `pay-${o.ref}.png`, { type: 'image/png' }); try { if (await shareFile(f, `Pay ${rupees(o.amount)}`)) return; } catch (e) { if (e.name === 'AbortError') return; } download(b, f.name); toast('QR saved'); }, 'image/png');
       const sq = $('#bk-showqr', root); if (sq) sq.onclick = () => { qr.hidden = !qr.hidden; sq.textContent = qr.hidden ? 'Show QR' : 'Hide QR'; };
       root.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy === 'upi' ? C.upiId : o.note, b.dataset.copy === 'upi' ? 'UPI ID copied' : 'Note copied'));
       $('#bk-no', root).onclick = () => { $('#bk-retry', root).hidden = false; };
@@ -198,7 +216,7 @@
       watch(o.ref, viewKey);
       if (!fresh) api('touchPay', { ref: o.ref, viewKey }).catch(() => {});
       // Android shows its UPI app chooser straight away
-      if (fresh && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
+      if (fresh && APPLINK && isMobile && !isIOS && !C.demo) setTimeout(() => { location.href = link; }, 300);
     }
     // checks every few seconds while the page is on screen, and moves to the coupon once the desk marks it paid
     function watch(ref, viewKey) {
