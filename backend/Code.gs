@@ -77,6 +77,7 @@ function handler_() {
   return pglCore({
     settings: {
       adminKey: P.getProperty('ADMIN_KEY'), scannerKey: P.getProperty('SCANNER_KEY'),
+      upiId: P.getProperty('UPI_ID') || '',
       mealPrice: num('MEAL_PRICE', 250), teenPrice: num('TEEN_PRICE', 199), minContribution: num('MIN_CONTRIBUTION', 100),
       maxMeals: num('MAX_MEALS', 12), eventCode: P.getProperty('EVENT_CODE') || 'PGL'
     },

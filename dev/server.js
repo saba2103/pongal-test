@@ -19,7 +19,7 @@ const store = {
   listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log
 };
 const handle = pglCore({
-  settings: { adminKey: '1111', scannerKey: '2222', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
+  settings: { adminKey: '1111', scannerKey: '2222', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
   store,
   now: () => new Date().toISOString(),
   random: () => crypto.randomInt(1 << 30) / (1 << 30),

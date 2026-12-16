@@ -95,6 +95,7 @@ async function run(body, internal) {
     const handle = pglCore({
       settings: {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
+        upiId: process.env.UPI_ID || '',
         mealPrice: num('MEAL_PRICE', 250), teenPrice: num('TEEN_PRICE', 199), minContribution: num('MIN_CONTRIBUTION', 100),
         maxMeals: num('MAX_MEALS', 12), eventCode: process.env.EVENT_CODE || 'PGL',
         smsKey: process.env.SMS_KEY || '', matchMinutes: num('MATCH_MINUTES', 30)

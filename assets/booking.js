@@ -202,6 +202,7 @@
       go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'Saving…';
       try {
         const r = await api('createOrder', { door, name, phone, meals: CONTRIB ? 0 : meals + teens + kids, teens: CONTRIB ? 0 : teens, kids: CONTRIB ? 0 : kids, contribution });
+        if (r.upiId) C.upiId = r.upiId;
         remember({ ref: r.order.ref, viewKey: r.viewKey, door: r.order.door, amount: r.order.amount, at: r.order.createdAt });
         pay(r.order, r.viewKey, true);
       } catch (x) { err.textContent = x.message; go.disabled = false; go.removeAttribute('aria-busy'); total(); }
@@ -439,12 +440,13 @@
     }
 
     form();
-    // the server decides the prices: show its numbers
-    api('config').then(c => { C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; C.minContribution = c.minContribution; prices(); const cp = $('#bk-cp', root); if (cp && CONTRIB) cp.textContent = `Minimum ${rupees(C.minContribution)}. Give what feels right.`; if ($('#bk-total', root)) total(); }).catch(() => {});
+    // the server decides the prices (and UPI_ID when set in env vars): show its values
+    api('config').then(c => { if (c.upiId) C.upiId = c.upiId; C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; C.minContribution = c.minContribution; prices(); const cp = $('#bk-cp', root); if (cp && CONTRIB) cp.textContent = `Minimum ${rupees(C.minContribution)}. Give what feels right.`; if ($('#bk-total', root)) total(); }).catch(() => {});
     // a link back to a booking that isn't paid yet opens on the pay step
     const q = new URLSearchParams(location.search);
     if (q.get('ref') && q.get('k')) {
       api('getOrder', { ref: q.get('ref'), viewKey: q.get('k') }).then(r => {
+        if (r.upiId) C.upiId = r.upiId;
         if (r.order.status === 'pending') pay(r.order, q.get('k'), false); else location.replace(statusUrl(r.order.ref, q.get('k')));
       }).catch(() => {});
     }
