@@ -135,17 +135,19 @@ footer{color:var(--muted);font-size:13px;padding:0 0 30px}
 <script>
 (async()=>{
 const fetchJson=async(u,opt)=>{const r=await fetch(u,opt);if(!r.ok)throw new Error(r.status);return r.json()};
-const [liveRes,fbRes]=await Promise.allSettled([fetchJson('/api/pgl?campaign=1',{cache:'no-store'}),fetchJson('/campaign/posts.json',{cache:'no-cache'})]);
+const fetchCampaign=async()=>{const r=await fetch('/api/pgl?campaign=1',{cache:'no-store'});if(!r.ok)throw new Error(r.status);return {posts:await r.json(),driveLive:r.headers.get('x-drive-public')==='1'}};
+const [liveRes,fbRes]=await Promise.allSettled([fetchCampaign(),fetchJson('/campaign/posts.json',{cache:'no-cache'})]);
 const fb=fbRes.status==='fulfilled'&&Array.isArray(fbRes.value)?fbRes.value:[];
 const bundled=Object.fromEntries(fb.filter(p=>p.drive).map(p=>[p.n,p.drive]));
-let P=liveRes.status==='fulfilled'&&Array.isArray(liveRes.value)&&liveRes.value.length?liveRes.value:fb;
+let driveLive=liveRes.status==='fulfilled'?liveRes.value.driveLive:false;
+let P=liveRes.status==='fulfilled'&&Array.isArray(liveRes.value.posts)&&liveRes.value.posts.length?liveRes.value.posts:fb;
 const PH={'1. Tease':'--p1','2. Launch':'--p2','3. Push':'--p3','4. Event week':'--p4','5. Event days':'--p5','6. After':'--p6'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const col=p=>`var(${PH[p.phase]||'--p2'})`;
-const isBundled=p=>p.drive&&bundled[p.n]===p.drive;
-const img=p=>!p.drive?null:isBundled(p)?`/campaign/creatives/${pad(p.n)}.jpg`:`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.drive)}=w1080`;
-const thumb=p=>!p.drive?null:isBundled(p)?`/campaign/creatives/t/${pad(p.n)}.webp`:`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.drive)}=w300`;
+const useLocal=p=>!driveLive&&p.drive&&bundled[p.n]===p.drive;
+const img=p=>!p.drive?null:useLocal(p)?`/campaign/creatives/${pad(p.n)}.jpg`:`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.drive)}=w1080`;
+const thumb=p=>!p.drive?null:useLocal(p)?`/campaign/creatives/t/${pad(p.n)}.webp`:`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.drive)}=w300`;
 const fmt=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
 const EVENT={'2027-01-09':'Day 1','2027-01-10':'Day 2'};
 document.getElementById('legend').innerHTML=Object.keys(PH).map(k=>`<span class="lg"><i style="background:var(${PH[k]})"></i>${esc(k.replace(/^\d\. /,''))}</span>`).join('')+'<span class="lg ev"><i></i>Festival days</span>';
@@ -159,7 +161,7 @@ function month(y,m,today){
   for(let d=1;d<=days;d++){
     const key=`${y}-${pad(m+1)}-${pad(d)}`, ps=byDay[key]||[];
     const cls=['day',ps.length?'has':'',EVENT[key]?'event':'',key===today?'today':''].join(' ');
-    cells+=`<div class="${cls}"><span class="num">${d}</span>${EVENT[key]?`<span class="tag">${EVENT[key]}</span>`:''}<div class="posts">${ps.map(p=>`<button class="p" type="button" data-n="${p.n}" style="--c:${col(p)}" aria-label="Post ${p.n}: ${esc(p.post)}">${p.drive?`<img src="${thumb(p)}" alt="" loading="lazy"${isBundled(p)?'':` data-fb="${bundled[p.n]?`/campaign/creatives/t/${pad(p.n)}.webp`:''}"`}>`:`<span class="ph">${esc(p.note||'No creative')}</span>`}<span class="n">${p.n}</span></button>`).join('')}</div></div>`;
+    cells+=`<div class="${cls}"><span class="num">${d}</span>${EVENT[key]?`<span class="tag">${EVENT[key]}</span>`:''}<div class="posts">${ps.map(p=>`<button class="p" type="button" data-n="${p.n}" style="--c:${col(p)}" aria-label="Post ${p.n}: ${esc(p.post)}">${p.drive?`<img src="${thumb(p)}" alt="" loading="lazy"${useLocal(p)?'':` data-fb="${bundled[p.n]?`/campaign/creatives/t/${pad(p.n)}.webp`:''}"`}>`:`<span class="ph">${esc(p.note||'No creative')}</span>`}<span class="n">${p.n}</span></button>`).join('')}</div></div>`;
   }
   const name=first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   const cnt=P.filter(p=>String(p.d||'').startsWith(`${y}-${pad(m+1)}`)).length;
@@ -216,7 +218,7 @@ function open(n){
   document.getElementById('mw').innerHTML=wa(p.wa);
   document.getElementById('mbr').textContent=p.brief;
   const src=img(p),mi=document.getElementById('mi');
-  mi.innerHTML=src?`<img src="${src}" alt="${esc(p.post)} creative"${isBundled(p)?'':` data-fb="${bundled[p.n]?`/campaign/creatives/${pad(p.n)}.jpg`:''}"`}>`:`<div class="noimg">${esc(p.note||'No creative')}</div>`;
+  mi.innerHTML=src?`<img src="${src}" alt="${esc(p.post)} creative"${useLocal(p)?'':` data-fb="${bundled[p.n]?`/campaign/creatives/${pad(p.n)}.jpg`:''}"`}>`:`<div class="noimg">${esc(p.note||'No creative')}</div>`;
   attachImgFallbacks(mi);
   document.getElementById('bfs').hidden=!src;document.getElementById('bdl').hidden=!src||!dl;
   const dr=document.getElementById('bdr');dr.hidden=!p.drive;if(p.drive)dr.href=`https://drive.google.com/file/d/${encodeURIComponent(p.drive)}/view`;
@@ -235,11 +237,11 @@ document.addEventListener('keydown',e=>{if(fs.classList.contains('on')){if(e.key
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)};
 document.getElementById('bcp').onclick=async()=>{try{await navigator.clipboard.writeText(cur.wa);toast('Message copied')}catch(e){toast('Copy not allowed here')}};
 function exitFs(){fs.t=0;fs.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
-document.getElementById('bfs').onclick=async()=>{document.getElementById('fsi').src=img(cur);fs.t=Date.now();fs.classList.add('on');try{await fs.requestFullscreen()}catch(e){}};
+document.getElementById('bfs').onclick=async()=>{const el=document.querySelector('#mi img');document.getElementById('fsi').src=(el&&el.currentSrc)||img(cur);fs.t=Date.now();fs.classList.add('on');try{await fs.requestFullscreen()}catch(e){}};
 document.getElementById('fsx').onclick=exitFs;fs.onclick=e=>{if(e.target===fs)exitFs()};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fs.t&&Date.now()-fs.t>300)fs.classList.remove('on')});
 const dl=true;
-document.getElementById('bdl').onclick=()=>{const src=img(cur);if(!src)return;const a=document.createElement('a');a.href=src;if(!src.startsWith('/')){a.target='_blank';a.rel='noopener'}a.download=`${pad(cur.n)} ${cur.post.replace(/[^\w +&-]/g,'').trim()}.jpg`;document.body.appendChild(a);a.click();a.remove()};
+document.getElementById('bdl').onclick=()=>{if(!cur||!cur.drive)return;const fn=`${pad(cur.n)} ${cur.post.replace(/[^\w +&-]/g,'').trim()}.jpg`;const a=document.createElement('a');a.href=useLocal(cur)?`/campaign/creatives/${pad(cur.n)}.jpg`:`/api/pgl?campaignImg=${encodeURIComponent(cur.drive)}&n=${cur.n}&name=${encodeURIComponent(fn)}`;a.download=fn;document.body.appendChild(a);a.click();a.remove()};
 render(P);
 const h=location.hash.match(/^#post-(\d+)$/);if(h&&get(h[1]))open(+h[1]);
 let syncing=false,lastSync=Date.now();
@@ -247,8 +249,8 @@ async function sync(){
   if(syncing||Date.now()-lastSync<2000)return;
   syncing=true;lastSync=Date.now();
   try{
-    const fresh=await fetchJson('/api/pgl?campaign=1',{cache:'no-store'});
-    if(Array.isArray(fresh)&&fresh.length&&JSON.stringify(fresh)!==JSON.stringify(P))render(fresh);
+    const fresh=await fetchCampaign();
+    if(Array.isArray(fresh.posts)&&fresh.posts.length&&(fresh.driveLive!==driveLive||JSON.stringify(fresh.posts)!==JSON.stringify(P))){driveLive=fresh.driveLive;render(fresh.posts)}
   }catch(e){}
   syncing=false;
 }

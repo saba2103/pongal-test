@@ -11,7 +11,7 @@
 //   WA_CAPTION, MEAL_DETAIL optional text for the WhatsApp reply
 const crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
-const { fetchCampaignPosts } = require('../backend/campaign-sheet.js');
+const { fetchCampaignPosts, probeDrivePublic, fetchDriveCreative } = require('../backend/campaign-sheet.js');
 
 // The Vercel integration may add a prefix (e.g. STORAGE_KV_REST_API_URL), so match by suffix.
 const envEnding = (...ends) => { const k = Object.keys(process.env).find(k => ends.some(e => k === e || k.endsWith('_' + e)) && !/READ_ONLY/.test(k)); return k ? process.env[k] : ''; };
@@ -54,9 +54,26 @@ module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const send = o => res.status(200).json(o);
   const q = req.query || {};
+  if (req.method === 'GET' && q.campaignImg) {
+    const img = await fetchDriveCreative(String(q.campaignImg));
+    const fn = String(q.name || 'creative.jpg').replace(/[^\w .+&()-]/g, '').trim() || 'creative.jpg';
+    if (img) {
+      res.setHeader('content-type', img.type);
+      res.setHeader('content-disposition', `attachment; filename="${fn}"`);
+      return res.status(200).send(img.buf);
+    }
+    const n = parseInt(q.n, 10);
+    if (n > 0 && n < 100) return res.redirect(302, `/campaign/creatives/${String(n).padStart(2, '0')}.jpg`);
+    return res.status(404).send('Not found');
+  }
   if (req.method === 'GET' && q.campaign) {
-    try { return send(await fetchCampaignPosts(process.env.CAMPAIGN_SHEET_ID)); }
-    catch (e) { return res.status(502).json({ ok: false, error: 'Sheet fetch failed: ' + e.message }); }
+    try {
+      const posts = await fetchCampaignPosts(process.env.CAMPAIGN_SHEET_ID);
+      const sample = posts.find(p => p.drive);
+      const pub = sample ? await probeDrivePublic(sample.drive) : false;
+      res.setHeader('x-drive-public', pub ? '1' : '0');
+      return send(posts);
+    } catch (e) { return res.status(502).json({ ok: false, error: 'Sheet fetch failed: ' + e.message }); }
   }
   if (!URL_ || !TOKEN) {
     const seen = Object.keys(process.env).filter(k => /REDIS|KV|UPSTASH/.test(k)); // names only, never values

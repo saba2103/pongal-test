@@ -178,4 +178,34 @@ async function fetchCampaignPosts(sheetId) {
   return parseCampaignXlsx(buf);
 }
 
-module.exports = { CAMPAIGN_SHEET_ID, parseCampaignXlsx, fetchCampaignPosts };
+async function probeDrivePublic(id) {
+  if (!id || !/^[A-Za-z0-9_-]{15,80}$/.test(id)) return false;
+  try {
+    const r = await fetch(`https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w200`, {
+      cache: 'no-store',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(4000)
+    });
+    return r.ok && (r.headers.get('content-type') || '').startsWith('image/');
+  } catch {
+    return false;
+  }
+}
+
+async function fetchDriveCreative(id) {
+  if (!id || !/^[A-Za-z0-9_-]{15,80}$/.test(id)) return null;
+  try {
+    const r = await fetch(`https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=s0`, {
+      cache: 'no-store',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(8000)
+    });
+    const ct = r.headers.get('content-type') || '';
+    if (!r.ok || !ct.startsWith('image/')) return null;
+    return { buf: Buffer.from(await r.arrayBuffer()), type: ct };
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { CAMPAIGN_SHEET_ID, parseCampaignXlsx, fetchCampaignPosts, probeDrivePublic, fetchDriveCreative };
