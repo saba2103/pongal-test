@@ -365,7 +365,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Count me in", helper: "Let us know how many kids are coming, so we can plan." },
-      pocs: [{ name: "Suhas", phone: "+91 77607 91599", whatsapp: null, consent: true }, { name: "Gautham", phone: "+91 99000 38061", whatsapp: null, consent: true }, { name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Rahul Poduval", phone: "+91 97319 66700", whatsapp: null, consent: true }, { name: "Navjeet", phone: "+91 77394 06004", whatsapp: null, consent: true }, { name: "Naveen", phone: null, whatsapp: null, consent: false }],
+      pocs: [{ name: "Suhas", phone: "+91 77607 91599", whatsapp: null, consent: true }, { name: "Gautham", phone: "+91 99000 38061", whatsapp: null, consent: true }, { name: "Bhanu Chaitanya", phone: "+91 95660 49114", whatsapp: null, consent: true }, { name: "Rahul Poduval", phone: "+91 97319 66700", whatsapp: null, consent: true }, { name: "Navjeet", phone: "+91 77394 06004", whatsapp: null, consent: true }, { name: "Naveen", phone: "+91 95905 44676", whatsapp: null, consent: true }],
       alt: "A small patch of soil. As you scroll, a hole is dug, a seedling is planted and a watering can gives it a drink."
     },
     {
