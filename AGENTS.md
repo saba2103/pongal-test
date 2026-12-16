@@ -101,3 +101,6 @@ Names only; never commit values.
 - **Desk must verify the bank amount** on every Mark paid (UPI amount is editable).
 - Campaign creatives still branded "Makar Sankranti 2027".
 - Gallery hidden (`gallery.show:false`) until Saba says.
+
+## Analytics
+Vercel Web Analytics (free Hobby tier). The snippet `/_vercel/insights/script.js` is in the `<head>` of index, pay, status and 404 (not admin/scan, so desk use doesn't inflate numbers). It only records once Analytics is enabled for the project in the Vercel dashboard (project > Analytics tab). View stats there.
