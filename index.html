@@ -339,7 +339,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
 .cps-tabs button{min-height:44px;padding:0 22px;border:0;border-radius:99px;background:none;color:#e9dcbc;font:600 16px/1 var(--sans);cursor:pointer;transition:background .25s,color .25s}
 .cps-tabs button[aria-selected=true]{background:#e9b95a;color:#233a2d}
 .cps{position:relative;max-width:1080px;margin:0 auto}
-.cps-track{position:relative;display:flex;align-items:stretch;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 0 6px}
+.cps-track{position:relative;display:flex;align-items:stretch;gap:24px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 0 6px}
 .cps-track::-webkit-scrollbar{display:none}
 .cps-track>.coupon{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 .cps-arrow{display:none}
@@ -348,7 +348,7 @@ html.ann .ann-bar{display:flex;align-items:center;height:var(--ann);background:#
 .cps-dots button::before{content:"";width:9px;height:9px;border-radius:99px;background:rgba(244,234,214,.35);transition:width .25s,background .25s}
 .cps-dots button[aria-current=true]::before{width:26px;background:#e9b95a}
 /* the coupon: cream ticket with scalloped ends, a perforated tear line and a coloured stub */
-.coupon{--paper:#fbf4e7;--accent:#4a7a3d;--notch:var(--deep);--r:7px;--gap:18px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto auto;background:var(--paper);color:var(--ink);border-radius:6px;
+.coupon{--paper:#fbf4e7;--accent:#4a7a3d;--notch:var(--deep);--r:7px;--gap:18px;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto auto;background:var(--paper);color:var(--ink);border-radius:6px;
   -webkit-mask:radial-gradient(circle var(--r) at 50% 0,#0000 96%,#000) 0 0/var(--gap) 51% round no-repeat,radial-gradient(circle var(--r) at 50% 100%,#0000 96%,#000) 0 100%/var(--gap) 51% round no-repeat;
   mask:radial-gradient(circle var(--r) at 50% 0,#0000 96%,#000) 0 0/var(--gap) 51% round no-repeat,radial-gradient(circle var(--r) at 50% 100%,#0000 96%,#000) 0 100%/var(--gap) 51% round no-repeat}
 .cp-fund{--accent:var(--terra)}
@@ -1898,7 +1898,7 @@ for (const sec of $$('.ev')) {
   const groups = [
     '.names .cap', '.reel',
     '#count-eyebrow', '#count-h', '#cd', '#cd-line', '#countdown .acts',
-    '.coupon',
+    '.cps',
     '.day .dayhead',
     '.ev-stage > .ev-label', '.ev-stage > h2', '.ev-stage > .ev-hook', '.ev-info > .card',
     '.biz-head > *', '.biz .grid > .card',
