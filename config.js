@@ -16,7 +16,8 @@ window.PGL = {
   eventTitle: "Sankranti Sangamam 2027",
   mealLabel: "The Sangamam feast",
   mealDetail: "Sat 9 Jan · 1 to 3 PM · Event area",
-  mealPrice: 399,             // shown until the server sends its MEAL_PRICE
+  mealPrice: 399,             // ages 19 and up; shown until the server sends its MEAL_PRICE
+  teenPrice: 199,             // ages 11 to 18; shown until the server sends its TEEN_PRICE (kids 10 and under are free)
   maxMeals: 12,
   contributionChips: [0, 200, 500, 1000, 1500],   // minimum ₹200, as the festival site says (Vercel MIN_CONTRIBUTION=200)
   minContribution: 200,

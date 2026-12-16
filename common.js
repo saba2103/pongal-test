@@ -5,6 +5,8 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rupees = n => { n = Number(n || 0); return '₹' + n.toLocaleString('en-IN', n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); };
+  // who is on a coupon beyond adults, e.g. " (1 aged 11–18, 2 kids free)"
+  const mix = o => { const t = +o.teens || 0, k = +o.kids || 0, p = [t ? `${t} aged 11–18` : '', k ? `${k} kid${k > 1 ? 's' : ''} free` : ''].filter(Boolean); return p.length ? ` (${p.join(', ')})` : ''; };
   const TZ = { timeZone: 'Asia/Kolkata' };
   const time = iso => iso ? new Date(iso).toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', minute: '2-digit' }) : '';
   const dateTime = iso => iso ? new Date(iso).toLocaleString('en-IN', { ...TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
@@ -208,5 +210,5 @@
     };
     show();
   }
-  window.P = { thanksFile, phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  window.P = { mix, thanksFile, phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();

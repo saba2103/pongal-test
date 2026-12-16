@@ -58,9 +58,11 @@ function pglCore(env) {
     var u = t.match(/(?:utr|ref(?:erence)?(?: no\.?| number)?|upi)[^\d]{0,12}(\d{12})\b/i) || t.match(/\b(\d{12})\b/);
     return { amount: amount, utr: u ? u[1] : '' };
   }
+  // price for ages 11 to 18; falls back to the adult price where it isn't set
+  function tp() { return S.teenPrice == null || isNaN(S.teenPrice) ? S.mealPrice : S.teenPrice; }
   function publicOrder(o) {
     return {
-      ref: o.ref, door: o.door, name: o.name, meals: +o.meals, kids: +o.kids || 0, contribution: +o.contribution,
+      ref: o.ref, door: o.door, name: o.name, meals: +o.meals, kids: +o.kids || 0, teens: +o.teens || 0, contribution: +o.contribution,
       amount: +o.amount, note: o.note, status: o.status, createdAt: o.createdAt,
       paidAt: o.paidAt || null, used: +o.used || 0, lastUsedAt: o.lastUsedAt || null,
       autoPaid: o.paidBy === 'auto', claimedUtr: o.claimedUtr || ''
@@ -81,21 +83,22 @@ function pglCore(env) {
 
   var actions = {
     config: function () {
-      return { mealPrice: S.mealPrice, minContribution: S.minContribution, eventCode: S.eventCode };
+      return { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode };
     },
 
     createOrder: function (p) {
       var door = doorLabel(p.door), name = str(p.name, 40), phone = str(p.phone, 15).replace(/[^\d+]/g, '');
-      // meals = everyone on the coupon; kids = how many of them eat free (they still need a seat at the entry)
-      var meals = Math.floor(+p.meals || 0), kids = Math.floor(+p.kids || 0), contribution = Math.floor(+p.contribution || 0);
+      // meals = everyone on the coupon; teens = how many pay the teen price (11 to 18);
+      // kids = how many eat free (10 and under, they still need a seat at the entry)
+      var meals = Math.floor(+p.meals || 0), kids = Math.floor(+p.kids || 0), teens = Math.floor(+p.teens || 0), contribution = Math.floor(+p.contribution || 0);
       if (!doorKey(door) || doorKey(door).length > 8) throw err('input', 'Enter your flat number, like A123');
       if (name.length < 2) throw err('input', 'Enter your name');
       if (meals < 0 || meals > S.maxMeals) throw err('input', 'Meals must be between 0 and ' + S.maxMeals);
-      if (kids < 0 || kids > meals) throw err('input', 'Check the number of kids');
-      if (kids && kids === meals) throw err('input', 'Add at least one person aged 9 or up');
+      if (kids < 0 || teens < 0 || kids + teens > meals) throw err('input', 'Check the number of kids');
+      if (kids && kids === meals) throw err('input', 'Add at least one person aged 11 or up');
       if (contribution < 0 || contribution > 100000) throw err('input', 'Check the contribution amount');
       if (contribution > 0 && contribution < S.minContribution) throw err('input', 'Minimum contribution is ₹' + S.minContribution);
-      var amount = (meals - kids) * S.mealPrice + contribution;
+      var amount = (meals - kids - teens) * S.mealPrice + teens * tp() + contribution;
       if (amount <= 0) throw err('input', 'Pick at least one meal or a contribution');
       phone = phone.replace(/^\+/, '').replace(/^0/, '');
       if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
@@ -105,7 +108,7 @@ function pglCore(env) {
         for (var tries = 0; tries < 20; tries++) { ref = randomCode(4); if (!env.store.getOrder(ref)) break; }
         var o = {
           ref: ref, createdAt: env.now(), door: door, doorKey: doorKey(door), name: name, phone: phone,
-          meals: meals, kids: kids, contribution: contribution, amount: amount, note: noteFor(ref, door, name),
+          meals: meals, kids: kids, teens: teens, contribution: contribution, amount: amount, note: noteFor(ref, door, name),
           status: 'pending', paidAt: '', paidBy: '', viewKey: randomCode(8), used: 0, lastUsedAt: ''
         };
         env.store.insertOrder(o);

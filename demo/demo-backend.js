@@ -46,7 +46,7 @@
   window.PGL_HMAC_SELFTEST = () => hmac('key', 'The quick brown fox jumps over the lazy dog'); // = 97yD9DBThCSxMpjmqm-xQ-9NWaFJRhdZl0edvC0aPNg
 
   const handle = pglCore({
-    settings: { adminKey: '1111', scannerKey: '2222', mealPrice: PGL.mealPrice, minContribution: PGL.minContribution, maxMeals: PGL.maxMeals, eventCode: 'PGL' },
+    settings: { adminKey: '1111', scannerKey: '2222', mealPrice: PGL.mealPrice, teenPrice: PGL.teenPrice, minContribution: PGL.minContribution, maxMeals: PGL.maxMeals, eventCode: 'PGL' },
     store, now: () => new Date().toISOString(), random: Math.random,
     hmac: m => hmac('demo-secret-not-for-live-use', m), withLock: fn => fn()
   });

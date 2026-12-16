@@ -4,6 +4,7 @@
 //   ADMIN_KEY, SCANNER_KEY  PINs for the desk and the scanner
 //   SECRET                  long random text that signs coupons (never change after coupons go out)
 //   MEAL_PRICE              rupees per meal (default 250)
+//   TEEN_PRICE              rupees per meal for ages 11 to 18 (default 199)
 //   MIN_CONTRIBUTION, MAX_MEALS, EVENT_CODE  optional
 //   SMS_KEY                 long random text; the SMS forwarder posts to /api/pgl?sms=SMS_KEY
 //   WA_TOKEN, WA_PHONE_ID, WA_VERIFY  WhatsApp Cloud API bot (optional, see README)
@@ -93,7 +94,7 @@ async function run(body, internal) {
     const handle = pglCore({
       settings: {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
-        mealPrice: num('MEAL_PRICE', 250), minContribution: num('MIN_CONTRIBUTION', 100),
+        mealPrice: num('MEAL_PRICE', 250), teenPrice: num('TEEN_PRICE', 199), minContribution: num('MIN_CONTRIBUTION', 100),
         maxMeals: num('MAX_MEALS', 12), eventCode: process.env.EVENT_CODE || 'PGL',
         smsKey: process.env.SMS_KEY || '', matchMinutes: num('MATCH_MINUTES', 30)
       },

@@ -34,7 +34,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script>
-const { phoneBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
+const { mix, phoneBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
 const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
 $('#help').textContent = C.helpText || '';
 let timer; const opened = Date.now();
@@ -43,7 +43,7 @@ async function load() {
   try {
     const { order: o } = await api('getOrder', { ref, viewKey });
     $('#ref').textContent = `Booking ${o.ref} · Flat ${o.door}`;
-    const what = [o.meals ? `${o.meals} feast plate${o.meals > 1 ? 's' : ''}${o.kids ? ` (${o.kids} kid${o.kids > 1 ? 's' : ''} free)` : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
+    const what = [o.meals ? `${o.meals} feast plate${o.meals > 1 ? 's' : ''}${mix(o)}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
     const facts = `<dl class="kv"><dt>Name</dt><dd>${esc(o.name)}</dd><dt>Booking</dt><dd>${esc(what)}</dd><dt>Amount</dt><dd>${rupees(o.amount)}</dd><dt>Payment note</dt><dd>${esc(o.note)}</dd><dt>Booked</dt><dd>${dateTime(o.createdAt)}</dd>${o.paidAt ? `<dt>Confirmed</dt><dd>${dateTime(o.paidAt)}</dd>` : ''}</dl>`;
     clearTimeout(timer);
     if (o.status === 'pending' && $('#phone')) {

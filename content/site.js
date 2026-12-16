@@ -51,7 +51,7 @@ window.SITE = {
       lead: "Regional favourites from across India, served on a banana leaf.",
       factsLabel: "Good to know",
       showVenue: false,
-      highlight: "Free for kids aged 8 and under",
+      highlight: "₹199 for ages 11–18 · Free for 10 & under",
       amount: "₹399",
       per: "per person",
       cta: "Book your feast",
@@ -73,7 +73,7 @@ window.SITE = {
     show: true,
     id: "feast-2027",
     title: "Cancel your lunch plans. We've got better ones.",
-    details: "9 Jan · ₹399/person · Free for kids 8 & under",
+    details: "9 Jan · ₹399/person · ₹199 for ages 11–18 · Kids 10 & under free",
     link: "#event-feast"
   },
 
@@ -300,7 +300,7 @@ window.SITE = {
       hook: "There's always room for seconds.",
       format: "Community gathering · Everyone welcome",
       venue: "Event area",
-      price: "₹399 per person · Free for kids aged 8 and under",
+      price: "₹399 per person · ₹199 for ages 11–18 · Free for kids 10 and under",
       description: "Let's sit down together for a festive lunch with traditional favourites from across India. Bring your appetite. The rest can wait.",
       menuHeading: "What's on the menu?",
       menu: [
@@ -312,13 +312,14 @@ window.SITE = {
         { group: "To finish", items: ["Sweet beeda", "Water bottle"] }
       ],
       form: {
-        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. Free for kids aged 8 and under.",
+        sheet: "Feast", title: "How many plates?", titleEm: "plates?", intro: "₹399 per person. ₹199 for ages 11 to 18. Free for kids aged 10 and under.",
         fields: [
           { label: "Your name", type: "text", required: true, auto: "name" },
           { label: "Flat number", type: "text", required: true, placeholder: "e.g. A123" },
           { label: "Phone number", type: "tel", required: true, auto: "tel" },
-          { label: "People aged 9 and up", type: "number", required: true, min: 1, max: 30, value: 1, hint: "₹399 each" },
-          { label: "Kids aged 8 and under", type: "number", min: 0, max: 20, value: 0, hint: "Free" }
+          { label: "Adults (19 and up)", type: "number", required: true, min: 0, max: 30, value: 1, hint: "₹399 each" },
+          { label: "Ages 11 to 18", type: "number", min: 0, max: 20, value: 0, hint: "₹199 each" },
+          { label: "Kids aged 10 and under", type: "number", min: 0, max: 20, value: 0, hint: "Free" }
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Book your feast", helper: null, payUrl: "/pay" },  // payUrl: with contribution.payPage.live, the feast is booked and paid on its own event page
