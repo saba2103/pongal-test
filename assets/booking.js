@@ -66,13 +66,11 @@
 .bk-ov[hidden]{display:none!important}
 @keyframes bkFade{from{opacity:0}}
 @keyframes bkUp{from{transform:translateY(100%)}}
-.bk-sh{width:100%;max-width:520px;max-height:88svh;background:var(--bg,#fdf8ec);color:var(--ink,#262d26);font-family:var(--sans,system-ui,sans-serif);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;animation:bkUp .26s cubic-bezier(.2,.8,.2,1);text-align:left}
-.bk-sh-hd{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 20px 14px;border-bottom:1px solid var(--line,#ebe5d9);flex:none}
-.bk-sh-hd::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#dfd6c3}
+.bk-sh{width:100%;max-width:520px;max-height:90svh;background:var(--bg,#fdf8ec);color:var(--ink,#262d26);font-family:var(--sans,system-ui,sans-serif);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;animation:bkUp .26s cubic-bezier(.2,.8,.2,1);text-align:left}
+.bk-sh-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 14px;border-bottom:1px solid var(--line,#ebe5d9);flex:none}
 .bk-sh-hd h3{font:500 22px/1.2 var(--serif,Georgia,serif);color:var(--olive,#304333);margin:0}
-.bk-sh-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#ebe5d9);background:#fff;color:var(--olive,#304333);display:grid;place-items:center;font-size:18px;line-height:1;cursor:pointer;padding:0}
-.bk-sh-bd{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 18px calc(22px + env(safe-area-inset-bottom))}
-.bk-steps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.bk-sh-bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 18px}
+.bk-steps{list-style:none;margin:0;padding:0;display:grid;gap:15px}
 .bk-st{display:grid;gap:8px}
 .bk-st-t{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.42;color:var(--ink,#262d26);margin:0}
 .bk-st-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--terra,#a45e40);color:#fff;font:700 13px/24px var(--sans,system-ui,sans-serif);text-align:center;margin-top:1px}
@@ -83,11 +81,28 @@
 .bk-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .bk-app{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:6px 2px;border-radius:11px;border:1.5px solid #e2d8c3;background:#fff;color:var(--olive,#304333);font:600 11.5px/1.2 var(--sans,system-ui,sans-serif);letter-spacing:-.015em;text-decoration:none;transition:background .15s,border-color .15s}
 .bk-app:hover,.bk-app:active{background:var(--soft,#f7efdf);border-color:var(--terra,#a45e40)}
-.bk-sh-then{margin:18px 0 14px;padding-top:14px;border-top:1px solid var(--line,#ebe5d9);font-size:14.5px;line-height:1.45;color:var(--muted,#5f6359)}
-.bk-sh-then b{color:var(--olive,#304333)}
-.bk-sh-ok{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--olive,#304333);background:var(--olive,#304333);color:#fff;font:600 16px/1.2 var(--sans,system-ui,sans-serif);cursor:pointer}
-.bk-sh-ok:hover{background:var(--deep,#233a2d);border-color:var(--deep,#233a2d)}
-@media(prefers-reduced-motion:reduce){.bk-ov,.bk-sh{animation:none}}
+.bk-sh-ft{flex:none;padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#ebe5d9);background:var(--bg,#fdf8ec);display:grid;gap:6px}
+.bk-sh-help{margin:0 0 4px;text-align:center;font-size:13.5px;line-height:1.35;color:var(--muted,#5f6359)}
+@keyframes bkSpin{to{transform:rotate(360deg)}}
+.bk-spin{width:17px;height:17px;border-radius:50%;border:2.2px solid rgba(255,255,255,.32);border-top-color:#fff;animation:bkSpin .8s linear infinite;flex:none}
+.bk-sh-pri{width:100%;min-height:50px;padding:12px 20px;border-radius:12px;border:0;background:var(--terra,#a45e40);color:#fff;font:600 16px/1.2 var(--sans,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:background .2s,opacity .2s}
+.bk-sh-pri:hover:not(:disabled){background:var(--terra-d,#8f4c31)}
+.bk-sh-pri:disabled{background:var(--terra,#a45e40);color:rgba(255,255,255,.92);opacity:.72;cursor:not-allowed}
+.bk-sh-pri[aria-busy=true]{opacity:1;color:rgba(255,255,255,.78);cursor:progress}
+.bk-sh-ghost{width:100%;min-height:42px;padding:8px 16px;border-radius:10px;border:0;background:transparent;color:var(--muted,#5f6359);font:600 15px/1.2 var(--sans,system-ui,sans-serif);cursor:pointer;transition:background .15s,color .15s}
+.bk-sh-ghost:hover,.bk-sh-ghost:active{background:rgba(48,67,51,.07);color:var(--olive,#304333)}
+.bk-sh-ghost:disabled{opacity:.45;cursor:default}
+.bk-cfm{position:fixed;inset:0;z-index:115;background:rgba(25,36,28,.55);display:grid;place-items:center;padding:20px;animation:bkFade .16s ease-out}
+@keyframes bkPop{from{opacity:0;transform:scale(.96) translateY(8px)}}
+.bk-cfm-card{width:min(340px,calc(100vw - 40px));background:var(--bg,#fdf8ec);color:var(--ink,#262d26);font-family:var(--sans,system-ui,sans-serif);border-radius:20px;padding:24px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.28);text-align:center;animation:bkPop .2s cubic-bezier(.2,.8,.2,1)}
+.bk-cfm-card h4{font:500 23px/1.2 var(--serif,Georgia,serif);color:var(--olive,#304333);margin:0}
+.bk-cfm-card p{margin:8px 0 0;font-size:14.5px;line-height:1.45;color:var(--muted,#5f6359)}
+.bk-cfm-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.bk-cfm-no{min-height:44px;padding:8px 12px;border-radius:11px;border:1.5px solid var(--olive,#304333);background:#fff;color:var(--olive,#304333);font:600 15px/1.2 var(--sans,system-ui,sans-serif);cursor:pointer}
+.bk-cfm-no:hover{background:var(--soft,#f7efdf)}
+.bk-cfm-yes{min-height:44px;padding:8px 12px;border-radius:11px;border:1.5px solid var(--terra,#a45e40);background:var(--terra,#a45e40);color:#fff;font:600 15px/1.2 var(--sans,system-ui,sans-serif);cursor:pointer}
+.bk-cfm-yes:hover{background:var(--terra-d,#8f4c31);border-color:var(--terra-d,#8f4c31)}
+@media(prefers-reduced-motion:reduce){.bk-ov,.bk-sh,.bk-cfm,.bk-cfm-card{animation:none}}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#233a2d;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);font:600 15px/1.3 var(--sans,system-ui,sans-serif);transition:.25s;z-index:130;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 `;
@@ -215,7 +230,15 @@
     function closeSheet() { if (sheetCleanup) sheetCleanup(); }
     const appHref = a => isIOS ? `${a.iosScheme || a.scheme}://` : `intent://open#Intent;scheme=${a.scheme};package=${a.pkg};end`;
 
-    function openSheet(o, opener) {
+    async function finishPaid(o, viewKey, btn) {
+      if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'One moment…'; }
+      go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'One moment…';
+      try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { }
+      clearTimeout(watching); clearAppWatch();
+      location.href = statusUrl(o.ref, viewKey);
+    }
+
+    function openSheet(o, viewKey, opener) {
       closeSheet();
       const amt = rupees(o.amount), apps = Array.isArray(C.upiApps) ? C.upiApps : [];
       const ov = document.createElement('div');
@@ -225,7 +248,6 @@
       <div class="bk-sh">
         <div class="bk-sh-hd">
           <h3 id="bk-sh-h">How to pay ${amt}</h3>
-          <button class="bk-sh-x" type="button" data-sh-close aria-label="Close">&#x2715;</button>
         </div>
         <div class="bk-sh-bd">
           <ol class="bk-steps">
@@ -242,35 +264,80 @@
               <div class="bk-box"><code id="bk-sh-note">${esc(o.note)}</code><button class="bk-copy" type="button" data-copy="note">Copy</button></div>
             </li>
           </ol>
-          <p class="bk-sh-then">Then come back here and tap <b>Yes, I've paid</b>.</p>
-          <button class="bk-sh-ok" type="button" id="bk-sh-ok" data-sh-close>Got it</button>
+        </div>
+        <div class="bk-sh-ft">
+          <p class="bk-sh-help" id="bk-sh-help">Please don’t close this tab.</p>
+          <button class="bk-sh-pri" type="button" id="bk-sh-done" disabled><span class="bk-spin" aria-hidden="true"></span><span>Waiting for payment</span></button>
+          <button class="bk-sh-ghost" type="button" id="bk-sh-cancel">Cancel</button>
         </div>
       </div>`;
       const htmlEl = document.documentElement, prevHtmlOv = htmlEl.style.overflow, prevBodyOv = document.body.style.overflow;
       htmlEl.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
       if (window.lenis && window.lenis.stop) window.lenis.stop();
-      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); closeSheet(); } };
+      const WAIT_MS = 30000, openedAt = Date.now();
+      let waitTimer = 0, unlocked = false, cfm = null;
+      const doneBtn = $('#bk-sh-done', ov), cancelBtn = $('#bk-sh-cancel', ov);
+      const unlockDone = () => {
+        if (unlocked) return;
+        unlocked = true; clearTimeout(waitTimer);
+        doneBtn.disabled = false; doneBtn.textContent = 'Payment done';
+      };
+      const syncWait = () => {
+        if (unlocked) return;
+        const left = WAIT_MS - (Date.now() - openedAt);
+        if (left <= 0) unlockDone();
+        else { clearTimeout(waitTimer); waitTimer = setTimeout(unlockDone, left); }
+      };
+      syncWait();
       const onNav = () => { if (!root.isConnected) closeSheet(); };
-      document.addEventListener('keydown', onKey);
+      document.addEventListener('visibilitychange', syncWait);
+      window.addEventListener('focus', syncWait);
+      window.addEventListener('pageshow', syncWait);
       window.addEventListener('hashchange', onNav);
       window.addEventListener('popstate', onNav);
       sheetCleanup = () => {
         sheetCleanup = null;
+        clearTimeout(waitTimer);
         clearAppWatch();
-        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('visibilitychange', syncWait);
+        window.removeEventListener('focus', syncWait);
+        window.removeEventListener('pageshow', syncWait);
         window.removeEventListener('hashchange', onNav);
         window.removeEventListener('popstate', onNav);
         htmlEl.style.overflow = prevHtmlOv; document.body.style.overflow = prevBodyOv;
         if (window.lenis && window.lenis.start) window.lenis.start();
+        if (cfm) { cfm.remove(); cfm = null; }
         ov.remove();
         if (opener && opener.isConnected) opener.focus({ preventScroll: true });
       };
-      ov.onclick = e => { if (e.target === ov) closeSheet(); };
-      ov.querySelectorAll('[data-sh-close]').forEach(b => b.onclick = closeSheet);
+      doneBtn.onclick = () => {
+        if (!unlocked || doneBtn.disabled) return;
+        cancelBtn.disabled = true;
+        finishPaid(o, viewKey, doneBtn);
+      };
+      cancelBtn.onclick = () => {
+        if (cfm || cancelBtn.disabled) return;
+        cfm = document.createElement('div');
+        cfm.className = 'bk-cfm'; cfm.id = 'bk-cfm';
+        cfm.setAttribute('role', 'alertdialog'); cfm.setAttribute('aria-modal', 'true'); cfm.setAttribute('aria-labelledby', 'bk-cfm-h');
+        cfm.innerHTML = `
+        <div class="bk-cfm-card">
+          <h4 id="bk-cfm-h">Are you sure?</h4>
+          <p>If you’ve already paid, stay here to mark your payment done.</p>
+          <div class="bk-cfm-acts">
+            <button class="bk-cfm-no" type="button" id="bk-cfm-no">No</button>
+            <button class="bk-cfm-yes" type="button" id="bk-cfm-yes">Yes</button>
+          </div>
+        </div>`;
+        $('#bk-cfm-no', cfm).onclick = () => { cfm.remove(); cfm = null; cancelBtn.focus({ preventScroll: true }); };
+        $('#bk-cfm-yes', cfm).onclick = () => closeSheet();
+        document.body.appendChild(cfm);
+        $('#bk-cfm-no', cfm).focus({ preventScroll: true });
+      };
       ov.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy === 'upi' ? C.upiId : o.note, b.dataset.copy === 'upi' ? 'UPI ID copied' : 'Note copied', b));
       ov.querySelectorAll('[data-app]').forEach(a => a.addEventListener('click', () => watchAppOpen(a.dataset.app)));
       document.body.appendChild(ov);
-      const x = ov.querySelector('.bk-sh-x'); if (x) x.focus({ preventScroll: true });
+      const c1 = ov.querySelector('[data-copy="upi"]'); if (c1) c1.focus({ preventScroll: true });
     }
 
     async function saveQr(link, o) {
@@ -320,7 +387,7 @@
         ${C.helpText ? `<p class="bk-muted" style="margin-top:12px">${esc(C.helpText)}</p>` : ''}
       </div>`;
       const qr = $('#bk-qr', root); qr.prepend(qrCanvas(link, manual ? 220 : 260));
-      const pb = $('#bk-pay', root); if (pb) pb.onclick = () => openSheet(o, pb);
+      const pb = $('#bk-pay', root); if (pb) pb.onclick = () => openSheet(o, viewKey, pb);
       const sq = $('#bk-showqr', root);
       if (sq) sq.onclick = () => {
         qr.hidden = !qr.hidden;
@@ -334,7 +401,7 @@
       $('#bk-no', root).onclick = () => { $('#bk-retry', root).hidden = false; };
       phoneBox($('#bk-ph', root), o.ref, viewKey, o.phone);
       go.disabled = false; go.removeAttribute('aria-busy'); go.textContent = "Yes, I've paid";
-      go.onclick = async () => { closeSheet(); go.disabled = true; go.setAttribute('aria-busy', 'true'); go.textContent = 'One moment…'; try { await api('saidPaid', { ref: o.ref, viewKey }); } catch (e) { } location.href = statusUrl(o.ref, viewKey); };
+      go.onclick = () => { closeSheet(); finishPaid(o, viewKey); };
       const u = new URL(location.href); u.searchParams.set('ref', o.ref); u.searchParams.set('k', viewKey); history.replaceState(history.state, '', u);
       onStep && onStep(2);
       watch(o.ref, viewKey);
