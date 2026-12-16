@@ -52,12 +52,13 @@ const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const send = o => res.status(200).json(o);
+  const q = req.query || {};
+  if (req.method === 'GET' && q.stats) return serveStats(req, res).catch(e => send({ ok: false, code: 'server', error: e.message }));
   if (!URL_ || !TOKEN) {
     const seen = Object.keys(process.env).filter(k => /REDIS|KV|UPSTASH/.test(k)); // names only, never values
     return send({ ok: false, error: 'Storage is not connected yet. In Vercel, add Storage > Upstash for Redis to this project and redeploy.' + (seen.length ? ' Storage variables found: ' + seen.join(', ') : ' No storage variables found in this deployment.') });
   }
   if (!process.env.SECRET || !process.env.ADMIN_KEY || !process.env.SCANNER_KEY) return send({ ok: false, error: 'Set SECRET, ADMIN_KEY and SCANNER_KEY in Vercel environment variables, then redeploy.' });
-  const q = req.query || {};
   // WhatsApp webhook verification (Meta calls this once when you save the webhook)
   if (req.method === 'GET' && q['hub.mode'] === 'subscribe') {
     return q['hub.verify_token'] && q['hub.verify_token'] === process.env.WA_VERIFY ? res.status(200).send(String(q['hub.challenge'])) : res.status(403).send('no');
@@ -201,3 +202,144 @@ async function whatsappIncoming(req, body) {
     if (ok) await run({ action: 'markWhatsApp', ref: o.ref, to: m.from }, true);
   }
 }
+
+// ---------- Public visitor analytics (/stats -> GET /api/pgl?stats=1&range=7d) ----------
+const VA_PROJECT_DEFAULT = 'prj_iG624VSV0nPs7EW3yHhGg586CS4P';
+const VA_TEAM_DEFAULT = 'team_HPBTN3UV7CdOjvRiGxpGdGdL';
+const VA_EXCLUDED_PATHS = new Set(['/stats', '/stats.html', '/admin', '/admin.html', '/scan', '/scan.html']);
+
+async function vaRequest(path, params, token, teamId) {
+  const call = async tid => {
+    const u = new URL('https://api.vercel.com' + path);
+    Object.entries({ ...params, ...(tid ? { teamId: tid } : {}) }).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
+    });
+    return fetch(u, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' } });
+  };
+  let r = await call(teamId);
+  if ((r.status === 403 || r.status === 404) && teamId) r = await call('');
+  const txt = await r.text();
+  let body = null;
+  try { body = txt ? JSON.parse(txt) : null; } catch (e) { }
+  if (!r.ok) {
+    const msg = (body && body.error && body.error.message) || ('Vercel Analytics API error (' + r.status + ')');
+    const err = new Error(msg); err.status = r.status; throw err;
+  }
+  return body;
+}
+
+function vaRows(report, dim) {
+  const skip = new Set(['pageviews', 'visitors', 'timestamp']);
+  const out = [];
+  for (const row of (report && Array.isArray(report.data) ? report.data : [])) {
+    let val = row[dim];
+    if (val === undefined) {
+      const k = Object.keys(row).find(x => !skip.has(x));
+      val = k ? row[k] : '';
+    }
+    const key = String(val == null ? '' : val);
+    if (dim === 'requestPath' && VA_EXCLUDED_PATHS.has(key)) continue;
+    out.push({ key, visitors: +row.visitors || 0, pageviews: +row.pageviews || 0 });
+  }
+  return out.sort((a, b) => (a.key === 'Others') - (b.key === 'Others') || b.visitors - a.visitors || b.pageviews - a.pageviews);
+}
+
+async function serveStats(req, res) {
+  const q = req.query || {};
+  if (process.env.STATS_KEY && q.k !== process.env.STATS_KEY) {
+    return res.status(200).json({ ok: false, code: 'auth', error: 'Invalid stats link key.' });
+  }
+  const token = process.env.VERCEL_TOKEN || process.env.VERCEL_ANALYTICS_TOKEN || '';
+  if (!token) {
+    return res.status(200).json({
+      ok: false, code: 'setup',
+      error: 'Add VERCEL_TOKEN in Vercel → Settings → Environment Variables, then redeploy to show live analytics.'
+    });
+  }
+  const range = ['24h', '7d', '30d'].includes(q.range) ? q.range : '7d';
+  const cacheKey = P + ':stats:v1:' + range;
+  if (URL_ && TOKEN && !q.fresh) {
+    try {
+      const [cached] = await redis([['GET', cacheKey]]);
+      if (cached) {
+        res.setHeader('cache-control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=300');
+        return res.status(200).json(JSON.parse(cached));
+      }
+    } catch (e) { }
+  }
+
+  const projectId = process.env.VERCEL_PROJECT_ID || VA_PROJECT_DEFAULT;
+  const teamId = process.env.VERCEL_TEAM_ID || process.env.VERCEL_ORG_ID || VA_TEAM_DEFAULT;
+  const now = new Date();
+  let since, by, bucketCount, stepMs, bucketKey;
+  if (range === '24h') {
+    by = 'hour';
+    bucketCount = 24;
+    stepMs = 3600000;
+    const endHour = Math.floor(now.getTime() / stepMs) * stepMs;
+    since = new Date(endHour - 23 * stepMs);
+    bucketKey = ts => new Date(ts).toISOString().slice(0, 13) + ':00:00.000Z';
+  } else {
+    by = 'day';
+    bucketCount = range === '30d' ? 30 : 7;
+    stepMs = 86400000;
+    const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    since = new Date(todayUtc - (bucketCount - 1) * stepMs);
+    bucketKey = ts => new Date(ts).toISOString().slice(0, 10);
+  }
+
+  const base = { projectId, since: since.toISOString(), until: now.toISOString() };
+  const [countRes, seriesRes, pagesRes, devicesRes, refsRes, osRes] = await Promise.all([
+    vaRequest('/v1/query/web-analytics/visits/count', base, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by, limit: bucketCount + 5 }, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'requestPath', limit: 12 }, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'deviceType', limit: 6 }, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'referrerHostname', limit: 8 }, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'osName', limit: 6 }, token, teamId)
+  ]);
+
+  const map = new Map();
+  for (let i = 0; i < bucketCount; i++) {
+    const iso = new Date(since.getTime() + i * stepMs).toISOString();
+    const k = bucketKey(iso);
+    map.set(k, { bucket: k, visitors: 0, pageviews: 0 });
+  }
+  for (const row of (seriesRes && Array.isArray(seriesRes.data) ? seriesRes.data : [])) {
+    const t = Date.parse(row.timestamp);
+    if (!Number.isFinite(t)) continue;
+    const k = bucketKey(t);
+    const slot = map.get(k);
+    if (slot) {
+      slot.visitors += +row.visitors || 0;
+      slot.pageviews += +row.pageviews || 0;
+    }
+  }
+  const series = [...map.values()];
+  const rawCount = Array.isArray(countRes && countRes.data) ? (countRes.data[0] || {}) : ((countRes && countRes.data) || {});
+  const sumPv = series.reduce((s, r) => s + r.pageviews, 0);
+  const sumUv = series.reduce((s, r) => s + r.visitors, 0);
+  const out = {
+    ok: true,
+    range,
+    unit: by,
+    since: since.toISOString(),
+    until: now.toISOString(),
+    fetchedAt: now.toISOString(),
+    totals: {
+      visitors: Number.isFinite(+rawCount.visitors) ? +rawCount.visitors : sumUv,
+      pageviews: Number.isFinite(+rawCount.pageviews) ? +rawCount.pageviews : sumPv
+    },
+    series,
+    pages: vaRows(pagesRes, 'requestPath'),
+    devices: vaRows(devicesRes, 'deviceType'),
+    referrers: vaRows(refsRes, 'referrerHostname'),
+    systems: vaRows(osRes, 'osName')
+  };
+
+  if (URL_ && TOKEN) {
+    redis([['SET', cacheKey, JSON.stringify(out), 'EX', '180']]).catch(() => {});
+  }
+  res.setHeader('cache-control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=300');
+  return res.status(200).json(out);
+}
+
