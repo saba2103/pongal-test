@@ -287,7 +287,7 @@ function pglCore(env) {
       var k = doorKey(p.door);
       if (!k) throw err('input', 'Enter a flat number');
       var list = env.store.listOrders().filter(function (o) { return o.doorKey === k && o.status !== 'cancelled'; });
-      return { orders: list.map(publicOrder) };
+      return { orders: list.map(function (o) { var r = publicOrder(o); r.log = env.store.listLog(o.ref); return r; }) };
     },
 
     redeem: function (p) {
