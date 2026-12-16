@@ -15,6 +15,7 @@ const store = {
   getOrder: ref => load().orders.find(o => o.ref === ref) || null,
   insertOrder: o => { const d = load(); d.orders.push(o); save(d); },
   updateOrder: (ref, patch) => { const d = load(); Object.assign(d.orders.find(o => o.ref === ref), patch); save(d); },
+  deleteOrder: ref => { const d = load(); d.orders = d.orders.filter(o => o.ref !== ref); d.log = d.log.filter(e => e.ref !== ref); save(d); },
   appendLog: e => { const d = load(); d.log.push(e); save(d); },
   listLog: ref => ref ? load().log.filter(e => e.ref === ref) : load().log
 };

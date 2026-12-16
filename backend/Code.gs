@@ -56,9 +56,13 @@ function sheetStore_() {
     updateOrder: function (ref, patch) {
       var o = this.getOrder(ref);
       Object.keys(patch).forEach(function (k) {
-        orders.getRange(o._row, ORDER_COLS.indexOf(k) + 1).setValue(String(patch[k]));
+        if (ORDER_COLS.indexOf(k) >= 0) orders.getRange(o._row, ORDER_COLS.indexOf(k) + 1).setValue(String(patch[k]));
         o[k] = String(patch[k]);
       });
+    },
+    deleteOrder: function (ref) {
+      var o = this.getOrder(ref);
+      if (o) { orders.deleteRow(o._row); cache = null; }
     },
     appendLog: function (e) { logs.appendRow(LOG_COLS.map(function (c) { return String(e[c] == null ? '' : e[c]); })); },
     listLog: function (ref) {

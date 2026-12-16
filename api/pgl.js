@@ -33,7 +33,7 @@ async function snapshot() {
   const orders = [];
   for (let i = 0; i < (h || []).length; i += 2) orders.push(JSON.parse(h[i + 1]));
   orders.sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
-  return { orders, log: (l || []).map(s => JSON.parse(s)), dirty: new Set(), newLog: [] };
+  return { orders, log: (l || []).map(s => JSON.parse(s)), dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
 }
 
 async function lock() {
@@ -46,7 +46,7 @@ async function lock() {
 }
 const unlock = () => redis([['DEL', P + ':lock']]);
 
-const WRITES = new Set(['createOrder', 'adminSetStatus', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
+const WRITES = new Set(['createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
 const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 
 module.exports = async (req, res) => {
@@ -91,7 +91,7 @@ async function run(body, internal) {
   let locked = false;
   try {
     if (write) { await lock(); locked = true; }
-    const db = body.action === 'config' ? { orders: [], log: [], dirty: new Set(), newLog: [] } : await snapshot();
+    const db = body.action === 'config' ? { orders: [], log: [], dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] } : await snapshot();
     const handle = pglCore({
       settings: {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
@@ -105,6 +105,14 @@ async function run(body, internal) {
         getOrder: ref => db.orders.find(o => o.ref === ref) || null,
         insertOrder: o => { db.orders.push(o); db.dirty.add(o.ref); },
         updateOrder: (ref, patch) => { Object.assign(db.orders.find(o => o.ref === ref), patch); db.dirty.add(ref); },
+        deleteOrder: ref => {
+          db.orders = db.orders.filter(o => o.ref !== ref);
+          db.dirty.delete(ref);
+          db.deleted.add(ref);
+          const before = db.log.length;
+          db.log = db.log.filter(e => e.ref !== ref);
+          if (db.log.length !== before) db.logPurged = true;
+        },
         appendLog: e => { db.log.push(e); db.newLog.push(e); },
         listLog: ref => ref ? db.log.filter(e => e.ref === ref) : db.log
       },
@@ -116,7 +124,13 @@ async function run(body, internal) {
     const out = handle(body, internal);
     const cmds = [];
     db.dirty.forEach(ref => cmds.push(['HSET', P + ':orders', ref, JSON.stringify(db.orders.find(o => o.ref === ref))]));
-    if (db.newLog.length) cmds.push(['RPUSH', P + ':log', ...db.newLog.map(e => JSON.stringify(e))]);
+    db.deleted.forEach(ref => { cmds.push(['HDEL', P + ':orders', ref]); cmds.push(['DEL', P + ':img:' + ref]); });
+    if (db.logPurged) {
+      cmds.push(['DEL', P + ':log']);
+      if (db.log.length) cmds.push(['RPUSH', P + ':log', ...db.log.map(e => JSON.stringify(e))]);
+    } else if (db.newLog.length) {
+      cmds.push(['RPUSH', P + ':log', ...db.newLog.map(e => JSON.stringify(e))]);
+    }
     if (cmds.length) await redis(cmds);
     return out;
   } finally {

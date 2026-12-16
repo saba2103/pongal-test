@@ -174,6 +174,58 @@ function pglCore(env) {
       });
     },
 
+    adminUpdateOrder: function (p) {
+      requireKey(p.key, 'admin');
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o) throw err('notfound', 'Booking not found');
+        var door = p.door != null ? doorLabel(p.door) : o.door;
+        if (!doorKey(door) || doorKey(door).length > 8) throw err('input', 'Enter a flat number, like A123');
+        var name = p.name != null ? str(p.name, 40) : o.name;
+        if (name.length < 1) throw err('input', 'Enter a name');
+        var phone = p.phone != null ? String(p.phone).replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^0/, '') : (o.phone || '');
+        if (/^[6-9]\d{9}$/.test(phone)) phone = '91' + phone;
+        if (phone && !/^\d{10,15}$/.test(phone)) throw err('input', 'Enter a valid 10-digit WhatsApp number');
+        var teens = p.teens != null ? Math.floor(+p.teens || 0) : (+o.teens || 0);
+        var kids = p.kids != null ? Math.floor(+p.kids || 0) : (+o.kids || 0);
+        var meals = p.adults != null ? (Math.floor(+p.adults || 0) + teens + kids) : (p.meals != null ? Math.floor(+p.meals || 0) : (+o.meals || 0));
+        if (meals < 0 || meals > 50 || teens < 0 || kids < 0 || teens + kids > meals) throw err('input', 'Check the plate counts');
+        var contribution = p.contribution != null ? Math.floor(+p.contribution || 0) : (+o.contribution || 0);
+        if (contribution < 0 || contribution > 500000) throw err('input', 'Check the contribution amount');
+        var calcAmt = (meals - kids - teens) * S.mealPrice + teens * tp() + contribution;
+        var amount = (p.amount != null && p.amount !== '' && isFinite(+p.amount)) ? Math.round(+p.amount) : calcAmt;
+        if (amount < 0 || (meals === 0 && contribution === 0 && amount === 0)) throw err('input', 'Booking needs plates or a contribution');
+        var used = p.used != null ? Math.floor(+p.used || 0) : (+o.used || 0);
+        if (used < 0 || used > meals) throw err('input', 'Served meals must be between 0 and ' + meals);
+        var status = p.status || o.status;
+        if (['paid', 'pending', 'cancelled'].indexOf(status) < 0) throw err('input', 'Bad status');
+        var oldAutoNote = noteFor(o.ref, o.door, o.name);
+        var rawNote = p.note != null ? str(p.note, 60) : o.note;
+        var note = (!rawNote || rawNote === oldAutoNote) ? noteFor(o.ref, door, name) : rawNote;
+        var patch = {
+          door: door, doorKey: doorKey(door), name: name, phone: phone,
+          meals: meals, teens: teens, kids: kids, contribution: contribution,
+          amount: amount, used: used, status: status, note: note
+        };
+        if (status === 'paid' && o.status !== 'paid') { patch.paidAt = env.now(); patch.paidBy = str(p.by, 30); }
+        else if (status !== 'paid' && o.status === 'paid') { patch.paidAt = ''; patch.paidBy = ''; }
+        env.store.updateOrder(o.ref, patch);
+        for (var k in patch) o[k] = patch[k];
+        log(o, 'edited', meals, 'admin', p.by, door + ' · ' + name + ' · Rs ' + amount);
+        return { order: adminOrder(o) };
+      });
+    },
+
+    adminDeleteOrder: function (p) {
+      requireKey(p.key, 'admin');
+      return env.withLock(function () {
+        var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
+        if (!o) throw err('notfound', 'Booking not found');
+        env.store.deleteOrder(o.ref);
+        return { deleted: o.ref };
+      });
+    },
+
     // Called by the SMS forwarder on the phone that receives the money (or the
     // Gmail alert script). Marks the matching waiting booking paid, no desk needed.
     ingestCredit: function (p) {
