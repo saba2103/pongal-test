@@ -227,15 +227,16 @@ main{max-width:1040px;padding:18px 16px 72px}
   <div class="in">
     <a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a>
     <span class="sp"></span>
-    <small id="stamp" class="stamp"></small>
-    <button class="btn line small" type="button" id="refresh">
+    <small id="stamp" class="stamp hidden"></small>
+    <button class="btn line small hidden" type="button" id="refresh">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span>Refresh</span>
     </button>
+    <button class="btn line small hidden" type="button" id="logout">Lock</button>
   </div>
 </header>
 
-<nav class="tabbar" aria-label="Dashboard sections">
+<nav class="tabbar hidden" id="tabbar" aria-label="Dashboard sections">
   <div class="tabbar-in" role="tablist">
     <button type="button" role="tab" id="tab-bookings" data-tab="bookings" aria-controls="p-bookings" aria-selected="true">Bookings</button>
     <button type="button" role="tab" id="tab-stats" data-tab="stats" aria-controls="p-stats" aria-selected="false">Stats</button>
@@ -244,6 +245,17 @@ main{max-width:1040px;padding:18px 16px 72px}
 </nav>
 
 <main>
+  <section id="login" class="card" style="max-width:420px;margin:28px auto">
+    <h2>Dashboard</h2>
+    <p class="muted" style="margin-top:6px">Enter the dashboard PIN.</p>
+    <form id="login-f">
+      <div class="field"><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></div>
+      <p class="err" id="login-err"></p>
+      <button class="btn primary wide" id="login-btn" style="margin-top:12px">Open</button>
+    </form>
+  </section>
+
+  <div id="app" class="hidden">
   <!-- ==================== TAB 1: BOOKINGS ==================== -->
   <section id="p-bookings" role="tabpanel" aria-labelledby="tab-bookings">
     <div class="b-controls">
@@ -340,6 +352,7 @@ main{max-width:1040px;padding:18px 16px 72px}
       <div id="acc-day-list"></div>
     </div>
   </section>
+  </div>
 </main>
 
 <script src="config.js"></script>
@@ -351,6 +364,8 @@ main{max-width:1040px;padding:18px 16px 72px}
   const qKey = new URLSearchParams(location.search).get('k') || '';
   const num = n => Number(n || 0).toLocaleString('en-IN');
 
+  let key = qKey || localStorage.getItem('pgl-dash') || '';
+  let unlocked = false;
   let curTab = 'bookings';
   let orders = [];
   let mealPrice = C.mealPrice || 399;
@@ -791,6 +806,7 @@ main{max-width:1040px;padding:18px 16px 72px}
   }
 
   async function loadStats(fresh) {
+    if (!unlocked) return;
     if (fresh) Object.keys(stMem).forEach(k => delete stMem[k]);
     if ($('#st-body').classList.contains('hidden')) {
       $('#st-state').innerHTML = `<div class="card"><p class="muted">Loading visitor stats…</p></div>`;
@@ -798,7 +814,7 @@ main{max-width:1040px;padding:18px 16px 72px}
     try {
       let d = !fresh && stMem[stRange];
       if (!d) {
-        const u = `/api/pgl?stats=1&range=${encodeURIComponent(stRange)}${qKey ? '&k=' + encodeURIComponent(qKey) : ''}${fresh ? '&fresh=1' : ''}`;
+        const u = `/api/pgl?stats=1&range=${encodeURIComponent(stRange)}${key ? '&k=' + encodeURIComponent(key) : ''}${fresh ? '&fresh=1' : ''}`;
         const r = await fetch(u);
         d = await r.json();
         if (d && d.ok) stMem[stRange] = d;
@@ -835,10 +851,33 @@ main{max-width:1040px;padding:18px 16px 72px}
     }
   }
 
-  // ---------- Data loading & refresh ----------
+  // ---------- Lock / Unlock & Data loading ----------
+  function setLocked(locked) {
+    $('#login').classList.toggle('hidden', !locked);
+    ['#app', '#tabbar', '#refresh', '#logout', '#stamp'].forEach(s => $(s).classList.toggle('hidden', locked));
+    if (locked) {
+      orders = [];
+      ordersLoaded = false;
+      statsLoaded = false;
+      Object.keys(stMem).forEach(k => delete stMem[k]);
+      $('#stamp').textContent = '';
+      $('#b-list').innerHTML = '';
+      $('#acc-metrics').innerHTML = '';
+      $('#acc-dates').innerHTML = '';
+      $('#acc-day-sum').innerHTML = '';
+      $('#acc-day-list').innerHTML = '';
+      $('#st-body').classList.add('hidden');
+      $('#st-state').innerHTML = '';
+    }
+  }
+
   async function loadOrders() {
     try {
-      const r = await api('dashboardList', qKey ? { key: qKey } : {});
+      const r = await api('dashboardList', { key });
+      unlocked = true;
+      localStorage.setItem('pgl-dash', key);
+      $('#login-err').textContent = '';
+      setLocked(false);
       orders = r.orders || [];
       if (r.mealPrice) mealPrice = r.mealPrice;
       if (r.teenPrice != null) teenPrice = r.teenPrice;
@@ -848,12 +887,23 @@ main{max-width:1040px;padding:18px 16px 72px}
       }
       renderBookings();
       renderAccounts();
+      if (curTab === 'stats' && !statsLoaded) loadStats(false);
+      return true;
     } catch (e) {
-      toast(e.message, 'bad');
+      if (e.code === 'auth') {
+        unlocked = false;
+        localStorage.removeItem('pgl-dash');
+        setLocked(true);
+        $('#login-err').textContent = e.message;
+      } else {
+        toast(e.message, 'bad');
+      }
+      return false;
     }
   }
 
   async function refreshAll(manual) {
+    if (!unlocked) return;
     const btn = $('#refresh');
     btn.disabled = true;
     btn.classList.add('spin');
@@ -862,7 +912,7 @@ main{max-width:1040px;padding:18px 16px 72px}
         loadOrders(),
         (curTab === 'stats' || statsLoaded) ? loadStats(true) : Promise.resolve()
       ]);
-      if (manual) toast('Dashboard refreshed');
+      if (manual && unlocked) toast('Dashboard refreshed');
     } finally {
       btn.disabled = false;
       btn.classList.remove('spin');
@@ -877,9 +927,33 @@ main{max-width:1040px;padding:18px 16px 72px}
     $('#p-bookings').classList.toggle('hidden', t !== 'bookings');
     $('#p-stats').classList.toggle('hidden', t !== 'stats');
     $('#p-accounts').classList.toggle('hidden', t !== 'accounts');
-    if (t === 'stats' && !statsLoaded) loadStats(false);
+    if (unlocked && t === 'stats' && !statsLoaded) loadStats(false);
     if (pushHash) history.replaceState(null, '', '#' + t);
   }
+
+  $('#login-f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = $('#pin').value.trim();
+    if (!v) { $('#login-err').textContent = 'Enter the PIN'; $('#pin').focus(); return; }
+    const btn = $('#login-btn');
+    btn.disabled = true; btn.textContent = 'Opening…';
+    $('#login-err').textContent = '';
+    key = v;
+    const ok = await loadOrders();
+    btn.disabled = false; btn.textContent = 'Open';
+    if (!ok) $('#pin').focus();
+  });
+
+  $('#logout').addEventListener('click', () => {
+    key = '';
+    unlocked = false;
+    localStorage.removeItem('pgl-dash');
+    $('#pin').value = '';
+    $('#login-err').textContent = '';
+    if (location.search.includes('k=')) history.replaceState(null, '', location.pathname + location.hash);
+    setLocked(true);
+    $('#pin').focus();
+  });
 
   $$('.tabbar [data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab, true)));
   window.addEventListener('hashchange', () => {
@@ -930,10 +1004,9 @@ main{max-width:1040px;padding:18px 16px 72px}
     loadStats(false);
   }));
 
-  renderBookings();
   const initHash = location.hash.slice(1);
   if (['bookings', 'stats', 'accounts'].includes(initHash)) switchTab(initHash, false);
-  loadOrders();
+  if (key) loadOrders();
 })();
 </script>
 </body>
