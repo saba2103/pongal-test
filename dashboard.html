@@ -204,7 +204,7 @@ main{max-width:1040px;padding:18px 16px 72px}
 .bar.zero .bar-uv{height:0!important}
 .axis{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .panels{display:grid;gap:14px;margin-top:14px}
-@media(min-width:680px){.panels{grid-template-columns:1fr 1fr}.chart-card{padding:22px 24px 18px}.kpi{padding:18px 20px}}
+@media(min-width:680px){.panels{grid-template-columns:1fr 1fr}.panel.wide{grid-column:1/-1}.chart-card{padding:22px 24px 18px}.kpi{padding:18px 20px}}
 .panel{margin-top:0;padding:18px 16px}
 @media(min-width:680px){.panel{padding:20px 22px}}
 .panel-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
@@ -319,9 +319,13 @@ main{max-width:1040px;padding:18px 16px 72px}
       </div>
 
       <div class="panels">
-        <div class="card panel">
+        <div class="card panel wide">
           <div class="panel-h"><h3>Pages</h3><span>Visitors · Views</span></div>
           <div id="p-pages"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-h"><h3>Countries</h3><span>Visitors</span></div>
+          <div id="p-ctry"></div>
         </div>
         <div class="card panel">
           <div class="panel-h"><h3>Devices</h3><span>Visitors</span></div>
@@ -739,6 +743,20 @@ main{max-width:1040px;padding:18px 16px 72px}
     '/404': 'Not found (404)'
   };
   const DEV_NAMES = { mobile: 'Phone', desktop: 'Desktop / laptop', tablet: 'Tablet' };
+  const regionNames = typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+  function countryLabel(k) {
+    const c = String(k || '').trim();
+    if (!c) return 'Unknown';
+    if (c.toLowerCase() === 'others') return 'Other countries';
+    const up = c.toUpperCase();
+    if (/^[A-Z]{2}$/.test(up)) {
+      const flag = String.fromCodePoint(127397 + up.charCodeAt(0), 127397 + up.charCodeAt(1));
+      let name = up;
+      try { if (regionNames) name = regionNames.of(up) || up; } catch (e) { }
+      return `${flag} ${name}`;
+    }
+    return c;
+  }
   let stRange = '7d';
   const stMem = {};
   let statsLoaded = false;
@@ -815,7 +833,7 @@ main{max-width:1040px;padding:18px 16px 72px}
       let d = !fresh && stMem[stRange];
       if (!d) {
         const u = `/api/pgl?stats=1&range=${encodeURIComponent(stRange)}${key ? '&k=' + encodeURIComponent(key) : ''}${fresh ? '&fresh=1' : ''}`;
-        const r = await fetch(u);
+        const r = await fetch(u, { cache: 'no-store' });
         d = await r.json();
         if (d && d.ok) stMem[stRange] = d;
       }
@@ -843,6 +861,7 @@ main{max-width:1040px;padding:18px 16px 72px}
       }
       renderChart(d);
       renderStatList($('#p-pages'), d.pages, { showViews: true, label: k => k || '/', sub: k => PAGE_NAMES[k] || '' });
+      renderStatList($('#p-ctry'), d.countries, { label: countryLabel });
       renderStatList($('#p-dev'), d.devices, { label: k => DEV_NAMES[String(k).toLowerCase()] || (k ? k[0].toUpperCase() + k.slice(1) : 'Unknown') });
       renderStatList($('#p-ref'), d.referrers, { label: k => (!k || k === '(direct)' || k === '(none)') ? 'Direct / WhatsApp' : k });
       renderStatList($('#p-os'), d.systems, { label: k => k || 'Other' });
