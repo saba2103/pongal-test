@@ -42,7 +42,7 @@ main{max-width:960px;padding-top:22px}
 .bar.zero .bar-uv{height:0!important}
 .axis{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .panels{display:grid;gap:14px;margin-top:14px}
-@media(min-width:680px){.panels{grid-template-columns:1fr 1fr}.chart-card{padding:22px 24px 18px}.kpi{padding:18px 20px}}
+@media(min-width:680px){.panels{grid-template-columns:1fr 1fr}.panel.wide{grid-column:1/-1}.chart-card{padding:22px 24px 18px}.kpi{padding:18px 20px}}
 .panel{margin-top:0;padding:18px 16px}
 @media(min-width:680px){.panel{padding:20px 22px}}
 .panel-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
@@ -106,9 +106,14 @@ main{max-width:960px;padding-top:22px}
     </section>
 
     <div class="panels">
-      <section class="card panel" aria-labelledby="p-pages-h">
+      <section class="card panel wide" aria-labelledby="p-pages-h">
         <div class="panel-h"><h2 id="p-pages-h">Pages</h2><span>Visitors · Views</span></div>
         <div id="p-pages"></div>
+      </section>
+
+      <section class="card panel" aria-labelledby="p-ctry-h">
+        <div class="panel-h"><h2 id="p-ctry-h">Countries</h2><span>Visitors</span></div>
+        <div id="p-ctry"></div>
       </section>
 
       <section class="card panel" aria-labelledby="p-dev-h">
@@ -129,7 +134,7 @@ main{max-width:960px;padding-top:22px}
   </div>
 
   <p class="foot-note">
-    <span>Cookieless, anonymous counts via Vercel Web Analytics · Opening <code>/stats</code>, <code>/admin</code> or <code>/scan</code> is not counted.</span>
+    <span>Cookieless, anonymous counts via Vercel Web Analytics · Opening <code>/stats</code>, <code>/dashboard</code>, <code>/admin</code> or <code>/scan</code> is not counted.</span>
     <a class="home-link" href="/">Festival site →</a>
   </p>
 </main>
@@ -151,6 +156,20 @@ main{max-width:960px;padding-top:22px}
     '/404': 'Not found (404)'
   };
   const DEV_NAMES = { mobile: 'Phone', desktop: 'Desktop / laptop', tablet: 'Tablet' };
+  const regionNames = typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+  function countryLabel(k) {
+    const c = String(k || '').trim();
+    if (!c) return 'Unknown';
+    if (c.toLowerCase() === 'others') return 'Other countries';
+    const up = c.toUpperCase();
+    if (/^[A-Z]{2}$/.test(up)) {
+      const flag = String.fromCodePoint(127397 + up.charCodeAt(0), 127397 + up.charCodeAt(1));
+      let name = up;
+      try { if (regionNames) name = regionNames.of(up) || up; } catch (e) { }
+      return `${flag} ${name}`;
+    }
+    return c;
+  }
 
   let range = '7d';
   const mem = {};
@@ -230,7 +249,7 @@ main{max-width:960px;padding-top:22px}
       let d = !fresh && mem[range];
       if (!d) {
         const u = `/api/pgl?stats=1&range=${encodeURIComponent(range)}${qKey ? '&k=' + encodeURIComponent(qKey) : ''}${fresh ? '&fresh=1' : ''}`;
-        const r = await fetch(u);
+        const r = await fetch(u, { cache: 'no-store' });
         d = await r.json();
         if (d && d.ok) mem[range] = d;
       }
@@ -266,6 +285,9 @@ main{max-width:960px;padding-top:22px}
         showViews: true,
         label: k => k || '/',
         sub: k => PAGE_NAMES[k] || ''
+      });
+      renderList($('#p-ctry'), d.countries, {
+        label: countryLabel
       });
       renderList($('#p-dev'), d.devices, {
         label: k => DEV_NAMES[String(k).toLowerCase()] || (k ? k[0].toUpperCase() + k.slice(1) : 'Unknown')

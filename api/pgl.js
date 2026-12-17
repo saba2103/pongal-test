@@ -284,12 +284,12 @@ async function serveStats(req, res) {
     });
   }
   const range = ['24h', '7d', '30d'].includes(q.range) ? q.range : '7d';
-  const cacheKey = P + ':stats:v2:' + range;
+  const cacheKey = P + ':stats:v3:' + range;
   if (URL_ && TOKEN && !q.fresh) {
     try {
       const [cached] = await redis([['GET', cacheKey]]);
       if (cached) {
-        res.setHeader('cache-control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=300');
+        res.setHeader('cache-control', 'no-store');
         return res.status(200).json(JSON.parse(cached));
       }
     } catch (e) { }
@@ -316,10 +316,14 @@ async function serveStats(req, res) {
   }
 
   const base = { projectId, since: since.toISOString(), until: now.toISOString() };
-  const [countRes, seriesRes, pagesRes, devicesRes, refsRes, osRes] = await Promise.all([
-    vaRequest('/v1/query/web-analytics/visits/count', base, token, teamId).catch(() => null),
+  // Note: visits/count truncates `until` to 00:00 UTC day boundary, dropping all of today's visits.
+  // visits/aggregate with `by: 'environment'` (default production filter) returns the true deduplicated
+  // total across the full [since, until] window up to `now`, matching the Vercel Analytics dashboard.
+  const [envRes, seriesRes, pagesRes, countriesRes, devicesRes, refsRes, osRes] = await Promise.all([
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'environment', limit: 5 }, token, teamId).catch(() => null),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by, limit: bucketCount + 5 }, token, teamId),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'requestPath', limit: 12 }, token, teamId),
+    vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'country', limit: 12 }, token, teamId),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'deviceType', limit: 6 }, token, teamId),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'referrerHostname', limit: 8 }, token, teamId),
     vaRequest('/v1/query/web-analytics/visits/aggregate', { ...base, by: 'osName', limit: 6 }, token, teamId)
@@ -343,17 +347,19 @@ async function serveStats(req, res) {
   }
   const series = [...map.values()];
   const pages = vaRows(pagesRes, 'requestPath');
+  const countries = vaRows(countriesRes, 'country');
   const devices = vaRows(devicesRes, 'deviceType');
   const referrers = vaRows(refsRes, 'referrerHostname');
   const systems = vaRows(osRes, 'osName');
-  const rawCount = Array.isArray(countRes && countRes.data) ? (countRes.data[0] || {}) : ((countRes && countRes.data) || {});
+  const envRows = vaRows(envRes, 'environment');
+  const prodRow = envRows.find(r => r.key === 'production');
+  const envUv = prodRow ? prodRow.visitors : envRows.reduce((s, r) => s + r.visitors, 0);
+  const envPv = prodRow ? prodRow.pageviews : envRows.reduce((s, r) => s + r.pageviews, 0);
   const sumPv = series.reduce((s, r) => s + r.pageviews, 0);
   const sumUv = series.reduce((s, r) => s + r.visitors, 0);
   const devPv = devices.reduce((s, r) => s + r.pageviews, 0);
   const devUv = devices.reduce((s, r) => s + r.visitors, 0);
-  const cntUv = rawCount.visitors != null && rawCount.visitors !== '' ? +rawCount.visitors : NaN;
-  const cntPv = rawCount.pageviews != null && rawCount.pageviews !== '' ? +rawCount.pageviews : NaN;
-  const useCount = Number.isFinite(cntPv) && (cntPv > 0 || (sumPv === 0 && devPv === 0));
+  const hasEnv = envRows.length > 0 && (envPv > 0 || (sumPv === 0 && devPv === 0));
   const out = {
     ok: true,
     range,
@@ -362,20 +368,21 @@ async function serveStats(req, res) {
     until: now.toISOString(),
     fetchedAt: now.toISOString(),
     totals: {
-      visitors: useCount && Number.isFinite(cntUv) && cntUv > 0 ? cntUv : (devUv || sumUv),
-      pageviews: useCount ? cntPv : (sumPv || devPv)
+      visitors: hasEnv && envUv > 0 ? envUv : (devUv || sumUv),
+      pageviews: hasEnv ? envPv : (sumPv || devPv)
     },
     series,
     pages,
+    countries,
     devices,
     referrers,
     systems
   };
 
   if (URL_ && TOKEN) {
-    redis([['SET', cacheKey, JSON.stringify(out), 'EX', '180']]).catch(() => {});
+    redis([['SET', cacheKey, JSON.stringify(out), 'EX', '30']]).catch(() => {});
   }
-  res.setHeader('cache-control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=300');
+  res.setHeader('cache-control', 'no-store');
   return res.status(200).json(out);
 }
 
