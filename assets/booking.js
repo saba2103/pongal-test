@@ -57,7 +57,14 @@
 
 .bk-md-mob{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .bk-md-desk{display:none}
-.bk-md-ol{list-style:none;margin:0;padding:20px;display:flex;flex-direction:column;gap:18px}
+.bk-mob-qr{padding:18px 20px 14px}
+.bk-qr-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 16px 14px;background:#fff;border:1px solid #e7dcc6;border-radius:18px;text-align:center}
+.bk-qr-card svg{width:168px;height:168px;display:block}
+.bk-qr-t1{margin:0;font:700 15px/1.35 Figtree,sans-serif;color:#262d26}
+.bk-qr-t2{margin:2px 0 0;font:400 13px/1.4 Figtree,sans-serif;color:#5f6359}
+.bk-or{display:flex;align-items:center;gap:12px;margin:0 20px;color:#8a6b3c;font:600 13px/1 Figtree,sans-serif}
+.bk-or::before,.bk-or::after{content:"";flex:1;height:1px;background:#e2d8c3}
+.bk-md-ol{list-style:none;margin:0;padding:14px 20px 20px;display:flex;flex-direction:column;gap:18px}
 .bk-md-li{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;row-gap:10px}
 .bk-md-li.tight{row-gap:2px}
 .bk-md-num{width:36px;height:36px;border-radius:50%;background:#fde4b4;color:#304333;display:grid;place-items:center;font:700 16px/1 Figtree,sans-serif}
@@ -90,10 +97,10 @@
   .bk-md-title{font-size:30px;text-wrap:normal}
   .bk-md-mob{display:none}
   .bk-md-desk{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:236px minmax(0,1fr);column-gap:32px;padding:28px 32px 30px}
-  .bk-qr-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px 18px 20px;background:#fff;border:1px solid #e7dcc6;border-radius:20px;text-align:center}
-  .bk-qr-card svg{width:196px;height:196px;display:block}
-  .bk-qr-t1{margin:0;font:700 15.5px/1.35 Figtree,sans-serif;color:#262d26}
-  .bk-qr-t2{margin:2px 0 0;font:400 13.5px/1.4 Figtree,sans-serif;color:#5f6359}
+  .bk-qr-card{gap:14px;padding:22px 18px 20px;border-radius:20px}
+  .bk-qr-card svg{width:196px;height:196px}
+  .bk-qr-t1{font-size:15.5px}
+  .bk-qr-t2{font-size:13.5px}
   .bk-desk-r{display:flex;flex-direction:column;gap:18px;min-width:0}
   .bk-desk-r .bk-md-ol{padding:0;gap:18px}
   .bk-desk-r .bk-md-li{grid-template-columns:32px minmax(0,1fr);column-gap:12px;row-gap:8px}
@@ -133,7 +140,7 @@
   const icoWaBubble = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a7a3d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.4 18.6z"/></svg>';
   const icoClose = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#304333" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
-  // Crisp vector UPI QR in #1f2a22 matching the desktop modal design
+  // Crisp vector UPI QR in #1f2a22 with a 2-module quiet zone so phone screenshots scan reliably
   function upiQrSvg(text, label) {
     if (typeof window.qrcode !== 'function') return '';
     const q = window.qrcode(0, 'M'); q.addData(text); q.make();
@@ -149,7 +156,7 @@
         c += w;
       }
     }
-    return `<svg viewBox="0 0 ${n} ${n}" width="196" height="196" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#ffffff"/><path d="${d}" fill="#1f2a22"/></svg>`;
+    return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" width="196" height="196" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/><path d="${d}" fill="#1f2a22"/></svg>`;
   }
 
   let sheetCleanup = null;
@@ -194,6 +201,16 @@
       </header>
 
       <div class="bk-md-mob">
+        ${qrSvg ? `<div class="bk-mob-qr">
+          <div class="bk-qr-card">
+            ${qrSvg}
+            <div>
+              <p class="bk-qr-t1">Scan or screenshot to pay ${esc(amt)}</p>
+              <p class="bk-qr-t2">Open from gallery in GPay, PhonePe or Paytm</p>
+            </div>
+          </div>
+        </div>
+        <div class="bk-or" role="separator"><span>or</span></div>` : ''}
         <ol class="bk-md-ol">
           <li class="bk-md-li">
             <span class="bk-md-num" aria-hidden="true">1</span>
