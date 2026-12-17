@@ -1,0 +1,39 @@
+{
+  "id": "/dashboard",
+  "name": "Sankranti Sangamam · Dashboard",
+  "short_name": "SS27 Dashboard",
+  "description": "Live bookings, visitor analytics and accounts for Sankranti Sangamam 2027.",
+  "start_url": "/dashboard",
+  "scope": "/dashboard",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf8ec",
+  "theme_color": "#fdf8ec",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://sankrantisangamam2027.vercel.app/dashboard-manifest.json"
+    }
+  ],
+  "icons": [
+    {
+      "src": "/assets/img/dashboard-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/dashboard-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/dashboard-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
