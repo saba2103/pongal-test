@@ -114,9 +114,19 @@ function pglCore(env) {
     env.store.appendLog(e);
   }
 
+  var TEMPLATE_KEYS = ['coupon', 'reminder', 'thanks', 'paymentFollowup', 'residentHelp'];
+  function getTemplates() {
+    var raw = (env.store.getTemplates && env.store.getTemplates()) || {}, out = {};
+    for (var i = 0; i < TEMPLATE_KEYS.length; i++) {
+      var k = TEMPLATE_KEYS[i];
+      if (typeof raw[k] === 'string' && raw[k].trim()) out[k] = raw[k];
+    }
+    return out;
+  }
+
   var actions = {
     config: function () {
-      var out = { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode };
+      var out = { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode, templates: getTemplates() };
       if (upi()) out.upiId = upi();
       return out;
     },
@@ -167,7 +177,7 @@ function pglCore(env) {
       var out = publicOrder(o);
       if (o.status === 'paid' && +o.meals > 0) out.token = tokenFor(o);
       out.phone = o.phone || '';
-      var res = { order: out };
+      var res = { order: out, templates: getTemplates() };
       if (upi()) res.upiId = upi();
       return res;
     },
@@ -189,7 +199,26 @@ function pglCore(env) {
     adminList: function (p) {
       requireKey(p.key, 'admin');
       var info = nextTokenInfo();
-      return { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo };
+      return { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo, templates: getTemplates() };
+    },
+
+    adminSetTemplates: function (p) {
+      requireKey(p.key, 'admin');
+      var src = (p && p.templates && typeof p.templates === 'object') ? p.templates : {};
+      return env.withLock(function () {
+        var cur = getTemplates(), next = {};
+        for (var i = 0; i < TEMPLATE_KEYS.length; i++) {
+          var k = TEMPLATE_KEYS[i];
+          var val = Object.prototype.hasOwnProperty.call(src, k) ? src[k] : cur[k];
+          if (typeof val === 'string') {
+            var clean = val.replace(/\r\n/g, '\n').replace(/\r/g, '\n').slice(0, 1500);
+            if (clean.trim()) next[k] = clean;
+          }
+        }
+        if (env.store.setTemplates) env.store.setTemplates(next);
+        log({ ref: '', door: '' }, 'templates', 0, 'admin', p.by, 'Updated WhatsApp message templates');
+        return { templates: next };
+      });
     },
 
     adminSetNextToken: function (p) {

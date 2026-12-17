@@ -56,6 +56,28 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 .next-bar .nb-ed input{width:96px;min-height:38px;padding:6px 10px;font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:9px}
 .tok-pill{display:inline-block;padding:2px 9px;border-radius:8px;background:#eef3ea;color:var(--olive);font:700 13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;vertical-align:1px}
 .clip-ok{margin:10px auto 0;padding:8px 12px;border-radius:10px;background:var(--okbg);color:var(--ok);font-size:13.5px;font-weight:700;text-align:center}
+dialog.wide-dlg{max-width:min(560px,95vw)}
+.tpl-wrap{text-align:left;display:grid;gap:12px;margin-top:10px}
+.tpl-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-ms-overflow-style:none}
+.tpl-tabs::-webkit-scrollbar{display:none}
+.tpl-tab{flex:none;min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:600 13.5px/1 var(--sans);color:var(--ink);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.tpl-tab[aria-selected=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.tpl-dot{width:6px;height:6px;border-radius:50%;background:var(--terra)}
+.tpl-tab[aria-selected=true] .tpl-dot{background:#f7d5bd}
+.tpl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tpl-hint{font-size:13px;line-height:1.4;color:var(--muted);margin:0;flex:1;min-width:190px}
+.tpl-stat{display:inline-flex;align-items:center;gap:8px}
+.tpl-badge{font:700 11.5px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.tpl-badge.custom{background:#fae9dd;color:#8c4223}
+.tpl-ta{width:100%;min-height:168px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:500 14.5px/1.48 var(--sans);color:var(--ink);resize:vertical;box-sizing:border-box}
+.tpl-ta:focus{outline:none;border-color:var(--terra)}
+.tpl-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tpl-chips-lbl{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.tpl-chip{border:1px solid #dfd7c5;background:var(--soft);color:var(--olive);border-radius:8px;padding:4px 8px;font:700 12.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.tpl-chip:hover{background:#e9e3d4;border-color:var(--olive)}
+.tpl-prev-box{background:#eef5ec;border:1px solid #cfe0cb;border-radius:12px;padding:11px 13px}
+.tpl-prev-lbl{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--olive);margin:0 0 6px}
+.tpl-prev{margin:0;font:400 13.5px/1.48 var(--sans);color:var(--ink);white-space:pre-line;word-break:break-word}
 </style>
 </head>
 <body>
@@ -70,7 +92,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
   </section>
 
   <section id="app" class="hidden">
-    <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
+    <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="tpl-btn" type="button">Templates</button><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
     <div class="next-bar" id="next-bar">
       <div class="nb-l"><span class="nb-lbl">Next coupon no.</span><b class="nb-val" id="nb-val">001</b><span class="nb-sub">Assigned when a feast booking is marked paid</span></div>
       <div class="nb-ed" id="nb-view"><button class="btn line small" type="button" id="nb-edit">Edit</button></div>
@@ -96,6 +118,7 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 <dialog id="dlg"><div id="dlg-body"></div><div class="row" id="dlg-foot" style="margin-top:14px;justify-content:flex-end"><button class="btn line small" onclick="dlg.close()">Close</button></div></dialog>
 
 <script src="config.js"></script>
+<script src="content/messages.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script src="assets/coupon-art.js"></script>
@@ -150,6 +173,7 @@ $('#login-f').onsubmit = async e => {
 };
 $('#logout').onclick = () => { localStorage.removeItem('pgl-admin'); location.reload(); };
 $('#reload').onclick = () => load();
+$('#tpl-btn').onclick = () => openTemplates();
 $('#search').oninput = render;
 $('#sections').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; section = b.dataset.sec; localStorage.setItem('pgl-sec', section); render(); };
 $('#views').onclick = e => { const b = e.target.closest('[data-view]'); if (!b) return; view = b.dataset.view; if (view === 'table' && tab === 'pending') tab = 'all'; render(); if (view === 'log') loadLog(); };
@@ -162,6 +186,7 @@ async function load(fromLogin) {
     const res = await api('adminList', { key });
     orders = res.orders;
     setNextNo(res);
+    if (res.templates && window.PGLMessages) PGLMessages.setOverrides(res.templates);
     localStorage.setItem('pgl-admin', key);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
     render(); if (view === 'log') loadLog();
@@ -210,7 +235,7 @@ function render() {
     return;
   }
   if (view === 'log') {
-    const what = l => ({ created: 'Booked', edited: 'Edited details', nexttoken: 'Set next coupon #', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', 'whatsapp:couponremind': 'Reminder coupon sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
+    const what = l => ({ created: 'Booked', edited: 'Edited details', nexttoken: 'Set next coupon #', templates: 'Updated message templates', 'status:paid': 'Marked paid', 'status:pending': 'Moved back to waiting', 'status:cancelled': 'Cancelled', served: `Served ${l.count} meal${+l.count === 1 ? '' : 's'}`, 'credit:unmatched': '⚠ Payment not matched', whatsapp: 'Coupon sent on WhatsApp', 'whatsapp:thanks': 'Thank-you sent on WhatsApp', 'whatsapp:remind': 'Payment reminder sent', 'whatsapp:couponremind': 'Reminder coupon sent', saidpaid: 'Resident said paid', phone: 'Changed WhatsApp number', 'utr:claimed': 'Resident gave UPI ref' }[l.action] || l.action) + (l.action === 'status:paid' && l.by === 'auto' ? ' (auto)' : '');
     const rows = log.filter(l => !s || [l.ref, String(l.door).replace('-', ''), String(l.by).toUpperCase(), String(l.detail || '').toUpperCase()].some(v => v.includes(s)));
     $('#list').innerHTML = rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Flat</th><th>Ref</th><th>How</th><th>By</th><th>Details</th></tr></thead><tbody>${rows.map(l => `<tr><td data-l="Time">${esc(dateTime(l.time))}</td><td data-l="What"><b>${esc(what(l))}</b></td><td data-l="Flat">${esc(l.door)}</td><td data-l="Ref">${esc(l.ref)}</td><td data-l="How">${esc(l.method === 'qr' ? 'QR scan' : l.method === 'manual' ? 'Flat search' : l.method === 'sms' ? 'Bank SMS' : l.method)}</td><td data-l="By">${esc(l.by)}</td><td data-l="Details" style="max-width:340px;font-size:13px">${esc(l.detail || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted" style="padding:20px 0">No activity yet.</p>`;
     return;
@@ -229,7 +254,111 @@ function render() {
     </div>`).join('') : `<p class="muted" style="padding:20px 0">Nothing here.</p>`;
 }
 
-const dlgFoot = show => { $('#dlg-foot').style.display = show ? '' : 'none'; };
+const dlgFoot = (show, wide) => { $('#dlg-foot').style.display = show ? '' : 'none'; dlg.classList.toggle('wide-dlg', !!wide); };
+
+function openTemplates() {
+  const M = window.PGLMessages;
+  if (!M) return;
+  dlgFoot(false, true);
+  const draft = {};
+  M.meta.forEach(m => { draft[m.id] = M.get(m.id); });
+  let cur = section === 'contrib' ? 'thanks' : 'coupon';
+  const isCustom = id => String(draft[id] || '').replace(/\r\n/g, '\n') !== String(M.defaults[id] || '').replace(/\r\n/g, '\n');
+
+  $('#dlg-body').innerHTML = `<h3 style="text-align:left">Message templates</h3>
+    <p class="muted" style="margin-top:4px;font-size:13.5px;text-align:left">Edit any WhatsApp message below. Saved changes apply immediately across the app (defaults live in <code>content/messages.js</code>).</p>
+    <div class="tpl-wrap">
+      <div class="tpl-tabs" id="tpl-tabs" role="tablist"></div>
+      <div class="tpl-head">
+        <p class="tpl-hint" id="tpl-hint"></p>
+        <div class="tpl-stat">
+          <span class="tpl-badge" id="tpl-badge">Default</span>
+          <button class="btn line small" type="button" id="tpl-reset" style="min-height:30px;padding:4px 10px;font-size:12.5px">Reset to default</button>
+        </div>
+      </div>
+      <textarea class="tpl-ta" id="tpl-ta" rows="7" maxlength="1500" aria-label="Message template"></textarea>
+      <div class="tpl-chips" id="tpl-chips"></div>
+      <div class="tpl-prev-box">
+        <p class="tpl-prev-lbl">Live preview (sample: Navjeet · Flat D194 · 3 meals)</p>
+        <p class="tpl-prev" id="tpl-prev"></p>
+      </div>
+      <p class="err" id="tpl-err" style="margin:0"></p>
+      <div class="row" style="justify-content:flex-end;margin-top:2px">
+        <button class="btn line small" type="button" id="tpl-cancel">Cancel</button>
+        <button class="btn primary small" type="button" id="tpl-save">Save templates</button>
+      </div>
+    </div>`;
+
+  const ta = $('#tpl-ta');
+  const paintStatus = () => {
+    const m = M.meta.find(x => x.id === cur);
+    const cust = isCustom(cur);
+    $('#tpl-tabs').innerHTML = M.meta.map(x => `<button type="button" role="tab" class="tpl-tab" data-id="${x.id}" aria-selected="${x.id === cur}">${esc(x.label)}${isCustom(x.id) ? '<span class="tpl-dot" title="Customized"></span>' : ''}</button>`).join('');
+    $('#tpl-hint').textContent = m ? m.hint : '';
+    const b = $('#tpl-badge');
+    b.textContent = cust ? 'Customized' : 'Default';
+    b.classList.toggle('custom', cust);
+    $('#tpl-reset').disabled = !cust;
+    $('#tpl-prev').textContent = M.render(draft[cur], M.sampleOrder);
+  };
+  const loadTab = id => {
+    cur = id;
+    const m = M.meta.find(x => x.id === cur);
+    ta.value = draft[cur];
+    $('#tpl-chips').innerHTML = `<span class="tpl-chips-lbl">Insert:</span>` + ((m && m.tags) || []).map(t => `<button type="button" class="tpl-chip" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+    paintStatus();
+  };
+
+  $('#tpl-tabs').onclick = e => {
+    const b = e.target.closest('[data-id]');
+    if (!b || b.dataset.id === cur) return;
+    draft[cur] = ta.value;
+    loadTab(b.dataset.id);
+  };
+  ta.oninput = () => {
+    draft[cur] = ta.value;
+    paintStatus();
+  };
+  $('#tpl-chips').onclick = e => {
+    const b = e.target.closest('[data-tag]');
+    if (!b) return;
+    const tag = b.dataset.tag;
+    const start = ta.selectionStart ?? ta.value.length, end = ta.selectionEnd ?? ta.value.length;
+    ta.value = ta.value.slice(0, start) + tag + ta.value.slice(end);
+    draft[cur] = ta.value;
+    ta.focus();
+    const pos = start + tag.length;
+    ta.setSelectionRange(pos, pos);
+    paintStatus();
+  };
+  $('#tpl-reset').onclick = () => {
+    draft[cur] = M.defaults[cur] || '';
+    ta.value = draft[cur];
+    paintStatus();
+  };
+  $('#tpl-cancel').onclick = () => dlg.close();
+  $('#tpl-save').onclick = async () => {
+    draft[cur] = ta.value;
+    const empty = M.meta.find(m => !String(draft[m.id] || '').trim());
+    if (empty) { loadTab(empty.id); $('#tpl-err').textContent = `"${empty.label}" cannot be empty (click Reset to default if needed).`; ta.focus(); return; }
+    const payload = {};
+    M.meta.forEach(m => { payload[m.id] = isCustom(m.id) ? draft[m.id] : ''; });
+    const btn = $('#tpl-save'); btn.disabled = true; btn.textContent = 'Saving…'; $('#tpl-err').textContent = '';
+    try {
+      const r = await api('adminSetTemplates', { key, templates: payload, by });
+      M.setOverrides(r.templates || {});
+      dlg.close();
+      toast('Message templates saved');
+      if (view === 'log') loadLog();
+    } catch (x) {
+      $('#tpl-err').textContent = x.message;
+      btn.disabled = false; btn.textContent = 'Save templates';
+    }
+  };
+
+  loadTab(cur);
+  if (!dlg.open) dlg.showModal();
+}
 
 function openEdit(o) {
   const adults0 = Math.max(0, (+o.meals || 0) - (+o.teens || 0) - (+o.kids || 0));
@@ -338,7 +467,7 @@ $('#list').onclick = async e => {
   if (act === 'remindcoupon') return showCoupon(o, true);
   if (act === 'remind') {
     const pay = new URL(`pay?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
-    const msg = `Vanakkam ${o.name}! 🌾 We couldn't find your payment of ${rupees(o.amount)} for the Sankranti booking (flat ${o.door}, ref ${o.ref}).\n\nIf it didn't go through, please try again here: ${pay}\n\nIf you did pay, just reply with the 12-digit UPI ref from your payment app and we'll sort it out.`;
+    const msg = PGLMessages.format('paymentFollowup', o, { payLink: pay });
     window.open(`https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     try { const r = await api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }); o.remindedAt = r.at; render(); } catch (e) { }
     return;
@@ -354,16 +483,9 @@ $('#list').onclick = async e => {
   } catch (x) { toast(x.message, 'bad'); b.disabled = false; }
 };
 
-// After "Mark paid": opens WhatsApp on this phone with a personal message to the
-// resident. The /t/ link shows their ticket image as the preview in the chat.
-function waMessage(o) {
-  const detail = String(C.mealDetail || 'Sat 9 Jan · 1–3 PM · Event area').replace('1 to 3 PM', '1–3 PM');
-  return `Hi ${o.name}! 🌾\n\nYour payment is confirmed. Thank you! ✅\n\n🎟️ Flat ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}\n📅 ${detail}\n\nPlease show this coupon at the dining entry.\nSee you there. Happy Pongal & Sankranti! ☀️`;
-}
-// Sent closer to the feast with the QR-centred coupon, as a nudge to keep the coupon handy.
-function reminderMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 A quick reminder: the Sangamam feast is on ${C.mealDetail}\n\nYour coupon${o.tokenNo ? ` (#${o.tokenNo})` : ''} for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat. Please keep it handy and show the QR at the dining entry.\n\nSee you there! Happy Pongal!`;
-}
+// All message templates come from content/messages.js + live overrides saved via /admin → Templates.
+const waMessage = o => PGLMessages.format('coupon', o);
+const reminderMessage = o => PGLMessages.format('reminder', o);
 // Step 1 opens their chat with the message (wa.me carries text only).
 // The coupon image is automatically copied to the clipboard on open so it can be pasted directly in WhatsApp;
 // Step 2 also offers one-tap Share (phone) or re-copy / download.
@@ -427,9 +549,7 @@ async function showCoupon(o, reminder) {
   if (!dlg.open) dlg.showModal();
 }
 
-function thanksMessage(o) {
-  return `Vanakkam ${o.name}! 🙏 We received your festival contribution of ${rupees(o.contribution)} (flat ${o.door}).\n\nThank you for helping make Sankranti Sangamam 2027 happen for the whole community. A small thank-you card is coming next in this chat.\n\nHappy Pongal! 🌾`;
-}
+const thanksMessage = o => PGLMessages.format('thanks', o);
 // Same two steps as the coupon, with the thank-you creative instead.
 async function showThanks(o) {
   dlgFoot(true);

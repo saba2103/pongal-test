@@ -27,7 +27,9 @@ const store = {
     }, 0);
     return maxExisting + 1;
   },
-  setNextTokenNo: n => { const d = load(); d.nextTokenNo = Math.max(1, Math.floor(+n || 1)); save(d); }
+  setNextTokenNo: n => { const d = load(); d.nextTokenNo = Math.max(1, Math.floor(+n || 1)); save(d); },
+  getTemplates: () => load().templates || {},
+  setTemplates: t => { const d = load(); d.templates = t || {}; save(d); }
 };
 const handle = pglCore({
   settings: { adminKey: '1111', scannerKey: '2222', dashboardKey: process.env.DASHBOARD_KEY || '3333', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
