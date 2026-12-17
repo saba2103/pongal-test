@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dashboard · Sankranti Sangamam 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fdf8ec">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Figtree:wght@400;500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<!-- Intentionally NO /_vercel/insights/script.js here so opening /dashboard never counts as a site visit -->
+<style>
+:root{
+  --feast-bg:#2b3f1d;
+  --feast-ink:#163b2a;
+  --feast-paper:#fbf5e8;
+  --feast-line:#e2d5bc;
+  --contrib-bg:#7a3a25;
+  --contrib-ink:#6b2f1b;
+  --contrib-paper:#fcf3eb;
+  --contrib-line:#ead4c3;
+  --nav-h:60px;
+}
+.top{position:sticky;top:0;z-index:40;height:var(--nav-h);background:rgba(253,248,236,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1040px;height:100%;padding:0 16px;min-height:0}
+@media(min-width:640px){.top .in{padding:0 22px}}
+.stamp{font-size:12.5px;color:var(--muted);white-space:nowrap}
+@media(max-width:420px){.stamp{display:none}}
+#refresh svg{width:15px;height:15px;flex:none;transition:transform .45s}
+#refresh.spin svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Fixed 3-tab bar right below the sticky navbar */
+.tabbar{position:sticky;top:var(--nav-h);z-index:35;background:rgba(253,248,236,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tabbar-in{max-width:1040px;margin:0 auto;padding:8px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(min-width:640px){.tabbar-in{padding:8px 22px}}
+.tabbar button{min-height:42px;border:0;border-radius:11px;background:var(--soft);color:var(--muted);font:700 15px/1 var(--sans);letter-spacing:.01em;transition:background .18s,color .18s,box-shadow .18s}
+.tabbar button[aria-selected=true]{background:var(--olive);color:#fff;box-shadow:0 3px 10px rgba(48,67,51,.18)}
+
+main{max-width:1040px;padding:18px 16px 72px}
+@media(min-width:640px){main{padding:22px 22px 84px}}
+
+/* ---------- Bookings controls: search + sort dropdown + filter badges ---------- */
+.b-controls{display:grid;gap:12px}
+.b-bar{display:flex;gap:8px;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:0}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.search-wrap input{width:100%;min-height:46px;padding:9px 14px 9px 38px;border:1.5px solid #d9d2c2;border-radius:12px;background:#fff;font-size:15.5px}
+.sort-wrap{position:relative;flex:none}
+.sort-btn{min-height:46px;min-width:46px;padding:0 12px;border:1.5px solid #d9d2c2;border-radius:12px;background:#fff;color:var(--olive);display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px/1 var(--sans)}
+.sort-btn svg{width:18px;height:18px;flex:none}
+.sort-btn[aria-expanded=true],.sort-btn.active{border-color:var(--olive);background:#f3efe4}
+.sort-lbl{display:none}
+@media(min-width:560px){.sort-lbl{display:inline}}
+.sort-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:228px;background:#fff;border:1px solid #dfd7c6;border-radius:14px;box-shadow:0 14px 34px rgba(30,40,30,.16);padding:6px;display:grid;gap:2px}
+.sort-menu button{width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:none;text-align:left;font:600 14px/1.2 var(--sans);color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
+.sort-menu button:hover{background:var(--soft)}
+.sort-menu button[aria-checked=true]{background:#eef3ea;color:var(--olive)}
+.sort-menu button i{font-style:normal;font-weight:800;color:var(--olive);opacity:0}
+.sort-menu button[aria-checked=true] i{opacity:1}
+
+.f-badges{display:flex;gap:7px;flex-wrap:wrap}
+.f-badge{min-height:36px;padding:6px 13px;border-radius:999px;border:1.5px solid #dfd7c5;background:#fff;font:600 13.5px/1 var(--sans);color:var(--ink);display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s}
+.f-badge .cnt{padding:2px 7px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.f-badge[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.f-badge[aria-pressed=true] .cnt{background:rgba(255,255,255,.2);color:#fff}
+.f-badge[data-f="contributions"][aria-pressed=true]{background:var(--contrib-bg);border-color:var(--contrib-bg)}
+.f-badge[data-f="booked"][aria-pressed=true]{background:var(--feast-bg);border-color:var(--feast-bg)}
+.f-badge[data-f="pending"][aria-pressed=true]{background:#9a6308;border-color:#9a6308}
+
+.b-meta{margin-top:12px;font-size:13.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* ---------- Horizontal Coupon Cards (Green = Feast, Brown = Contribution) ---------- */
+.cards-grid{display:grid;gap:12px;margin-top:12px}
+@media(min-width:820px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+
+.hc{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);border-radius:15px;overflow:hidden;box-shadow:0 4px 16px rgba(38,45,38,.06)}
+@media(min-width:420px){.hc{grid-template-columns:106px minmax(0,1fr)}}
+/* Perforation notches on the top & bottom of the stub seam */
+.hc::before,.hc::after{content:"";position:absolute;left:96px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);z-index:3;pointer-events:none}
+@media(min-width:420px){.hc::before,.hc::after{left:106px}}
+.hc::before{top:-7px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.08)}
+.hc::after{bottom:-7px;box-shadow:inset 0 1px 0 rgba(0,0,0,.08)}
+
+.hc-stub{position:relative;padding:13px 10px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;color:#fdf8ec;
+  background-image:radial-gradient(rgba(255,240,210,.13) 1.2px,transparent 1.2px);background-size:14px 14px}
+.hc-stub::after{content:"";position:absolute;top:9px;bottom:9px;right:0;border-right:2px dashed rgba(253,248,236,.32)}
+.hc.feast .hc-stub{background-color:var(--feast-bg)}
+.hc.contrib .hc-stub{background-color:var(--contrib-bg)}
+
+.hc-st-top{font:700 9.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(253,248,236,.76)}
+.hc-st-mid{margin:4px 0;line-height:1}
+.hc.feast .hc-tok{font:700 24px/1 "Space Mono",ui-monospace,monospace;letter-spacing:-.03em;color:#f3c86f}
+.hc.feast .hc-tok.wait{font-size:15px;letter-spacing:.04em;color:rgba(253,248,236,.82)}
+.hc.contrib .hc-icon{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.13);display:grid;place-items:center;color:#f7cfa4;margin:2px auto}
+.hc.contrib .hc-icon svg{width:16px;height:16px}
+.hc-st-flat{display:inline-block;max-width:100%;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.22);font:700 12px/1.2 "Space Mono",ui-monospace,monospace;letter-spacing:.05em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.hc-body{padding:13px 14px 12px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0;border:1px solid;border-left:0;border-radius:0 15px 15px 0}
+.hc.feast .hc-body{background:var(--feast-paper);border-color:var(--feast-line)}
+.hc.contrib .hc-body{background:var(--contrib-paper);border-color:var(--contrib-line)}
+
+.hc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.hc-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.hc-kind{font:800 10.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.hc.feast .hc-kind{color:var(--feast-bg)}
+.hc.contrib .hc-kind{color:var(--contrib-bg)}
+.hc-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font:700 11px/1.3 var(--sans);white-space:nowrap}
+.hc-badge.ok{background:#dff0dd;color:#1b5e2b}
+.hc.contrib .hc-badge.ok{background:#f3dfd5;color:#7a3a25}
+.hc-badge.pend{background:#fbe9c3;color:#875300}
+
+.hc-amt{flex:none;font:600 22px/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hc.feast .hc-amt{color:var(--feast-ink)}
+.hc.contrib .hc-amt{color:var(--contrib-ink)}
+
+.hc-who{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.hc-name{font:700 17.5px/1.22 var(--sans);color:#1d241e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-door{flex:none;font:700 12.5px/1 "Space Mono",ui-monospace,monospace;color:var(--muted)}
+
+.hc-foot{padding-top:7px;border-top:1px solid rgba(140,120,90,.18);display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;line-height:1.35;color:var(--muted)}
+.hc-detail{color:#2e362e;font-weight:500}
+.hc-detail b{font-weight:700;color:var(--feast-ink)}
+.hc.contrib .hc-detail b{color:var(--contrib-ink)}
+.hc-when{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
+
+/* ---------- Accounts tab: 6 metric cards + date strip + day summary + combined list ---------- */
+.acc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:740px){.acc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:350px){.acc-grid{grid-template-columns:1fr}}
+
+.m-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+@media(min-width:640px){.m-card{padding:16px 18px}}
+.m-card.m-overall{background:linear-gradient(155deg,#fff,#f8f1e1);border-color:#dfd3b9}
+.m-card.m-feast{border-top:3px solid var(--feast-bg)}
+.m-card.m-contrib{border-top:3px solid var(--contrib-bg)}
+.m-card.m-pend{border-top:3px solid #c98a1e}
+.m-lbl{font:700 11.5px/1.25 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.m-val{margin-top:5px;font:500 clamp(25px,6vw,34px)/1.05 var(--serif);color:var(--olive);font-variant-numeric:tabular-nums}
+.m-card.m-contrib .m-val{color:var(--contrib-bg)}
+.m-card.m-feast .m-val{color:var(--feast-bg)}
+.m-card.m-pend .m-val{color:#8a5a00}
+.m-splits{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.35;color:var(--muted)}
+.m-split{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+.m-split b{font-weight:700;color:var(--ink)}
+
+.day-sec{margin-top:24px}
+.day-sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.day-sec-h h2{font-size:22px}
+.date-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
+.date-strip::-webkit-scrollbar{display:none}
+.d-pill{flex:none;min-width:94px;padding:9px 13px;border-radius:13px;border:1.5px solid #dfd7c5;background:#fff;text-align:left;transition:background .15s,border-color .15s,color .15s}
+.d-pill .d-top{display:block;font:700 14px/1.2 var(--sans);color:var(--olive)}
+.d-pill .d-sub{display:block;margin-top:3px;font:600 12px/1.2 var(--sans);color:var(--muted);font-variant-numeric:tabular-nums}
+.d-pill[aria-selected=true]{background:var(--olive);border-color:var(--olive)}
+.d-pill[aria-selected=true] .d-top{color:#fff}
+.d-pill[aria-selected=true] .d-sub{color:rgba(255,255,255,.82)}
+
+.day-sum{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 15px;display:grid;gap:12px}
+.day-sum-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.day-sum-top h3{font-size:19px}
+.day-sum-tot{font:700 15px/1.2 var(--sans);color:var(--olive);font-variant-numeric:tabular-nums}
+.day-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:380px){.day-cols{grid-template-columns:1fr}}
+.day-box{border-radius:12px;padding:11px 12px}
+.day-box.feast{background:var(--feast-paper);border:1px solid var(--feast-line)}
+.day-box.contrib{background:var(--contrib-paper);border:1px solid var(--contrib-line)}
+.day-box-k{font:800 10.5px/1.2 var(--sans);letter-spacing:.11em;text-transform:uppercase}
+.day-box.feast .day-box-k{color:var(--feast-bg)}
+.day-box.contrib .day-box-k{color:var(--contrib-bg)}
+.day-box-v{margin-top:5px;font:600 20px/1.1 var(--serif);font-variant-numeric:tabular-nums}
+.day-box.feast .day-box-v{color:var(--feast-ink)}
+.day-box.contrib .day-box-v{color:var(--contrib-ink)}
+.day-box-s{margin-top:4px;font-size:12.5px;color:var(--muted);line-height:1.35}
+
+/* ---------- Stats tab (mirrors /stats) ---------- */
+.st-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.st-head h2{font-size:clamp(26px,6vw,36px)}
+.ranges{display:inline-flex;gap:4px;background:var(--soft);padding:4px;border-radius:999px;border:1px solid var(--line)}
+.ranges button{min-height:36px;padding:0 13px;border:0;border-radius:999px;background:none;font:600 13.5px/1 var(--sans);color:var(--muted)}
+.ranges button[aria-pressed=true]{background:var(--olive);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px}
+.kpi b{display:block;font:500 clamp(26px,6.5vw,36px)/1.05 var(--serif);color:var(--olive);font-variant-numeric:tabular-nums}
+.kpi span{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--muted)}
+@media(max-width:359px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}}
+.chart-card{margin-top:14px;padding:18px 16px 14px}
+.chart-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.chart-top h3{font-size:20px}
+.legend{display:flex;gap:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-uv{background:var(--terra)}
+.legend .l-pv{background:#e7cbb8}
+.focus-line{font-size:13.5px;font-weight:600;color:var(--olive);min-height:20px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;gap:4px;height:164px;padding:8px 0 0;border-bottom:1px solid var(--line)}
+.bars.dense{gap:2px}
+.bar{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;border:0;padding:0;background:none;border-radius:6px 6px 0 0}
+.bar:hover,.bar[aria-current=true]{background:rgba(164,94,64,.07)}
+.bar-pv{position:relative;width:100%;max-width:28px;background:#edd7c7;border-radius:5px 5px 0 0;min-height:2px;display:flex;align-items:flex-end;overflow:hidden;transition:height .25s}
+.bar-uv{width:100%;background:var(--terra);border-radius:4px 4px 0 0;transition:height .25s}
+.bar.zero .bar-pv{background:#ece6d8;height:2px!important}
+.bar.zero .bar-uv{height:0!important}
+.axis{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.panels{display:grid;gap:14px;margin-top:14px}
+@media(min-width:680px){.panels{grid-template-columns:1fr 1fr}.chart-card{padding:22px 24px 18px}.kpi{padding:18px 20px}}
+.panel{margin-top:0;padding:18px 16px}
+@media(min-width:680px){.panel{padding:20px 22px}}
+.panel-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.panel-h h3{font-size:19px}
+.panel-h span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rows-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rows-l li{position:relative;border-radius:10px;background:var(--soft);overflow:hidden;padding:9px 11px}
+.rows-l .fill{position:absolute;inset:0 auto 0 0;background:#eed9c9;pointer-events:none}
+.rows-l .row-in{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rows-l .name{font-weight:600;font-size:14.5px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows-l .name small{font-weight:500;color:var(--muted);margin-left:5px}
+.rows-l .nums{flex:none;font-size:14px;font-weight:700;color:var(--olive);font-variant-numeric:tabular-nums}
+.rows-l .nums small{font-weight:500;color:var(--muted);margin-left:4px;font-size:12.5px}
+.empty{font-size:15px;color:var(--muted);padding:24px 0;text-align:center}
+.demo-tag{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn);font:700 12px/1.2 var(--sans);vertical-align:middle}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a>
+    <span class="sp"></span>
+    <small id="stamp" class="stamp"></small>
+    <button class="btn line small" type="button" id="refresh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      <span>Refresh</span>
+    </button>
+  </div>
+</header>
+
+<nav class="tabbar" aria-label="Dashboard sections">
+  <div class="tabbar-in" role="tablist">
+    <button type="button" role="tab" id="tab-bookings" data-tab="bookings" aria-controls="p-bookings" aria-selected="true">Bookings</button>
+    <button type="button" role="tab" id="tab-stats" data-tab="stats" aria-controls="p-stats" aria-selected="false">Stats</button>
+    <button type="button" role="tab" id="tab-accounts" data-tab="accounts" aria-controls="p-accounts" aria-selected="false">Accounts</button>
+  </div>
+</nav>
+
+<main>
+  <!-- ==================== TAB 1: BOOKINGS ==================== -->
+  <section id="p-bookings" role="tabpanel" aria-labelledby="tab-bookings">
+    <div class="b-controls">
+      <div class="b-bar">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="b-search" placeholder="Search flat, name or coupon #" aria-label="Search bookings">
+        </div>
+        <div class="sort-wrap">
+          <button type="button" class="sort-btn" id="sort-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Sort bookings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+            <span class="sort-lbl" id="sort-lbl">Latest first</span>
+          </button>
+          <div class="sort-menu hidden" id="sort-menu" role="menu" aria-label="Sort order">
+            <button type="button" role="menuitemradio" data-sort="latest" aria-checked="true"><span>Latest first</span><i>✓</i></button>
+            <button type="button" role="menuitemradio" data-sort="oldest" aria-checked="false"><span>Oldest first</span><i>✓</i></button>
+            <button type="button" role="menuitemradio" data-sort="flat-asc" aria-checked="false"><span>Flat number (A → Z)</span><i>✓</i></button>
+            <button type="button" role="menuitemradio" data-sort="flat-desc" aria-checked="false"><span>Flat number (Z → A)</span><i>✓</i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="f-badges" id="b-filters" role="group" aria-label="Filter bookings"></div>
+    </div>
+
+    <div class="b-meta" id="b-meta"></div>
+    <div id="b-list"></div>
+  </section>
+
+  <!-- ==================== TAB 2: STATS ==================== -->
+  <section id="p-stats" class="hidden" role="tabpanel" aria-labelledby="tab-stats">
+    <div class="st-head">
+      <div>
+        <p class="lbl" style="margin-bottom:6px">Sankranti Sangamam 2027</p>
+        <h2>Visitor <em>analytics</em><span id="st-demo" class="demo-tag hidden">Sample preview</span></h2>
+      </div>
+      <div class="ranges" role="group" aria-label="Date range">
+        <button type="button" data-range="24h" aria-pressed="false">24h</button>
+        <button type="button" data-range="7d" aria-pressed="true">7 days</button>
+        <button type="button" data-range="30d" aria-pressed="false">30 days</button>
+      </div>
+    </div>
+
+    <div id="st-state"></div>
+
+    <div id="st-body" class="hidden">
+      <div class="kpis" aria-label="Totals">
+        <div class="kpi"><b id="k-uv">0</b><span>Unique visitors</span></div>
+        <div class="kpi"><b id="k-pv">0</b><span>Page views</span></div>
+        <div class="kpi"><b id="k-mob">—</b><span id="k-mob-l">On phones</span></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-top">
+          <h3>Traffic over time</h3>
+          <div class="legend"><span><i class="l-uv"></i>Visitors</span><span><i class="l-pv"></i>Page views</span></div>
+        </div>
+        <p class="focus-line" id="focus-line"></p>
+        <div class="bars" id="bars" role="list"></div>
+        <div class="axis"><span id="ax-start"></span><span id="ax-mid"></span><span id="ax-end"></span></div>
+      </div>
+
+      <div class="panels">
+        <div class="card panel">
+          <div class="panel-h"><h3>Pages</h3><span>Visitors · Views</span></div>
+          <div id="p-pages"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-h"><h3>Devices</h3><span>Visitors</span></div>
+          <div id="p-dev"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-h"><h3>Sources</h3><span>Visitors</span></div>
+          <div id="p-ref"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-h"><h3>Operating systems</h3><span>Visitors</span></div>
+          <div id="p-os"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: ACCOUNTS ==================== -->
+  <section id="p-accounts" class="hidden" role="tabpanel" aria-labelledby="tab-accounts">
+    <div class="acc-grid" id="acc-metrics"></div>
+
+    <div class="day-sec">
+      <div class="day-sec-h">
+        <h2>Daily <em>breakdown</em></h2>
+      </div>
+      <div class="date-strip" id="acc-dates" role="tablist" aria-label="Activity dates"></div>
+      <div id="acc-day-sum"></div>
+      <div id="acc-day-list"></div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const { C, $, $$, esc, rupees, dateTime, api, toast } = P;
+  const TZ = { timeZone: 'Asia/Kolkata' };
+  const qKey = new URLSearchParams(location.search).get('k') || '';
+  const num = n => Number(n || 0).toLocaleString('en-IN');
+
+  let curTab = 'bookings';
+  let orders = [];
+  let mealPrice = C.mealPrice || 399;
+  let teenPrice = C.teenPrice != null ? C.teenPrice : 199;
+  let bFilter = 'all';
+  let bSort = 'latest';
+  let selDate = '';
+  let ordersLoaded = false;
+
+  const SORT_NAMES = {
+    'latest': 'Latest first',
+    'oldest': 'Oldest first',
+    'flat-asc': 'Flat A → Z',
+    'flat-desc': 'Flat Z → A'
+  };
+
+  // ---------- Helpers ----------
+  const adultsOf = o => Math.max(0, (+o.meals || 0) - (+o.teens || 0) - (+o.kids || 0));
+  const feastAmtOf = o => Math.max(0, (+o.amount || 0) - (+o.contribution || 0));
+  const istDayKey = iso => iso ? new Date(iso).toLocaleDateString('en-CA', TZ) : '';
+  const fmtDayShort = ymd => {
+    if (!ymd || ymd === 'all') return 'All days';
+    const d = new Date(ymd + 'T00:00:00+05:30');
+    return d.toLocaleDateString('en-GB', { ...TZ, weekday: 'short', day: 'numeric', month: 'short' });
+  };
+  const fmtDayLong = ymd => {
+    if (!ymd || ymd === 'all') return 'All days combined';
+    const d = new Date(ymd + 'T00:00:00+05:30');
+    return d.toLocaleDateString('en-GB', { ...TZ, weekday: 'long', day: 'numeric', month: 'long' });
+  };
+
+  function flatSortKey(door) {
+    const k = String(door || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const m = k.match(/^([A-Z]+)(\d+)$/);
+    return m ? m[1].padEnd(4, ' ') + m[2].padStart(6, '0') : k;
+  }
+
+  // Expands bookings into green Feast coupon items & brown Contribution coupon items
+  // so combined feast+contribution bookings appear cleanly with their own amount & theme.
+  function expandItems(list) {
+    const out = [];
+    for (const o of list) {
+      if (+o.meals > 0) {
+        out.push({
+          id: o.ref + ':feast',
+          kind: 'feast',
+          ref: o.ref,
+          tokenNo: o.tokenNo || '',
+          door: o.door || '',
+          name: o.name || '',
+          amount: feastAmtOf(o),
+          meals: +o.meals || 0,
+          adults: adultsOf(o),
+          teens: +o.teens || 0,
+          kids: +o.kids || 0,
+          used: +o.used || 0,
+          togetherContrib: +o.contribution || 0,
+          status: o.status,
+          createdAt: o.createdAt || '',
+          paidAt: o.paidAt || '',
+          day: istDayKey(o.createdAt)
+        });
+      }
+      if (+o.contribution > 0) {
+        out.push({
+          id: o.ref + ':contrib',
+          kind: 'contribution',
+          ref: o.ref,
+          tokenNo: '',
+          door: o.door || '',
+          name: o.name || '',
+          amount: +o.contribution || 0,
+          meals: 0,
+          adults: 0,
+          teens: 0,
+          kids: 0,
+          used: 0,
+          togetherMeals: +o.meals || 0,
+          status: o.status,
+          createdAt: o.createdAt || '',
+          paidAt: o.paidAt || '',
+          day: istDayKey(o.createdAt)
+        });
+      }
+    }
+    return out;
+  }
+
+  const HEART_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C11.5 19 9.5 16.6 6.8 14 4 11.3 2.5 9.1 2.8 6.6 3.1 4 5.4 2.5 7.7 2.9 9.8 3.3 11.2 5.2 12 7.5c.6-3.1 2.3-5.2 4.8-5.6 2.5-.4 4.7 1.3 4.5 4.1-.2 3-2.7 5.7-5.4 8.3-1.8 1.8-3.4 3.9-3.9 6.3Z"/></svg>';
+
+  function guestSplitText(it) {
+    const parts = [];
+    if (it.adults) parts.push(`${it.adults} adult${it.adults === 1 ? '' : 's'}`);
+    if (it.teens) parts.push(`${it.teens} teen${it.teens === 1 ? '' : 's'}`);
+    if (it.kids) parts.push(`${it.kids} kid${it.kids === 1 ? '' : 's'}`);
+    return parts.join(' · ');
+  }
+
+  function renderCard(it) {
+    const isFeast = it.kind === 'feast';
+    const isPaid = it.status === 'paid';
+    if (isFeast) {
+      const tokLabel = isPaid && it.tokenNo ? `#${esc(it.tokenNo)}` : (isPaid ? esc(it.ref) : 'WAIT');
+      const tokCls = isPaid && it.tokenNo ? 'hc-tok' : 'hc-tok wait';
+      const statusPill = isPaid
+        ? `<span class="hc-badge ok">${it.used >= it.meals ? 'Completed' : it.used > 0 ? `${it.used}/${it.meals} entered` : 'Booked'}</span>`
+        : `<span class="hc-badge pend">To be confirmed</span>`;
+      const split = guestSplitText(it);
+      return `<article class="hc feast" aria-label="Feast booking, Flat ${esc(it.door)}, ${esc(it.name)}">
+        <div class="hc-stub">
+          <span class="hc-st-top">${isPaid && it.tokenNo ? 'Token no.' : 'Feast'}</span>
+          <div class="hc-st-mid"><span class="${tokCls}">${tokLabel}</span></div>
+          <span class="hc-st-flat">${esc(it.door)}</span>
+        </div>
+        <div class="hc-body">
+          <div class="hc-top">
+            <div class="hc-tags"><span class="hc-kind">Sangamam feast</span>${statusPill}</div>
+            <div class="hc-amt">${rupees(it.amount)}</div>
+          </div>
+          <div class="hc-who">
+            <div class="hc-name">${esc(it.name)}</div>
+            <span class="hc-door">Flat ${esc(it.door)}</span>
+          </div>
+          <div class="hc-foot">
+            <span class="hc-detail"><b>${it.meals} ${it.meals === 1 ? 'guest' : 'guests'}</b>${split ? ` · ${esc(split)}` : ''}</span>
+            <span class="hc-when">${esc(dateTime(it.createdAt))}</span>
+          </div>
+        </div>
+      </article>`;
+    }
+    const statusPill = isPaid
+      ? `<span class="hc-badge ok">Confirmed</span>`
+      : `<span class="hc-badge pend">To be confirmed</span>`;
+    return `<article class="hc contrib" aria-label="Contribution, Flat ${esc(it.door)}, ${esc(it.name)}">
+      <div class="hc-stub">
+        <span class="hc-st-top">Festival</span>
+        <div class="hc-st-mid"><span class="hc-icon">${HEART_SVG}</span></div>
+        <span class="hc-st-flat">${esc(it.door)}</span>
+      </div>
+      <div class="hc-body">
+        <div class="hc-top">
+          <div class="hc-tags"><span class="hc-kind">Contribution</span>${statusPill}</div>
+          <div class="hc-amt">${rupees(it.amount)}</div>
+        </div>
+        <div class="hc-who">
+          <div class="hc-name">${esc(it.name)}</div>
+          <span class="hc-door">Flat ${esc(it.door)}</span>
+        </div>
+        <div class="hc-foot">
+          <span class="hc-detail"><b>Festival fund</b>${it.togetherMeals ? ' · with feast' : ''}</span>
+          <span class="hc-when">${esc(dateTime(it.createdAt))}</span>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  // ---------- Tab 1: Bookings rendering ----------
+  function renderBookings() {
+    const allItems = expandItems(orders);
+    const counts = {
+      all: allItems.length,
+      contributions: allItems.filter(x => x.kind === 'contribution').length,
+      booked: allItems.filter(x => x.kind === 'feast' && x.status === 'paid').length,
+      pending: allItems.filter(x => x.status === 'pending').length
+    };
+    $('#b-filters').innerHTML = [
+      ['all', 'All'],
+      ['contributions', 'Contributions'],
+      ['booked', 'Booked'],
+      ['pending', 'To be confirmed']
+    ].map(([k, lbl]) => `<button type="button" class="f-badge" data-f="${k}" aria-pressed="${bFilter === k}"><span>${lbl}</span><span class="cnt">${counts[k]}</span></button>`).join('');
+
+    const q = $('#b-search').value.trim().toUpperCase().replace(/[\s#-]/g, '');
+    let list = allItems.filter(it => {
+      if (bFilter === 'contributions' && it.kind !== 'contribution') return false;
+      if (bFilter === 'booked' && !(it.kind === 'feast' && it.status === 'paid')) return false;
+      if (bFilter === 'pending' && it.status !== 'pending') return false;
+      if (!q) return true;
+      return [it.door, it.name, it.tokenNo, it.ref, String(it.amount)].some(v => String(v || '').toUpperCase().replace(/[\s-]/g, '').includes(q));
+    });
+
+    list = list.slice().sort((a, b) => {
+      if (bSort === 'oldest') return (a.createdAt || '').localeCompare(b.createdAt || '');
+      if (bSort === 'flat-asc') return flatSortKey(a.door).localeCompare(flatSortKey(b.door)) || (b.createdAt || '').localeCompare(a.createdAt || '');
+      if (bSort === 'flat-desc') return flatSortKey(b.door).localeCompare(flatSortKey(a.door)) || (b.createdAt || '').localeCompare(a.createdAt || '');
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+
+    $('#sort-lbl').textContent = SORT_NAMES[bSort] || 'Latest first';
+    $('#sort-btn').classList.toggle('active', bSort !== 'latest');
+    $$('#sort-menu [data-sort]').forEach(btn => btn.setAttribute('aria-checked', String(btn.dataset.sort === bSort)));
+
+    const totalShownAmt = list.reduce((s, x) => s + x.amount, 0);
+    $('#b-meta').innerHTML = ordersLoaded
+      ? `<span>Showing <b>${list.length}</b> ${list.length === 1 ? 'entry' : 'entries'} · ${SORT_NAMES[bSort]}</span><span>${list.length ? rupees(totalShownAmt) : ''}</span>`
+      : `<span>Loading bookings…</span>`;
+
+    if (!ordersLoaded) {
+      $('#b-list').innerHTML = `<p class="empty">Loading bookings…</p>`;
+      return;
+    }
+    $('#b-list').innerHTML = list.length
+      ? `<div class="cards-grid">${list.map(renderCard).join('')}</div>`
+      : `<p class="empty">${allItems.length ? 'No entries match your search or filter.' : 'No bookings or contributions yet.'}</p>`;
+  }
+
+  // ---------- Tab 3: Accounts rendering ----------
+  function renderAccounts() {
+    if (!ordersLoaded) {
+      $('#acc-metrics').innerHTML = `<p class="empty" style="grid-column:1/-1">Loading accounts…</p>`;
+      return;
+    }
+    const paid = orders.filter(o => o.status === 'paid');
+    const pend = orders.filter(o => o.status === 'pending');
+
+    // Confirmed amounts & splits
+    let overallAmt = 0, contribAmt = 0, highestContrib = 0, highestDoor = '';
+    let feastAmt = 0, adultsAmt = 0, teensAmt = 0;
+    let bookingsCount = 0, adultsCnt = 0, teensCnt = 0, kidsCnt = 0;
+
+    for (const o of paid) {
+      overallAmt += +o.amount || 0;
+      if (+o.contribution > 0) {
+        contribAmt += +o.contribution;
+        if (+o.contribution > highestContrib) {
+          highestContrib = +o.contribution;
+          highestDoor = o.door || '';
+        }
+      }
+      if (+o.meals > 0) {
+        bookingsCount++;
+        const fAmt = feastAmtOf(o);
+        const ad = adultsOf(o), tn = +o.teens || 0, kd = +o.kids || 0;
+        feastAmt += fAmt;
+        const tPart = Math.min(fAmt, tn * teenPrice);
+        teensAmt += tPart;
+        adultsAmt += (fAmt - tPart);
+        adultsCnt += ad;
+        teensCnt += tn;
+        kidsCnt += kd;
+      }
+    }
+
+    // Pending amounts & counts
+    let pendFeastAmt = 0, pendContribAmt = 0, pendFeastCnt = 0, pendContribCnt = 0;
+    for (const o of pend) {
+      if (+o.meals > 0) { pendFeastCnt++; pendFeastAmt += feastAmtOf(o); }
+      if (+o.contribution > 0) { pendContribCnt++; pendContribAmt += +o.contribution || 0; }
+    }
+    const pendTotalAmt = pendFeastAmt + pendContribAmt;
+    const pendTotalCnt = pendFeastCnt + pendContribCnt;
+    const totalPlates = adultsCnt + teensCnt + kidsCnt;
+
+    $('#acc-metrics').innerHTML = `
+      <article class="m-card m-overall">
+        <div><p class="m-lbl">Overall amount</p><p class="m-val">${rupees(overallAmt)}</p></div>
+        <div class="m-splits">
+          <div class="m-split"><span>Feast</span><b>${rupees(feastAmt)}</b></div>
+          <div class="m-split"><span>Contributions</span><b>${rupees(contribAmt)}</b></div>
+        </div>
+      </article>
+      <article class="m-card m-contrib">
+        <div><p class="m-lbl">Contribution amount</p><p class="m-val">${rupees(contribAmt)}</p></div>
+        <div class="m-splits">
+          <div class="m-split"><span>Highest${highestDoor ? ` (${esc(highestDoor)})` : ''}</span><b>${highestContrib ? rupees(highestContrib) : '—'}</b></div>
+          <div class="m-split"><span>Contributors</span><b>${paid.filter(o => +o.contribution > 0).length}</b></div>
+        </div>
+      </article>
+      <article class="m-card m-feast">
+        <div><p class="m-lbl">Feast amount</p><p class="m-val">${rupees(feastAmt)}</p></div>
+        <div class="m-splits">
+          <div class="m-split"><span>Adults (19+)</span><b>${rupees(adultsAmt)}</b></div>
+          <div class="m-split"><span>Teens (11–18)</span><b>${rupees(teensAmt)}</b></div>
+        </div>
+      </article>
+      <article class="m-card m-feast">
+        <div><p class="m-lbl">Bookings (${num(totalPlates)} guests)</p><p class="m-val">${num(bookingsCount)}</p></div>
+        <div class="m-splits">
+          <div class="m-split"><span>Adults</span><b>${num(adultsCnt)}</b></div>
+          <div class="m-split"><span>Teens</span><b>${num(teensCnt)}</b></div>
+          <div class="m-split"><span>Kids</span><b>${num(kidsCnt)}</b></div>
+        </div>
+      </article>
+      <article class="m-card m-pend">
+        <div><p class="m-lbl">Pending amount</p><p class="m-val">${rupees(pendTotalAmt)}</p></div>
+        <div class="m-splits">
+          <div class="m-split"><span>Feast</span><b>${rupees(pendFeastAmt)}</b></div>
+          <div class="m-split"><span>Contributions</span><b>${rupees(pendContribAmt)}</b></div>
+        </div>
+      </article>
+      <article class="m-card m-pend">
+        <div><p class="m-lbl">Pending confirmation</p><p class="m-val">${num(pendTotalCnt)}</p></div>
+        <div class="m-splits">
+          <div class="m-split"><span>Feast</span><b>${num(pendFeastCnt)}</b></div>
+          <div class="m-split"><span>Contributions</span><b>${num(pendContribCnt)}</b></div>
+        </div>
+      </article>`;
+
+    // Date strip & daily summary + combined list
+    const allItems = expandItems(orders);
+    const byDay = new Map();
+    for (const it of allItems) {
+      const k = it.day || 'unknown';
+      if (!byDay.has(k)) byDay.set(k, []);
+      byDay.get(k).push(it);
+    }
+    const days = [...byDay.keys()].filter(k => k !== 'unknown').sort().reverse();
+    if (!days.length) {
+      $('#acc-dates').innerHTML = '';
+      $('#acc-day-sum').innerHTML = '';
+      $('#acc-day-list').innerHTML = `<p class="empty">No daily entries yet.</p>`;
+      return;
+    }
+    if (!selDate || (selDate !== 'all' && !byDay.has(selDate))) selDate = days[0];
+
+    const pills = days.map(d => {
+      const arr = byDay.get(d) || [];
+      const amt = arr.reduce((s, x) => s + x.amount, 0);
+      return [d, fmtDayShort(d), `${arr.length} · ${rupees(amt)}`];
+    });
+    if (days.length > 1) {
+      const allAmt = allItems.reduce((s, x) => s + x.amount, 0);
+      pills.push(['all', 'All days', `${allItems.length} · ${rupees(allAmt)}`]);
+    }
+    $('#acc-dates').innerHTML = pills.map(([k, top, sub]) =>
+      `<button type="button" role="tab" class="d-pill" data-day="${esc(k)}" aria-selected="${selDate === k}"><span class="d-top">${esc(top)}</span><span class="d-sub">${esc(sub)}</span></button>`
+    ).join('');
+
+    const dayItems = (selDate === 'all' ? allItems : (byDay.get(selDate) || []))
+      .slice()
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+    const dFeast = dayItems.filter(x => x.kind === 'feast');
+    const dContrib = dayItems.filter(x => x.kind === 'contribution');
+    const dFeastPaid = dFeast.filter(x => x.status === 'paid').reduce((s, x) => s + x.amount, 0);
+    const dFeastPend = dFeast.filter(x => x.status === 'pending').reduce((s, x) => s + x.amount, 0);
+    const dGuests = dFeast.reduce((s, x) => s + x.meals, 0);
+    const dContribPaid = dContrib.filter(x => x.status === 'paid').reduce((s, x) => s + x.amount, 0);
+    const dContribPend = dContrib.filter(x => x.status === 'pending').reduce((s, x) => s + x.amount, 0);
+    const dTotal = dayItems.reduce((s, x) => s + x.amount, 0);
+
+    $('#acc-day-sum').innerHTML = `
+      <div class="day-sum">
+        <div class="day-sum-top">
+          <h3>${esc(fmtDayLong(selDate))}</h3>
+          <span class="day-sum-tot">${dayItems.length} ${dayItems.length === 1 ? 'entry' : 'entries'} · ${rupees(dTotal)}</span>
+        </div>
+        <div class="day-cols">
+          <div class="day-box feast">
+            <p class="day-box-k">Bookings</p>
+            <p class="day-box-v">${rupees(dFeastPaid + dFeastPend)}</p>
+            <p class="day-box-s">${dFeast.length} ${dFeast.length === 1 ? 'booking' : 'bookings'} · ${dGuests} ${dGuests === 1 ? 'guest' : 'guests'}${dFeastPend ? ` (${rupees(dFeastPend)} pending)` : ''}</p>
+          </div>
+          <div class="day-box contrib">
+            <p class="day-box-k">Contributions</p>
+            <p class="day-box-v">${rupees(dContribPaid + dContribPend)}</p>
+            <p class="day-box-s">${dContrib.length} ${dContrib.length === 1 ? 'contribution' : 'contributions'}${dContribPend ? ` (${rupees(dContribPend)} pending)` : ''}</p>
+          </div>
+        </div>
+      </div>`;
+
+    $('#acc-day-list').innerHTML = `<div class="cards-grid">${dayItems.map(renderCard).join('')}</div>`;
+  }
+
+  // ---------- Tab 2: Stats (Vercel Web Analytics) ----------
+  const PAGE_NAMES = {
+    '/': 'Festival home & events',
+    '/contribute': 'Contribute',
+    '/pay': 'Feast pay redirect',
+    '/status': 'My booking / coupon',
+    '/404': 'Not found (404)'
+  };
+  const DEV_NAMES = { mobile: 'Phone', desktop: 'Desktop / laptop', tablet: 'Tablet' };
+  let stRange = '7d';
+  const stMem = {};
+  let statsLoaded = false;
+
+  function fmtBucket(b, unit) {
+    const d = new Date(unit === 'hour' ? b : b + 'T00:00:00Z');
+    return unit === 'hour'
+      ? d.toLocaleString('en-IN', { ...TZ, day: 'numeric', month: 'short', hour: 'numeric', hour12: true })
+      : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+  function fmtAxis(b, unit) {
+    const d = new Date(unit === 'hour' ? b : b + 'T00:00:00Z');
+    return unit === 'hour'
+      ? d.toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', hour12: true })
+      : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+  function renderStatList(el, rows, opts = {}) {
+    if (!rows || !rows.length) {
+      el.innerHTML = `<p class="empty" style="padding:8px 0;text-align:left">No visits recorded in this window yet.</p>`;
+      return;
+    }
+    const max = Math.max(1, ...rows.map(r => r.visitors || r.pageviews || 0));
+    const total = rows.reduce((s, r) => s + (r.visitors || 0), 0) || 1;
+    el.innerHTML = `<ul class="rows-l">${rows.map(r => {
+      const raw = r.key || '';
+      const label = opts.label ? opts.label(raw) : (raw || 'Unknown');
+      const sub = opts.sub ? opts.sub(raw) : '';
+      const w = Math.max(2, Math.round(((r.visitors || r.pageviews || 0) / max) * 100));
+      const right = opts.showViews
+        ? `${num(r.visitors)}<small>· ${num(r.pageviews)}</small>`
+        : `${num(r.visitors)}<small>${Math.round((r.visitors / total) * 100)}%</small>`;
+      return `<li><span class="fill" style="width:${w}%"></span><div class="row-in"><span class="name">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="nums">${right}</span></div></li>`;
+    }).join('')}</ul>`;
+  }
+  function renderChart(data) {
+    const series = data.series || [];
+    const bars = $('#bars');
+    bars.classList.toggle('dense', series.length > 14);
+    const maxPv = Math.max(1, ...series.map(s => Math.max(s.pageviews, s.visitors)));
+    bars.innerHTML = series.map((s, i) => {
+      const pvPct = s.pageviews > 0 ? Math.max(6, Math.round((s.pageviews / maxPv) * 100)) : 0;
+      const uvOfPv = s.pageviews > 0 ? Math.min(100, Math.round((s.visitors / s.pageviews) * 100)) : 0;
+      const zero = s.pageviews === 0 && s.visitors === 0;
+      const txt = `${fmtBucket(s.bucket, data.unit)} · ${num(s.visitors)} visitor${s.visitors === 1 ? '' : 's'} · ${num(s.pageviews)} page view${s.pageviews === 1 ? '' : 's'}`;
+      return `<button type="button" class="bar${zero ? ' zero' : ''}" role="listitem" data-i="${i}" data-txt="${esc(txt)}" aria-label="${esc(txt)}"><span class="bar-pv" style="height:${pvPct}%"><span class="bar-uv" style="height:${uvOfPv}%"></span></span></button>`;
+    }).join('');
+    const btns = $$('.bar', bars);
+    const pick = idx => {
+      btns.forEach((b, j) => b.setAttribute('aria-current', String(j === idx)));
+      if (btns[idx]) $('#focus-line').textContent = btns[idx].dataset.txt;
+    };
+    let defIdx = series.length - 1;
+    for (let i = series.length - 1; i >= 0; i--) { if (series[i].pageviews > 0 || series[i].visitors > 0) { defIdx = i; break; } }
+    if (btns.length) pick(defIdx);
+    btns.forEach((b, i) => {
+      b.addEventListener('mouseenter', () => pick(i));
+      b.addEventListener('focus', () => pick(i));
+      b.addEventListener('click', () => pick(i));
+    });
+    if (series.length) {
+      $('#ax-start').textContent = fmtAxis(series[0].bucket, data.unit);
+      $('#ax-mid').textContent = fmtAxis(series[Math.floor(series.length / 2)].bucket, data.unit);
+      $('#ax-end').textContent = fmtAxis(series[series.length - 1].bucket, data.unit);
+    }
+  }
+
+  async function loadStats(fresh) {
+    if (fresh) Object.keys(stMem).forEach(k => delete stMem[k]);
+    if ($('#st-body').classList.contains('hidden')) {
+      $('#st-state').innerHTML = `<div class="card"><p class="muted">Loading visitor stats…</p></div>`;
+    }
+    try {
+      let d = !fresh && stMem[stRange];
+      if (!d) {
+        const u = `/api/pgl?stats=1&range=${encodeURIComponent(stRange)}${qKey ? '&k=' + encodeURIComponent(qKey) : ''}${fresh ? '&fresh=1' : ''}`;
+        const r = await fetch(u);
+        d = await r.json();
+        if (d && d.ok) stMem[stRange] = d;
+      }
+      if (!d.ok) {
+        $('#st-body').classList.add('hidden');
+        $('#st-state').innerHTML = `<div class="card"><p class="err" style="margin-top:0">${esc(d.error || 'Could not load analytics.')}</p></div>`;
+        return;
+      }
+      statsLoaded = true;
+      $('#st-state').innerHTML = '';
+      $('#st-body').classList.remove('hidden');
+      $('#st-demo').classList.toggle('hidden', !d.demo);
+
+      const uv = d.totals.visitors || 0, pv = d.totals.pageviews || 0;
+      $('#k-uv').textContent = num(uv);
+      $('#k-pv').textContent = num(pv);
+      const devTotal = (d.devices || []).reduce((s, x) => s + x.visitors, 0);
+      const mobVis = (d.devices || []).filter(x => /mobile|tablet/i.test(x.key)).reduce((s, x) => s + x.visitors, 0);
+      if (devTotal > 0) {
+        $('#k-mob').textContent = Math.round((mobVis / devTotal) * 100) + '%';
+        $('#k-mob-l').textContent = 'On phones';
+      } else {
+        $('#k-mob').textContent = uv > 0 ? (pv / uv).toFixed(1) + '×' : '0';
+        $('#k-mob-l').textContent = 'Views per visitor';
+      }
+      renderChart(d);
+      renderStatList($('#p-pages'), d.pages, { showViews: true, label: k => k || '/', sub: k => PAGE_NAMES[k] || '' });
+      renderStatList($('#p-dev'), d.devices, { label: k => DEV_NAMES[String(k).toLowerCase()] || (k ? k[0].toUpperCase() + k.slice(1) : 'Unknown') });
+      renderStatList($('#p-ref'), d.referrers, { label: k => (!k || k === '(direct)' || k === '(none)') ? 'Direct / WhatsApp' : k });
+      renderStatList($('#p-os'), d.systems, { label: k => k || 'Other' });
+    } catch (e) {
+      $('#st-state').innerHTML = `<div class="card"><p class="err" style="margin-top:0">Could not reach the stats API. Please try again.</p></div>`;
+    }
+  }
+
+  // ---------- Data loading & refresh ----------
+  async function loadOrders() {
+    try {
+      const r = await api('dashboardList', qKey ? { key: qKey } : {});
+      orders = r.orders || [];
+      if (r.mealPrice) mealPrice = r.mealPrice;
+      if (r.teenPrice != null) teenPrice = r.teenPrice;
+      ordersLoaded = true;
+      if (r.fetchedAt) {
+        $('#stamp').textContent = 'Updated ' + new Date(r.fetchedAt).toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', minute: '2-digit' });
+      }
+      renderBookings();
+      renderAccounts();
+    } catch (e) {
+      toast(e.message, 'bad');
+    }
+  }
+
+  async function refreshAll(manual) {
+    const btn = $('#refresh');
+    btn.disabled = true;
+    btn.classList.add('spin');
+    try {
+      await Promise.all([
+        loadOrders(),
+        (curTab === 'stats' || statsLoaded) ? loadStats(true) : Promise.resolve()
+      ]);
+      if (manual) toast('Dashboard refreshed');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('spin');
+    }
+  }
+
+  // ---------- Wiring ----------
+  function switchTab(t, pushHash) {
+    if (!['bookings', 'stats', 'accounts'].includes(t)) t = 'bookings';
+    curTab = t;
+    $$('.tabbar [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    $('#p-bookings').classList.toggle('hidden', t !== 'bookings');
+    $('#p-stats').classList.toggle('hidden', t !== 'stats');
+    $('#p-accounts').classList.toggle('hidden', t !== 'accounts');
+    if (t === 'stats' && !statsLoaded) loadStats(false);
+    if (pushHash) history.replaceState(null, '', '#' + t);
+  }
+
+  $$('.tabbar [data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab, true)));
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.slice(1);
+    if (['bookings', 'stats', 'accounts'].includes(h)) switchTab(h, false);
+  });
+
+  $('#refresh').addEventListener('click', () => refreshAll(true));
+  $('#b-search').addEventListener('input', renderBookings);
+  $('#b-filters').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]');
+    if (!b) return;
+    bFilter = b.dataset.f;
+    renderBookings();
+  });
+
+  // Sort dropdown
+  const sortBtn = $('#sort-btn'), sortMenu = $('#sort-menu');
+  const closeSort = () => { sortMenu.classList.add('hidden'); sortBtn.setAttribute('aria-expanded', 'false'); };
+  sortBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const open = sortMenu.classList.toggle('hidden');
+    sortBtn.setAttribute('aria-expanded', String(!open));
+  });
+  sortMenu.addEventListener('click', e => {
+    const b = e.target.closest('[data-sort]');
+    if (!b) return;
+    bSort = b.dataset.sort;
+    closeSort();
+    renderBookings();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.sort-wrap')) closeSort(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSort(); });
+
+  // Accounts date strip
+  $('#acc-dates').addEventListener('click', e => {
+    const b = e.target.closest('[data-day]');
+    if (!b) return;
+    selDate = b.dataset.day;
+    renderAccounts();
+  });
+
+  // Stats ranges
+  $$('.ranges button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.range === stRange) return;
+    stRange = b.dataset.range;
+    $$('.ranges button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    loadStats(false);
+  }));
+
+  renderBookings();
+  const initHash = location.hash.slice(1);
+  if (['bookings', 'stats', 'accounts'].includes(initHash)) switchTab(initHash, false);
+  loadOrders();
+})();
+</script>
+</body>
+</html>
