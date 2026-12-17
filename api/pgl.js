@@ -29,7 +29,7 @@ async function redis(cmds) {
 // Loads everything (an event has a few hundred bookings), lets core.js work on it
 // in memory, then writes back only what changed.
 async function snapshot() {
-  const [h, l, nt, tplRaw] = await redis([['HGETALL', P + ':orders'], ['LRANGE', P + ':log', '0', '-1'], ['GET', P + ':nextTokenNo'], ['GET', P + ':templates']]);
+  const [h, l, nt, tplRaw, instRaw] = await redis([['HGETALL', P + ':orders'], ['LRANGE', P + ':log', '0', '-1'], ['GET', P + ':nextTokenNo'], ['GET', P + ':templates'], ['GET', P + ':dashInstalls']]);
   const orders = [];
   for (let i = 0; i < (h || []).length; i += 2) orders.push(JSON.parse(h[i + 1]));
   orders.sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
@@ -41,9 +41,10 @@ async function snapshot() {
     }, 0);
     nextTokenNo = maxExisting + 1;
   }
-  let templates = {};
+  let templates = {}, dashInstalls = {};
   if (tplRaw) { try { templates = JSON.parse(tplRaw) || {}; } catch (e) { templates = {}; } }
-  return { orders, log: (l || []).map(s => JSON.parse(s)), nextTokenNo, nextTokenDirty: false, templates, templatesDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
+  if (instRaw) { try { dashInstalls = JSON.parse(instRaw) || {}; } catch (e) { dashInstalls = {}; } }
+  return { orders, log: (l || []).map(s => JSON.parse(s)), nextTokenNo, nextTokenDirty: false, templates, templatesDirty: false, dashInstalls, dashInstallsDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
 }
 
 async function lock() {
@@ -56,7 +57,7 @@ async function lock() {
 }
 const unlock = () => redis([['DEL', P + ':lock']]);
 
-const WRITES = new Set(['createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'adminSetNextToken', 'adminSetTemplates', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
+const WRITES = new Set(['createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'adminSetNextToken', 'adminSetTemplates', 'dashboardAppPing', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
 const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 
 module.exports = async (req, res) => {
@@ -105,7 +106,7 @@ async function run(body, internal) {
     if (body.action === 'config') {
       let templates = {};
       try { const [t] = await redis([['GET', P + ':templates']]); if (t) templates = JSON.parse(t) || {}; } catch (e) { }
-      db = { orders: [], log: [], nextTokenNo: 1, nextTokenDirty: false, templates, templatesDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
+      db = { orders: [], log: [], nextTokenNo: 1, nextTokenDirty: false, templates, templatesDirty: false, dashInstalls: {}, dashInstallsDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
     } else {
       db = await snapshot();
     }
@@ -136,7 +137,9 @@ async function run(body, internal) {
         getNextTokenNo: () => db.nextTokenNo,
         setNextTokenNo: n => { db.nextTokenNo = Math.max(1, Math.floor(+n || 1)); db.nextTokenDirty = true; },
         getTemplates: () => db.templates,
-        setTemplates: t => { db.templates = t || {}; db.templatesDirty = true; }
+        setTemplates: t => { db.templates = t || {}; db.templatesDirty = true; },
+        getDashInstalls: () => db.dashInstalls,
+        setDashInstalls: m => { db.dashInstalls = m || {}; db.dashInstallsDirty = true; }
       },
       now: () => new Date().toISOString(),
       random: () => crypto.randomInt(1 << 30) / (1 << 30),
@@ -149,6 +152,7 @@ async function run(body, internal) {
     db.deleted.forEach(ref => { cmds.push(['HDEL', P + ':orders', ref]); cmds.push(['DEL', P + ':img:' + ref, P + ':img2:' + ref]); });
     if (db.nextTokenDirty) cmds.push(['SET', P + ':nextTokenNo', String(db.nextTokenNo)]);
     if (db.templatesDirty) cmds.push(Object.keys(db.templates).length ? ['SET', P + ':templates', JSON.stringify(db.templates)] : ['DEL', P + ':templates']);
+    if (db.dashInstallsDirty) cmds.push(Object.keys(db.dashInstalls).length ? ['SET', P + ':dashInstalls', JSON.stringify(db.dashInstalls)] : ['DEL', P + ':dashInstalls']);
     if (db.logPurged) {
       cmds.push(['DEL', P + ':log']);
       if (db.log.length) cmds.push(['RPUSH', P + ':log', ...db.log.map(e => JSON.stringify(e))]);

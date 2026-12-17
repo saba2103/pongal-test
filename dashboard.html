@@ -929,16 +929,46 @@ main{max-width:1040px;padding:18px 16px 72px}
   let a2hsDismissed = false; // session-only in memory so next browser open reminds again until installed
   let a2hsTimer = null;
   let relatedInstalled = false;
+  let pendingAppPing = '';
+  let activePingSent = false;
 
   const icoShareIos = '<span class="a2hs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span>';
   const icoPlusSq = '<span class="a2hs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>';
   const icoDots = '<span class="a2hs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span>';
   const icoDl = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>';
 
-  function isStandaloneOrInstalled() {
+  function dashDevId() {
+    let id = localStorage.getItem('pgl-dash-dev');
+    if (!id || id.length < 8) {
+      const arr = new Uint8Array(10);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+      else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+      id = 'd_' + Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('pgl-dash-dev', id);
+    }
+    return id;
+  }
+
+  function dashPlatform() {
+    const ua = navigator.userAgent || '';
+    return (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'ios' : 'android';
+  }
+
+  function isStandaloneDisplay() {
     if (window.navigator.standalone === true) return true;
     if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) return true;
     if (document.referrer && document.referrer.startsWith('android-app://')) return true;
+    return false;
+  }
+
+  function pingDashApp(ev) {
+    if (!unlocked || !key) { pendingAppPing = ev; return; }
+    pendingAppPing = '';
+    api('dashboardAppPing', { key, deviceId: dashDevId(), event: ev, platform: dashPlatform() }).catch(() => {});
+  }
+
+  function isStandaloneOrInstalled() {
+    if (isStandaloneDisplay()) return true;
     if (relatedInstalled) return true;
     if (localStorage.getItem('pgl-dash-installed') === '1') return true;
     return false;
@@ -975,6 +1005,9 @@ main{max-width:1040px;padding:18px 16px 72px}
           const choice = await p.userChoice;
           if (choice && choice.outcome === 'accepted') {
             localStorage.setItem('pgl-dash-installed', '1');
+            localStorage.setItem('pgl-dash-ever', '1');
+            activePingSent = true;
+            pingDashApp('installed');
             closeA2hs(true);
             return;
           }
@@ -1028,7 +1061,9 @@ main{max-width:1040px;padding:18px 16px 72px}
     navigator.getInstalledRelatedApps().then(apps => {
       if (Array.isArray(apps) && apps.length > 0) {
         relatedInstalled = true;
+        localStorage.setItem('pgl-dash-ever', '1');
         closeA2hs(false);
+        if (unlocked && !activePingSent) { activePingSent = true; pingDashApp('active'); }
       }
     }).catch(() => {});
   }
@@ -1036,12 +1071,18 @@ main{max-width:1040px;padding:18px 16px 72px}
     e.preventDefault();
     deferredPrompt = e;
     relatedInstalled = false;
+    const hadInstalled = localStorage.getItem('pgl-dash-ever') === '1' || localStorage.getItem('pgl-dash-installed') === '1';
     localStorage.removeItem('pgl-dash-installed');
+    localStorage.removeItem('pgl-dash-ever');
+    if (hadInstalled && !isStandaloneDisplay()) pingDashApp('uninstalled');
     if (!$('#a2hs').classList.contains('hidden')) renderA2hsBody();
   });
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     localStorage.setItem('pgl-dash-installed', '1');
+    localStorage.setItem('pgl-dash-ever', '1');
+    activePingSent = true;
+    pingDashApp('installed');
     closeA2hs(true);
     toast('Dashboard installed on your home screen!');
   });
@@ -1086,6 +1127,13 @@ main{max-width:1040px;padding:18px 16px 72px}
       renderBookings();
       renderAccounts();
       if (curTab === 'stats' && !statsLoaded) loadStats(false);
+      if (pendingAppPing) {
+        pingDashApp(pendingAppPing);
+      } else if ((isStandaloneDisplay() || relatedInstalled) && !activePingSent) {
+        activePingSent = true;
+        localStorage.setItem('pgl-dash-ever', '1');
+        pingDashApp('active');
+      }
       scheduleA2hs();
       return true;
     } catch (e) {
