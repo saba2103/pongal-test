@@ -193,10 +193,10 @@ async function load() {
       if (C.demo) { const d = document.createElement('p'); d.className = 'note'; d.innerHTML = 'Demo: long-press the coupon to save it, or take a screenshot, then use <b>Scan from photo</b> in the Scanner tab. <button class="btn line small" id="cp">Copy coupon code</button>'; $('#body').append(d); $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(o.token); toast(o.token); } catch (e) { toast(o.token); } }; }
       $('#dl').onclick = () => download(blob, file.name);
       // Save it once automatically, the first time the ticket shows on this phone.
-      const dlKey = 'pgl-dl-' + o.ref + '-' + o.meals;
+      const dlKey = 'pgl-dl2-' + o.ref + '-' + o.meals;
       if (!localStorage.getItem(dlKey) && !C.demo) { localStorage.setItem(dlKey, '1'); setTimeout(() => { download(blob, file.name); toast('Ticket saved to your downloads'); }, 600); }
       // Keep a copy on the server so the WhatsApp bot can send this exact image.
-      const upKey = 'pgl-up-' + o.ref + '-' + o.meals;
+      const upKey = 'pgl-up2-' + o.ref + '-' + o.meals;
       if (wa && !localStorage.getItem(upKey)) api('saveTicketImage', { ref: o.ref, viewKey, img: cv.toDataURL('image/jpeg', 0.88) }).then(() => localStorage.setItem(upKey, '1')).catch(() => {});
       $('#sh').onclick = async () => { try { if (!await shareFile(file, 'My Sangamam feast coupon')) download(blob, file.name); } catch (e) { } };
     }
