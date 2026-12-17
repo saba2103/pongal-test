@@ -27,7 +27,10 @@ function pglCore(env) {
     return s;
   }
   function requireKey(key, role) {
-    var ok = role === 'admin' ? key === S.adminKey : role === 'sms' ? (!!S.smsKey && key === S.smsKey) : (key === S.scannerKey || key === S.adminKey);
+    var ok = role === 'admin' ? key === S.adminKey
+      : role === 'dashboard' ? (key === S.adminKey || (!!S.dashboardKey && key === S.dashboardKey))
+      : role === 'sms' ? (!!S.smsKey && key === S.smsKey)
+      : (key === S.scannerKey || key === S.adminKey);
     if (!key || !ok) throw err('auth', 'Wrong PIN');
   }
   function sign(ref, meals) { return env.hmac(TOKEN_PREFIX + '.' + ref + '.' + meals).slice(0, 16); }
@@ -118,7 +121,7 @@ function pglCore(env) {
     },
 
     dashboardList: function (p) {
-      if (S.dashboardKey && (!p || p.key !== S.dashboardKey)) throw err('auth', 'Invalid dashboard key');
+      requireKey(p && p.key, 'dashboard');
       var list = env.store.listOrders().filter(function (o) { return o.status !== 'cancelled'; });
       return { orders: list.map(dashboardOrder).reverse(), mealPrice: S.mealPrice, teenPrice: tp(), fetchedAt: env.now() };
     },

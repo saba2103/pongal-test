@@ -30,7 +30,7 @@ const store = {
   setNextTokenNo: n => { const d = load(); d.nextTokenNo = Math.max(1, Math.floor(+n || 1)); save(d); }
 };
 const handle = pglCore({
-  settings: { adminKey: '1111', scannerKey: '2222', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
+  settings: { adminKey: '1111', scannerKey: '2222', dashboardKey: process.env.DASHBOARD_KEY || '', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
   store,
   now: () => new Date().toISOString(),
   random: () => crypto.randomInt(1 << 30) / (1 << 30),
