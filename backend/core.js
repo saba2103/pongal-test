@@ -27,8 +27,9 @@ function pglCore(env) {
     return s;
   }
   function requireKey(key, role) {
+    if (role === 'dashboard' && !S.dashboardKey) throw err('auth', 'DASHBOARD_KEY is not set in Vercel yet');
     var ok = role === 'admin' ? key === S.adminKey
-      : role === 'dashboard' ? (key === S.adminKey || (!!S.dashboardKey && key === S.dashboardKey))
+      : role === 'dashboard' ? key === S.dashboardKey
       : role === 'sms' ? (!!S.smsKey && key === S.smsKey)
       : (key === S.scannerKey || key === S.adminKey);
     if (!key || !ok) throw err('auth', 'Wrong PIN');

@@ -54,8 +54,9 @@ Names only; never commit values.
 | Var | Purpose |
 |---|---|
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (added by Vercel Storage integration; any prefix is detected) |
-| `ADMIN_KEY` | Payment desk PIN |
-| `SCANNER_KEY` | Scanner volunteer PIN |
+| `ADMIN_KEY` | Payment desk PIN (`/admin`) |
+| `DASHBOARD_KEY` | Read-only dashboard PIN (`/dashboard`) |
+| `SCANNER_KEY` | Scanner volunteer PIN (`/scan`) |
 | `SECRET` | Signs coupon QRs. **Never change it**: every issued coupon would stop scanning. |
 | `MEAL_PRICE=399`, `TEEN_PRICE=199`, `MIN_CONTRIBUTION=200` | Prices |
 | `UPI_ID` | Payee UPI ID for feast bookings and contributions (overrides `config.js` `upiId` when set) |
@@ -64,7 +65,7 @@ Names only; never commit values.
 
 ## 5. Run locally / deploy
 
-- Local: `node dev/server.js` → http://localhost:8787/ (home) and `/contribute`, `/admin` (PIN `1111`), `/scan` (PIN `2222`). Data in `dev/test-data.json` (gitignored; delete to reset). Camera needs HTTPS or localhost.
+- Local: `node dev/server.js` → http://localhost:8787/ (home) and `/contribute`, `/admin` (PIN `1111`), `/scan` (PIN `2222`), `/dashboard` (PIN `3333`). Data in `dev/test-data.json` (gitignored; delete to reset). Camera needs HTTPS or localhost.
 - Deploy: push/merge to `main`; Vercel builds automatically. Env var changes need a redeploy.
 - Saba's working style: small PRs from `main`, one change set each, merged by Saba. Check on a phone-sized viewport before opening a PR. Screenshots help Saba review.
 

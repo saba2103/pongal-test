@@ -1,6 +1,6 @@
 // Local test server: serves the pages and fakes the Google Sheet with a JSON file.
 // From the repo folder:  node dev/server.js
-// Then open http://localhost:8787/ (festival site), /pay, /contribute, /admin (PIN 1111), /scan (PIN 2222). SMS key: sms
+// Then open http://localhost:8787/ (festival site), /pay, /contribute, /admin (PIN 1111), /scan (PIN 2222), /dashboard (PIN 3333). SMS key: sms
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
 
@@ -30,7 +30,7 @@ const store = {
   setNextTokenNo: n => { const d = load(); d.nextTokenNo = Math.max(1, Math.floor(+n || 1)); save(d); }
 };
 const handle = pglCore({
-  settings: { adminKey: '1111', scannerKey: '2222', dashboardKey: process.env.DASHBOARD_KEY || '', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
+  settings: { adminKey: '1111', scannerKey: '2222', dashboardKey: process.env.DASHBOARD_KEY || '3333', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
   store,
   now: () => new Date().toISOString(),
   random: () => crypto.randomInt(1 << 30) / (1 << 30),
