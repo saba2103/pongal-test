@@ -6,9 +6,14 @@
 <title>Dashboard · Sankranti Sangamam 2027</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#fdf8ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SS27 Dashboard">
+<link rel="manifest" href="/dashboard-manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Figtree:wght@400;500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/dashboard-icon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <!-- Intentionally NO /_vercel/insights/script.js here so opening /dashboard never counts as a site visit -->
 <style>
@@ -220,6 +225,33 @@ main{max-width:1040px;padding:18px 16px 72px}
 .rows-l .nums small{font-weight:500;color:var(--muted);margin-left:4px;font-size:12.5px}
 .empty{font-size:15px;color:var(--muted);padding:24px 0;text-align:center}
 .demo-tag{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn);font:700 12px/1.2 var(--sans);vertical-align:middle}
+
+/* ---------- Post-PIN mobile "Install Dashboard as an app" bottom sheet ---------- */
+.a2hs-ov{position:fixed;inset:0;z-index:90;background:rgba(20,30,20,.48);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;animation:a2hsFade .2s ease}
+.a2hs-ov.hidden{display:none!important}
+@keyframes a2hsFade{from{opacity:0}to{opacity:1}}
+@keyframes a2hsUp{from{transform:translateY(28px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.a2hs-sheet{width:100%;max-width:460px;background:#fdf8ec;border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 40px rgba(20,30,20,.22);animation:a2hsUp .24s cubic-bezier(.2,.8,.2,1)}
+.a2hs-grip{width:38px;height:4px;border-radius:99px;background:#dcd3c0;margin:0 auto 14px}
+.a2hs-hd{display:flex;align-items:flex-start;gap:13px}
+.a2hs-ico{width:54px;height:54px;border-radius:14px;flex:none;border:1px solid #e4dac5;box-shadow:0 4px 12px rgba(48,67,51,.12);background:#fdf8ec;object-fit:cover}
+.a2hs-hg{flex:1;min-width:0}
+.a2hs-eyebrow{margin:0;font:800 10.5px/1.2 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--terra)}
+.a2hs-title{margin:3px 0 0;font:500 22px/1.15 var(--serif);color:var(--olive)}
+.a2hs-title em{font-style:italic;color:var(--terra)}
+.a2hs-sub{margin:6px 0 0;font-size:13.5px;line-height:1.42;color:var(--muted)}
+.a2hs-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);display:grid;place-items:center;padding:0}
+.a2hs-x svg{width:16px;height:16px}
+.a2hs-body{margin-top:15px}
+.a2hs-steps{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.a2hs-step{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.4;color:var(--ink)}
+.a2hs-num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--olive);color:#fff;font:700 12.5px/1 var(--sans);display:grid;place-items:center}
+.a2hs-glyph{display:inline-flex;align-items:center;justify-content:center;vertical-align:-3px;width:22px;height:22px;border-radius:6px;background:var(--soft);border:1px solid #dfd7c5;color:var(--olive);margin:0 2px}
+.a2hs-glyph svg{width:14px;height:14px}
+.a2hs-cta{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--terra);color:#fff;font:700 15.5px/1 var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(164,94,64,.25)}
+.a2hs-cta svg{width:18px;height:18px}
+.a2hs-later{display:block;width:100%;margin-top:9px;min-height:36px;border:0;background:none;color:var(--muted);font:600 13.5px/1 var(--sans);text-align:center}
+.a2hs-ok{width:100%;margin-top:12px;min-height:44px;border:1.5px solid var(--olive);border-radius:13px;background:var(--olive);color:#fff;font:700 14.5px/1 var(--sans)}
 </style>
 </head>
 <body>
@@ -358,6 +390,24 @@ main{max-width:1040px;padding:18px 16px 72px}
   </section>
   </div>
 </main>
+
+<div id="a2hs" class="a2hs-ov hidden" role="dialog" aria-modal="true" aria-labelledby="a2hs-h">
+  <div class="a2hs-sheet">
+    <div class="a2hs-grip" aria-hidden="true"></div>
+    <div class="a2hs-hd">
+      <img class="a2hs-ico" src="/assets/img/apple-touch-icon.png" alt="SS27 Dashboard icon" width="54" height="54">
+      <div class="a2hs-hg">
+        <p class="a2hs-eyebrow">Sankranti Sangamam · Team</p>
+        <h2 class="a2hs-title" id="a2hs-h">Install Dashboard <em>as an app</em></h2>
+        <p class="a2hs-sub">Open live bookings, stats &amp; accounts in one tap from your home screen.</p>
+      </div>
+      <button type="button" class="a2hs-x" id="a2hs-x" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="a2hs-body" id="a2hs-body"></div>
+  </div>
+</div>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -870,11 +920,140 @@ main{max-width:1040px;padding:18px 16px 72px}
     }
   }
 
+  // ---------- Mobile "Install Dashboard as an app" (post-PIN only) ----------
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/dashboard-sw.js', { scope: '/dashboard' }).catch(() => {});
+  }
+
+  let deferredPrompt = null;
+  let a2hsDismissed = false; // session-only in memory so next browser open reminds again until installed
+  let a2hsTimer = null;
+  let relatedInstalled = false;
+
+  const icoShareIos = '<span class="a2hs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span>';
+  const icoPlusSq = '<span class="a2hs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>';
+  const icoDots = '<span class="a2hs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span>';
+  const icoDl = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>';
+
+  function isStandaloneOrInstalled() {
+    if (window.navigator.standalone === true) return true;
+    if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) return true;
+    if (document.referrer && document.referrer.startsWith('android-app://')) return true;
+    if (relatedInstalled) return true;
+    if (localStorage.getItem('pgl-dash-installed') === '1') return true;
+    return false;
+  }
+
+  function isMobilePhoneOrTablet() {
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+    return false;
+  }
+
+  function closeA2hs(markSession) {
+    clearTimeout(a2hsTimer);
+    if (markSession) a2hsDismissed = true;
+    $('#a2hs').classList.add('hidden');
+  }
+
+  function renderA2hsBody() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const inApp = /WhatsApp|\bFBAN\b|\bFBAV\b|Instagram/i.test(ua);
+    const body = $('#a2hs-body');
+
+    if (deferredPrompt) {
+      body.innerHTML = `<button type="button" class="a2hs-cta" id="a2hs-go">${icoDl}<span>Install app</span></button>
+        <button type="button" class="a2hs-later" id="a2hs-later">Maybe later</button>`;
+      $('#a2hs-go').onclick = async () => {
+        const p = deferredPrompt;
+        if (!p) return;
+        deferredPrompt = null;
+        try {
+          p.prompt();
+          const choice = await p.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            localStorage.setItem('pgl-dash-installed', '1');
+            closeA2hs(true);
+            return;
+          }
+        } catch (e) { }
+        closeA2hs(true);
+      };
+      $('#a2hs-later').onclick = () => closeA2hs(true);
+      return;
+    }
+
+    if (inApp) {
+      const targetBrowser = ios ? 'Safari' : 'Chrome';
+      body.innerHTML = `<ol class="a2hs-steps">
+          <li class="a2hs-step"><span class="a2hs-num">1</span><span>Tap ${icoDots} at the top corner and choose <b>“Open in ${targetBrowser}”</b>.</span></li>
+          <li class="a2hs-step"><span class="a2hs-num">2</span><span>Then install the dashboard to your home screen from ${targetBrowser}.</span></li>
+        </ol>
+        <button type="button" class="a2hs-ok" id="a2hs-ok">Got it</button>`;
+      $('#a2hs-ok').onclick = () => closeA2hs(true);
+      return;
+    }
+
+    if (ios) {
+      body.innerHTML = `<ol class="a2hs-steps">
+          <li class="a2hs-step"><span class="a2hs-num">1</span><span>Tap the <b>Share</b> button ${icoShareIos} in your browser bar.</span></li>
+          <li class="a2hs-step"><span class="a2hs-num">2</span><span>Scroll down and tap ${icoPlusSq} <b>“Add to Home Screen”</b>, then <b>Add</b>.</span></li>
+        </ol>
+        <button type="button" class="a2hs-ok" id="a2hs-ok">Got it</button>`;
+      $('#a2hs-ok').onclick = () => closeA2hs(true);
+      return;
+    }
+
+    body.innerHTML = `<ol class="a2hs-steps">
+        <li class="a2hs-step"><span class="a2hs-num">1</span><span>Tap the browser menu ${icoDots} in the corner.</span></li>
+        <li class="a2hs-step"><span class="a2hs-num">2</span><span>Tap <b>“Install app”</b> or <b>“Add to Home screen”</b>.</span></li>
+      </ol>
+      <button type="button" class="a2hs-ok" id="a2hs-ok">Got it</button>`;
+    $('#a2hs-ok').onclick = () => closeA2hs(true);
+  }
+
+  function scheduleA2hs() {
+    clearTimeout(a2hsTimer);
+    if (!unlocked || a2hsDismissed || !isMobilePhoneOrTablet() || isStandaloneOrInstalled()) return;
+    a2hsTimer = setTimeout(() => {
+      if (!unlocked || a2hsDismissed || !isMobilePhoneOrTablet() || isStandaloneOrInstalled()) return;
+      renderA2hsBody();
+      $('#a2hs').classList.remove('hidden');
+    }, 420);
+  }
+
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(apps => {
+      if (Array.isArray(apps) && apps.length > 0) {
+        relatedInstalled = true;
+        closeA2hs(false);
+      }
+    }).catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    relatedInstalled = false;
+    localStorage.removeItem('pgl-dash-installed');
+    if (!$('#a2hs').classList.contains('hidden')) renderA2hsBody();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    localStorage.setItem('pgl-dash-installed', '1');
+    closeA2hs(true);
+    toast('Dashboard installed on your home screen!');
+  });
+  $('#a2hs-x').addEventListener('click', () => closeA2hs(true));
+  $('#a2hs').addEventListener('click', e => { if (e.target === $('#a2hs')) closeA2hs(true); });
+
   // ---------- Lock / Unlock & Data loading ----------
   function setLocked(locked) {
     $('#login').classList.toggle('hidden', !locked);
     ['#app', '#tabbar', '#refresh', '#logout', '#stamp'].forEach(s => $(s).classList.toggle('hidden', locked));
     if (locked) {
+      closeA2hs(false);
       orders = [];
       ordersLoaded = false;
       statsLoaded = false;
@@ -907,6 +1086,7 @@ main{max-width:1040px;padding:18px 16px 72px}
       renderBookings();
       renderAccounts();
       if (curTab === 'stats' && !statsLoaded) loadStats(false);
+      scheduleA2hs();
       return true;
     } catch (e) {
       if (e.code === 'auth') {
