@@ -61,6 +61,7 @@
 <script src="content/site.js"></script>
 <script src="assets/chrome.js"></script>
 <script src="config.js"></script>
+<script src="content/messages.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="common.js"></script>
 <script src="assets/booking.js"></script>
@@ -133,7 +134,8 @@ function whatsappBox(el, o) {
 
 function helpBox(o) {
   const h = C.helpContact; if (!h || !h.phone) return '';
-  const d = String(h.phone).replace(/\D/g, ''), msg = `Hi ${h.name}, about my Sankranti Sangamam booking ${o.ref} (flat ${o.door}): `;
+  const d = String(h.phone).replace(/\D/g, '');
+  const msg = window.PGLMessages ? PGLMessages.format('residentHelp', o) : `Hi ${h.name}, about my Sankranti Sangamam booking ${o.ref} (flat ${o.door}): `;
   return `<section class="ok-box ok-help" aria-label="Help"><p>Facing an issue? Contact<b>${esc(h.name)}</b><span class="ok-num">${esc(h.phone)}</span></p><div class="acts"><a href="tel:+${d}" aria-label="Call ${esc(h.name)}">${icoCall}</a><a href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(h.name)}">${icoWa}</a></div></section>`;
 }
 
@@ -178,13 +180,19 @@ async function success(o) {
 
 async function load() {
   if (PREVIEW_ORDERS[preview]) {
-    api('config').then(c => { if (c && c.upiId) C.upiId = c.upiId; }).catch(() => {});
-    await success(Object.assign({}, PREVIEW_ORDERS[preview]));
+    const pOrder = Object.assign({}, PREVIEW_ORDERS[preview]);
+    try {
+      const c = await api('config');
+      if (c && c.upiId) C.upiId = c.upiId;
+      if (c && c.templates && window.PGLMessages) PGLMessages.setOverrides(c.templates);
+    } catch (e) { }
+    await success(pOrder);
     return;
   }
   try {
     const r = await api('getOrder', { ref, viewKey });
     if (r.upiId) C.upiId = r.upiId;
+    if (r.templates && window.PGLMessages) PGLMessages.setOverrides(r.templates);
     const o = r.order;
     $('#ref').textContent = `Booking ${o.ref} · Flat ${o.door}`;
     const what = [o.meals ? `${o.meals} feast plate${o.meals > 1 ? 's' : ''}${mix(o)}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ');
