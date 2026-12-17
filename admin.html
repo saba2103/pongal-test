@@ -357,7 +357,7 @@ $('#list').onclick = async e => {
 // After "Mark paid": opens WhatsApp on this phone with a personal message to the
 // resident. The /t/ link shows their ticket image as the preview in the chat.
 function waMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon${o.tokenNo ? ` (#${o.tokenNo})` : ''} for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
 }
 // Sent closer to the feast with the QR-centred coupon, as a nudge to keep the coupon handy.
 function reminderMessage(o) {
@@ -383,7 +383,7 @@ async function showCoupon(o, reminder) {
           catch (e) { return false; }
         });
     }
-    $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${o.tokenNo ? ` · #${esc(o.tokenNo)}` : ''}</h3><p class="muted">Preparing the ${what}…</p>`;
+    $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${reminder && o.tokenNo ? ` · #${esc(o.tokenNo)}` : ''}</h3><p class="muted">Preparing the ${what}…</p>`;
     if (!dlg.open) dlg.showModal();
     const c = await cProm; blob = c.blob; file = c.file;
     if (copyAttempt) autoCopied = await copyAttempt;
@@ -400,7 +400,7 @@ async function showCoupon(o, reminder) {
     : autoCopied ? `The ${what} image is already copied! Click <b>Open chat with ${esc(o.name)}</b>, send the message, then paste the image (Ctrl+V / ⌘V) and send.`
     : canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
     : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the coupon: paste it into the chat (Ctrl+V) and send.`;
-  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${o.tokenNo ? ` · #${esc(o.tokenNo)}` : ''}${reminder ? ' · Reminder' : ''}</h3><p class="muted">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''} · ` : ''}${o.tokenNo ? `coupon #${esc(o.tokenNo)} · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}${reminder && o.tokenNo ? ` · #${esc(o.tokenNo)}` : ''}${reminder ? ' · Reminder' : ''}</h3><p class="muted">${o.meals ? `${o.meals} meal${o.meals > 1 ? 's' : ''} · ` : ''}${reminder && o.tokenNo ? `coupon #${esc(o.tokenNo)} · ` : ''}ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
     ${img ? `<img class="coupon-img" alt="Coupon" src="${img}" style="max-width:260px">` : ''}
     ${autoCopied ? `<p class="clip-ok">✓ Coupon image copied to clipboard — ready to paste in WhatsApp</p>` : ''}
     ${reminder ? `<p class="muted" style="margin-top:10px;font-size:13px;text-align:left;white-space:pre-line;background:#f4f1ea;border-radius:10px;padding:10px 12px">${esc(msg)}</p>` : ''}

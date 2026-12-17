@@ -135,7 +135,7 @@ async function run(body, internal) {
     const out = handle(body, internal);
     const cmds = [];
     db.dirty.forEach(ref => cmds.push(['HSET', P + ':orders', ref, JSON.stringify(db.orders.find(o => o.ref === ref))]));
-    db.deleted.forEach(ref => { cmds.push(['HDEL', P + ':orders', ref]); cmds.push(['DEL', P + ':img:' + ref]); });
+    db.deleted.forEach(ref => { cmds.push(['HDEL', P + ':orders', ref]); cmds.push(['DEL', P + ':img:' + ref, P + ':img2:' + ref]); });
     if (db.nextTokenDirty) cmds.push(['SET', P + ':nextTokenNo', String(db.nextTokenNo)]);
     if (db.logPurged) {
       cmds.push(['DEL', P + ':log']);
@@ -157,12 +157,12 @@ async function saveTicketImage(body) {
   if (r.order.status !== 'paid' || !r.order.meals) return { ok: false, error: 'Ticket not issued yet' };
   const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.img || ''));
   if (!m || m[2].length > 1500000) return { ok: false, error: 'Bad image' };
-  await redis([['SET', P + ':img:' + r.order.ref, m[1] + ':' + m[2], 'EX', String(60 * 864e2)]]);
+  await redis([['SET', P + ':img2:' + r.order.ref, m[1] + ':' + m[2], 'EX', String(60 * 864e2)]]);
   return { ok: true };
 }
 async function serveImage(req, res) {
   const r = await run({ action: 'getOrder', ref: req.query.img, viewKey: req.query.k });
-  const [v] = r.ok ? await redis([['GET', P + ':img:' + r.order.ref]]) : [null];
+  const [v] = r.ok ? await redis([['GET', P + ':img2:' + r.order.ref]]) : [null];
   if (!v) return res.status(404).send('Not found');
   const i = v.indexOf(':');
   res.setHeader('content-type', 'image/' + v.slice(0, i));
@@ -178,7 +178,7 @@ async function ticketLinkPage(req, res) {
   const base = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host);
   const page = `${base}/status?ref=${encodeURIComponent(ref)}&k=${encodeURIComponent(k)}`;
   const o = r.ok && r.order;
-  const [img] = o ? await redis([['EXISTS', P + ':img:' + o.ref]]) : [0];
+  const [img] = o ? await redis([['EXISTS', P + ':img2:' + o.ref]]) : [0];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const title = o ? `Lunch ticket · ${o.name} · Flat ${o.door}` : 'Sankranti 2027';
   const desc = o ? `${o.meals} meal${o.meals > 1 ? 's' : ''}. Show the QR at the dining entry.` : '';
@@ -221,7 +221,7 @@ async function whatsappIncoming(req, body) {
     if (!o) { await waSend(m.from, { type: 'text', text: { body: "Sorry, we couldn't find that booking. Please tap the button on your booking page again." } }); continue; }
     if (o.status !== 'paid') { await waSend(m.from, { type: 'text', text: { body: `Your booking ${o.ref} is still waiting for payment confirmation. Once it's confirmed, tap the button on your booking page again.` } }); continue; }
     const page = `${base}/status?ref=${o.ref}&k=${hit[2]}`;
-    const [img] = await redis([['EXISTS', P + ':img:' + o.ref]]);
+    const [img] = await redis([['EXISTS', P + ':img2:' + o.ref]]);
     const caption = fill(CAPTION, o);
     const ok = img
       ? await waSend(m.from, { type: 'image', image: { link: `${base}/api/pgl?img=${o.ref}&k=${hit[2]}`, caption } })

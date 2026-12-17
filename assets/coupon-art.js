@@ -21,7 +21,7 @@
   const url = p => new URL(p, here).href;   // paths are relative to this file (assets/)
 
   const PLATE = {
-    'photo-top': url('img/coupon/feast-a.webp'),
+    'photo-top': url('img/coupon/feast-a.webp?v=2'),
     'qr-centre': url('img/coupon/feast-b.webp'),
     thanks: url('img/coupon/thanks.webp'),
     awaiting: url('img/coupon/awaiting.webp'),
@@ -142,9 +142,8 @@
     text(ctx, { text: g.breakdown, x: gx, y: 1070.94, size: 32.804, weight: 400, color: INK, maxW: 490 - gx });
     // AMOUNT PAID column
     text(ctx, { text: inr(o.amount), x: 563.45, y: 1000.51, size: 87.798, weight: 700, ls: -2.8944, color: INK, maxW: 420 });
-    // Stub: token number, flat, QR
-    text(ctx, { text: tokenNo(o), x: 53.06, y: 1350.74, size: 219.978, weight: 700, ls: -12.5426, color: INK, maxW: 455 });
-    text(ctx, { text: 'Flat no: ' + flat(o), family: MONO, x: 74.29, y: 1584.23, size: 30.874, weight: 700, ls: 2.5085, color: INK, maxW: 440 });
+    // Stub: flat number, QR (token number is only shown on the qr-centre reminder coupon)
+    text(ctx, { text: flat(o), x: 65, y: 1352, size: 176, weight: 700, ls: -7.5, color: INK, maxW: 430 });
     qr(ctx, 535.34 + 41.56, 1308.19 + 41.56, 342.88, token, INK);   // white rounded card is in the plate
     ctx.restore();
     return cv;
@@ -208,7 +207,10 @@
     variant: 'qr-centre',          // change to 'photo-top' to use the other Figma layout
     feast, thanks,
     awaitingSrc: PLATE.awaiting,
-    couponFile: async (o, token, opts) => toFile(await feast(o, token, opts), `feast-coupon-${o.door}-${o.tokenNo || o.ref}.png`),
+    couponFile: async (o, token, opts) => {
+      const v = (opts && opts.variant) || window.CouponArt.variant;
+      return toFile(await feast(o, token, opts), `feast-coupon-${o.door}${v === 'photo-top' ? '' : '-' + (o.tokenNo || o.ref)}.png`);
+    },
     thanksFile: async o => toFile(await thanks(o), `thank-you-${o.door}-${o.ref}.png`),
     preload: () => Promise.all([loadFonts(), ...Object.values(PLATE).map(loadImg)]),
   };
