@@ -3,6 +3,7 @@
 // Then open http://localhost:8787/ (festival site), /pay, /contribute, /admin (PIN 1111), /scan (PIN 2222), /dashboard (PIN 3333). SMS key: sms
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
+const { generateVapidKeys, broadcastPush, subIdFor } = require('../backend/webpush.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DB = process.env.PGL_DB || path.join(__dirname, 'test-data.json');
@@ -10,6 +11,7 @@ const PORT = +process.env.PORT || 8787;
 const load = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch { return { orders: [], log: [] }; } };
 const save = d => fs.writeFileSync(DB, JSON.stringify(d, null, 2));
 
+const pushQueue = [];
 const store = {
   listOrders: () => load().orders,
   getOrder: ref => load().orders.find(o => o.ref === ref) || null,
@@ -31,18 +33,31 @@ const store = {
   getTemplates: () => load().templates || {},
   setTemplates: t => { const d = load(); d.templates = t || {}; save(d); },
   getDashInstalls: () => load().dashInstalls || {},
-  setDashInstalls: m => { const d = load(); d.dashInstalls = m || {}; save(d); }
+  setDashInstalls: m => { const d = load(); d.dashInstalls = m || {}; save(d); },
+  getPushSubs: () => load().pushSubs || {},
+  setPushSubs: m => { const d = load(); d.pushSubs = m || {}; save(d); }
+};
+const ensureVapid = () => {
+  const d = load();
+  if (!d.vapid || !d.vapid.publicKey || !d.vapid.privateKey) {
+    d.vapid = generateVapidKeys();
+    save(d);
+  }
+  return d.vapid;
 };
 const handle = pglCore({
   settings: { adminKey: '1111', scannerKey: '2222', dashboardKey: process.env.DASHBOARD_KEY || '3333', upiId: process.env.UPI_ID || '', mealPrice: 399, teenPrice: 199, minContribution: 200, maxMeals: 12, eventCode: 'PGL', smsKey: 'sms' },
   store,
+  ensureVapid,
+  subIdFor,
+  queuePush: job => pushQueue.push(job),
   now: () => new Date().toISOString(),
   random: () => crypto.randomInt(1 << 30) / (1 << 30),
   hmac: msg => crypto.createHmac('sha256', 'local-test-secret').update(msg).digest('base64url'),
   withLock: fn => fn()
 });
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.gs': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.gs': 'text/plain', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 function demoStats(range) {
   const now = new Date(), is24 = range === '24h', n = is24 ? 24 : range === '30d' ? 30 : 7, step = is24 ? 3600000 : 86400000;
   const base = is24 ? Math.floor(now.getTime() / step) * step - 23 * step : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (n - 1) * step;
@@ -74,12 +89,23 @@ http.createServer((req, res) => {
     const sms = params.get('sms');
     let body = '';
     req.on('data', c => body += c);
-    req.on('end', () => {
+    req.on('end', async () => {
       let out;
       try {
         let b = JSON.parse(body);
         if (sms) b = { action: 'ingestCredit', key: sms, from: b.from, text: b.text };
         out = b.action === 'saveTicketImage' ? { ok: true } : handle(b);
+        while (pushQueue.length) {
+          const job = pushQueue.shift();
+          const d = load();
+          if (d.vapid && d.pushSubs && Object.keys(d.pushSubs).length) {
+            const r = await broadcastPush(d.pushSubs, job.payload, d.vapid, job.onlySubId);
+            if (r.prunedIds && r.prunedIds.length) {
+              r.prunedIds.forEach(id => { delete d.pushSubs[id]; });
+              save(d);
+            }
+          }
+        }
       } catch { out = { ok: false, error: 'Bad request' }; }
       setTimeout(() => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(out)); }, 150);
     });
