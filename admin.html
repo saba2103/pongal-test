@@ -357,7 +357,8 @@ $('#list').onclick = async e => {
 // After "Mark paid": opens WhatsApp on this phone with a personal message to the
 // resident. The /t/ link shows their ticket image as the preview in the chat.
 function waMessage(o) {
-  return `Vanakkam ${o.name}! 🌾 Your payment is confirmed.\n\nYour Sangamam feast coupon for flat ${o.door} (${o.meals} meal${o.meals > 1 ? 's' : ''}) is coming next in this chat.\n${C.mealDetail}\n\nSave the image and show the QR at the dining entry. Happy Pongal!`;
+  const detail = String(C.mealDetail || 'Sat 9 Jan · 1–3 PM · Event area').replace('1 to 3 PM', '1–3 PM');
+  return `Hi ${o.name}! 🌾\n\nYour payment is confirmed. Thank you! ✅\n\n🎟️ Flat ${o.door} · ${o.meals} meal${o.meals > 1 ? 's' : ''}\n📅 ${detail}\n\nPlease show this coupon at the dining entry.\nSee you there. Happy Pongal & Sankranti! ☀️`;
 }
 // Sent closer to the feast with the QR-centred coupon, as a nudge to keep the coupon handy.
 function reminderMessage(o) {
