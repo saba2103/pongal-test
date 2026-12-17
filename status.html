@@ -68,9 +68,22 @@
 <script src="/coupon/assets/coupon.js"></script>
 <script>
 const { mix, phoneBox, C, $, esc, rupees, dateTime, api, couponFile, download, shareFile, toast, waTicketLink } = P;
-const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k');
+const q = new URLSearchParams(location.search), ref = q.get('ref'), viewKey = q.get('k'), preview = (q.get('preview') || '').toLowerCase();
 $('#help').textContent = C.helpText || '';
 let timer; const opened = Date.now();
+
+const PREVIEW_ORDERS = {
+  feast: {
+    _preview: true, ref: 'DEMO', door: 'C027', name: 'Asha Nair', phone: '919876543210',
+    meals: 4, teens: 1, kids: 1, contribution: 0, amount: 997,
+    status: 'pending', note: 'SS27 C027 DEMO', createdAt: new Date().toISOString()
+  },
+  contribute: {
+    _preview: true, ref: 'DEMO', door: 'C027', name: 'Asha Nair', phone: '919876543210',
+    meals: 0, teens: 0, kids: 0, contribution: 500, amount: 500,
+    status: 'pending', note: 'SS27 C027 DEMO', createdAt: new Date().toISOString()
+  }
+};
 
 // Shows or hides the normal page heading (the success screens are just the card and the boxes)
 function head(show) { ['#ref', '#title', '#lead', '#help'].forEach(s => { $(s).style.display = show ? '' : 'none'; }); }
@@ -109,6 +122,7 @@ function whatsappBox(el, o) {
     save.onclick = async () => {
       const v = inp.value.replace(/[\s-]/g, '');
       if (!/^(\+?91|0)?[6-9]\d{9}$/.test(v)) { $('#ok-err', el).textContent = 'Enter a 10-digit WhatsApp number'; inp.focus(); return; }
+      if (o._preview) { phone = '91' + v.slice(-10); o.phone = phone; show(); toast('WhatsApp number updated (preview)'); return; }
       save.disabled = true; save.setAttribute('aria-busy', 'true'); save.textContent = 'Saving…';
       try { phone = (await api('updatePhone', { ref: o.ref, viewKey, phone: v })).phone; o.phone = phone; show(); toast('WhatsApp number updated'); }
       catch (x) { $('#ok-err', el).textContent = x.message; save.disabled = false; save.removeAttribute('aria-busy'); save.textContent = 'Save'; }
@@ -149,7 +163,10 @@ async function success(o) {
   if (pending) {
     whatsappBox($('#ok-ph'), o);
     const pb = $('#ok-pay');
-    if (pb && window.Booking) pb.onclick = () => Booking.openPaySheet(o, viewKey, { opener: pb });
+    if (pb && window.Booking) pb.onclick = () => Booking.openPaySheet(o, viewKey, {
+      opener: pb,
+      onDone: o._preview ? () => { $('#bk-sh-close') && $('#bk-sh-close').click(); toast("Thanks! We've noted your payment. (preview)"); } : undefined
+    });
   }
   const stage = $('#ok .ss-coupon-stage');
   if (stage && window.SSCoupon) {
@@ -160,6 +177,11 @@ async function success(o) {
 }
 
 async function load() {
+  if (PREVIEW_ORDERS[preview]) {
+    api('config').then(c => { if (c && c.upiId) C.upiId = c.upiId; }).catch(() => {});
+    await success(Object.assign({}, PREVIEW_ORDERS[preview]));
+    return;
+  }
   try {
     const r = await api('getOrder', { ref, viewKey });
     if (r.upiId) C.upiId = r.upiId;
