@@ -397,7 +397,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Enter the competition" },
-      pocs: [{ name: "Nicky Jha", phone: "+91 93530 65063", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 95303 44956", whatsapp: null, consent: true }, { name: "Abhilasha", phone: "+91 63631 33865", whatsapp: null, consent: true }],
+      pocs: [{ name: "Nicky Jha", phone: "+91 93530 65063", whatsapp: null, consent: true }, { name: "Preethi", phone: "+91 95303 44956", whatsapp: null, consent: true }, { name: "Abhilasha", phone: "+91 63631 33865", whatsapp: null, consent: true }, { name: "Sumitha", phone: "+91 98800 43735", whatsapp: null, consent: true }],
       alt: "A white kolam is drawn loop by loop around a grid of dots on a terracotta diamond, framed with marigolds and mango leaves."
     },
     {
