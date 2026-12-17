@@ -11,6 +11,7 @@
 //   WA_CAPTION, MEAL_DETAIL optional text for the WhatsApp reply
 const crypto = require('crypto');
 const { pglCore } = require('../backend/core.js');
+const { generateVapidKeys, broadcastPush, subIdFor } = require('../backend/webpush.js');
 
 // The Vercel integration may add a prefix (e.g. STORAGE_KV_REST_API_URL), so match by suffix.
 const envEnding = (...ends) => { const k = Object.keys(process.env).find(k => ends.some(e => k === e || k.endsWith('_' + e)) && !/READ_ONLY/.test(k)); return k ? process.env[k] : ''; };
@@ -29,7 +30,15 @@ async function redis(cmds) {
 // Loads everything (an event has a few hundred bookings), lets core.js work on it
 // in memory, then writes back only what changed.
 async function snapshot() {
-  const [h, l, nt, tplRaw, instRaw] = await redis([['HGETALL', P + ':orders'], ['LRANGE', P + ':log', '0', '-1'], ['GET', P + ':nextTokenNo'], ['GET', P + ':templates'], ['GET', P + ':dashInstalls']]);
+  const [h, l, nt, tplRaw, instRaw, vapidRaw, subsRaw] = await redis([
+    ['HGETALL', P + ':orders'],
+    ['LRANGE', P + ':log', '0', '-1'],
+    ['GET', P + ':nextTokenNo'],
+    ['GET', P + ':templates'],
+    ['GET', P + ':dashInstalls'],
+    ['GET', P + ':vapid'],
+    ['GET', P + ':pushSubs']
+  ]);
   const orders = [];
   for (let i = 0; i < (h || []).length; i += 2) orders.push(JSON.parse(h[i + 1]));
   orders.sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
@@ -41,10 +50,20 @@ async function snapshot() {
     }, 0);
     nextTokenNo = maxExisting + 1;
   }
-  let templates = {}, dashInstalls = {};
+  let templates = {}, dashInstalls = {}, vapid = null, pushSubs = {};
   if (tplRaw) { try { templates = JSON.parse(tplRaw) || {}; } catch (e) { templates = {}; } }
   if (instRaw) { try { dashInstalls = JSON.parse(instRaw) || {}; } catch (e) { dashInstalls = {}; } }
-  return { orders, log: (l || []).map(s => JSON.parse(s)), nextTokenNo, nextTokenDirty: false, templates, templatesDirty: false, dashInstalls, dashInstallsDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
+  if (vapidRaw) { try { vapid = JSON.parse(vapidRaw) || null; } catch (e) { vapid = null; } }
+  if (subsRaw) { try { pushSubs = JSON.parse(subsRaw) || {}; } catch (e) { pushSubs = {}; } }
+  return {
+    orders, log: (l || []).map(s => JSON.parse(s)),
+    nextTokenNo, nextTokenDirty: false,
+    templates, templatesDirty: false,
+    dashInstalls, dashInstallsDirty: false,
+    vapid, vapidDirty: false,
+    pushSubs, pushSubsDirty: false,
+    dirty: new Set(), deleted: new Set(), logPurged: false, newLog: []
+  };
 }
 
 async function lock() {
@@ -57,7 +76,11 @@ async function lock() {
 }
 const unlock = () => redis([['DEL', P + ':lock']]);
 
-const WRITES = new Set(['createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'adminSetNextToken', 'adminSetTemplates', 'dashboardAppPing', 'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid']);
+const WRITES = new Set([
+  'createOrder', 'adminSetStatus', 'adminUpdateOrder', 'adminDeleteOrder', 'adminSetNextToken', 'adminSetTemplates',
+  'dashboardAppPing', 'dashboardPushConfig', 'dashboardPushSubscribe', 'dashboardPushUnsubscribe', 'dashboardPushTest',
+  'redeem', 'ingestCredit', 'markWhatsApp', 'claimUtr', 'touchPay', 'updatePhone', 'adminLogWhatsApp', 'saidPaid'
+]);
 const num = (k, d) => process.env[k] ? Number(process.env[k]) : d;
 
 module.exports = async (req, res) => {
@@ -106,10 +129,16 @@ async function run(body, internal) {
     if (body.action === 'config') {
       let templates = {};
       try { const [t] = await redis([['GET', P + ':templates']]); if (t) templates = JSON.parse(t) || {}; } catch (e) { }
-      db = { orders: [], log: [], nextTokenNo: 1, nextTokenDirty: false, templates, templatesDirty: false, dashInstalls: {}, dashInstallsDirty: false, dirty: new Set(), deleted: new Set(), logPurged: false, newLog: [] };
+      db = {
+        orders: [], log: [], nextTokenNo: 1, nextTokenDirty: false,
+        templates, templatesDirty: false, dashInstalls: {}, dashInstallsDirty: false,
+        vapid: null, vapidDirty: false, pushSubs: {}, pushSubsDirty: false,
+        dirty: new Set(), deleted: new Set(), logPurged: false, newLog: []
+      };
     } else {
       db = await snapshot();
     }
+    const pushQueue = [];
     const handle = pglCore({
       settings: {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
@@ -139,8 +168,19 @@ async function run(body, internal) {
         getTemplates: () => db.templates,
         setTemplates: t => { db.templates = t || {}; db.templatesDirty = true; },
         getDashInstalls: () => db.dashInstalls,
-        setDashInstalls: m => { db.dashInstalls = m || {}; db.dashInstallsDirty = true; }
+        setDashInstalls: m => { db.dashInstalls = m || {}; db.dashInstallsDirty = true; },
+        getPushSubs: () => db.pushSubs,
+        setPushSubs: m => { db.pushSubs = m || {}; db.pushSubsDirty = true; }
       },
+      ensureVapid: () => {
+        if (!db.vapid || !db.vapid.publicKey || !db.vapid.privateKey) {
+          db.vapid = generateVapidKeys();
+          db.vapidDirty = true;
+        }
+        return db.vapid;
+      },
+      subIdFor,
+      queuePush: job => pushQueue.push(job),
       now: () => new Date().toISOString(),
       random: () => crypto.randomInt(1 << 30) / (1 << 30),
       hmac: m => crypto.createHmac('sha256', process.env.SECRET).update(m).digest('base64url'),
@@ -153,6 +193,8 @@ async function run(body, internal) {
     if (db.nextTokenDirty) cmds.push(['SET', P + ':nextTokenNo', String(db.nextTokenNo)]);
     if (db.templatesDirty) cmds.push(Object.keys(db.templates).length ? ['SET', P + ':templates', JSON.stringify(db.templates)] : ['DEL', P + ':templates']);
     if (db.dashInstallsDirty) cmds.push(Object.keys(db.dashInstalls).length ? ['SET', P + ':dashInstalls', JSON.stringify(db.dashInstalls)] : ['DEL', P + ':dashInstalls']);
+    if (db.vapidDirty && db.vapid) cmds.push(['SET', P + ':vapid', JSON.stringify(db.vapid)]);
+    if (db.pushSubsDirty) cmds.push(Object.keys(db.pushSubs).length ? ['SET', P + ':pushSubs', JSON.stringify(db.pushSubs)] : ['DEL', P + ':pushSubs']);
     if (db.logPurged) {
       cmds.push(['DEL', P + ':log']);
       if (db.log.length) cmds.push(['RPUSH', P + ':log', ...db.log.map(e => JSON.stringify(e))]);
@@ -160,6 +202,17 @@ async function run(body, internal) {
       cmds.push(['RPUSH', P + ':log', ...db.newLog.map(e => JSON.stringify(e))]);
     }
     if (cmds.length) await redis(cmds);
+    if (pushQueue.length && db.vapid && db.vapid.publicKey && Object.keys(db.pushSubs || {}).length) {
+      const pruned = new Set();
+      for (const job of pushQueue) {
+        const r = await broadcastPush(db.pushSubs, job.payload, db.vapid, job.onlySubId);
+        (r.prunedIds || []).forEach(id => pruned.add(id));
+      }
+      if (pruned.size) {
+        pruned.forEach(id => { delete db.pushSubs[id]; });
+        await redis([Object.keys(db.pushSubs).length ? ['SET', P + ':pushSubs', JSON.stringify(db.pushSubs)] : ['DEL', P + ':pushSubs']]).catch(() => {});
+      }
+    }
     return out;
   } finally {
     if (locked) await unlock().catch(() => {});

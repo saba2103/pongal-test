@@ -104,6 +104,7 @@ function pglCore(env) {
       meals: +o.meals || 0, kids: +o.kids || 0, teens: +o.teens || 0,
       contribution: +o.contribution || 0, amount: +o.amount || 0,
       status: o.status, createdAt: o.createdAt, paidAt: o.paidAt || null,
+      saidPaidAt: o.saidPaidAt || null,
       used: +o.used || 0, lastUsedAt: o.lastUsedAt || null
     };
   }
@@ -145,6 +146,39 @@ function pglCore(env) {
     return { installed: ids.length, active7d: active7d, android: android, ios: ios };
   }
 
+  function getPushSubs() {
+    var raw = (env.store.getPushSubs && env.store.getPushSubs()) || {}, out = {};
+    for (var id in raw) {
+      if (Object.prototype.hasOwnProperty.call(raw, id) && raw[id] && raw[id].endpoint && raw[id].keys) out[id] = raw[id];
+    }
+    return out;
+  }
+
+  function fmtInrNum(n) {
+    var s = String(Math.round(+n || 0));
+    return s.length <= 3 ? s : s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3);
+  }
+
+  function saidPaidPushPayload(o) {
+    var meals = +o.meals || 0, contrib = +o.contribution || 0, amt = +o.amount || 0;
+    var kind = meals > 0 && contrib > 0 ? 'Feast + Fund' : meals > 0 ? 'Feast' : 'Contribution';
+    var emoji = meals > 0 ? '💰' : '🙏';
+    var title = emoji + ' ₹' + fmtInrNum(amt) + ' · Flat ' + o.door + ' (' + kind + ')';
+    var parts = [o.name];
+    if (meals > 0) parts.push(meals + ' plate' + (meals === 1 ? '' : 's'));
+    if (meals > 0 && contrib > 0) parts.push('₹' + fmtInrNum(contrib) + ' fund');
+    return {
+      title: title,
+      body: parts.join(' · ') + ' — tapped "Yes, I\'ve paid"',
+      tag: 'pgl-paid-' + o.ref,
+      ref: o.ref,
+      door: o.door,
+      amount: amt,
+      kind: meals > 0 ? 'feast' : 'contribute',
+      url: '/dashboard'
+    };
+  }
+
   var actions = {
     config: function () {
       var out = { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode, templates: getTemplates() };
@@ -175,6 +209,87 @@ function pglCore(env) {
         }
         if (env.store.setDashInstalls) env.store.setDashInstalls(map);
         return { dashInstalls: dashInstallSummary() };
+      });
+    },
+
+    dashboardPushConfig: function (p) {
+      requireKey(p && p.key, 'dashboard');
+      return env.withLock(function () {
+        var vapid = env.ensureVapid ? env.ensureVapid() : null;
+        var subs = getPushSubs();
+        var ep = String((p && p.endpoint) || '');
+        var sid = (ep && env.subIdFor) ? env.subIdFor(ep) : '';
+        return {
+          publicKey: (vapid && vapid.publicKey) || '',
+          subscribed: !!(sid && subs[sid]),
+          subscriberCount: Object.keys(subs).length
+        };
+      });
+    },
+
+    dashboardPushSubscribe: function (p) {
+      requireKey(p && p.key, 'dashboard');
+      var sub = p && p.subscription;
+      var ep = String((sub && sub.endpoint) || '').trim();
+      var p256dh = String((sub && sub.keys && sub.keys.p256dh) || '').trim();
+      var auth = String((sub && sub.keys && sub.keys.auth) || '').trim();
+      if (!/^https?:\/\//i.test(ep) || ep.length > 700 || p256dh.length < 40 || auth.length < 12) {
+        throw err('input', 'Invalid push subscription');
+      }
+      return env.withLock(function () {
+        if (env.ensureVapid) env.ensureVapid();
+        var subs = getPushSubs();
+        var sid = env.subIdFor ? env.subIdFor(ep) : ('s_' + ep.slice(-24));
+        var plat = (p && p.platform) === 'ios' ? 'ios' : (p && p.platform) === 'desktop' ? 'desktop' : 'android';
+        subs[sid] = {
+          endpoint: ep,
+          keys: { p256dh: p256dh, auth: auth },
+          deviceId: String((p && p.deviceId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40),
+          platform: plat,
+          updatedAt: env.now()
+        };
+        if (env.store.setPushSubs) env.store.setPushSubs(subs);
+        return { subscribed: true, subscriberCount: Object.keys(subs).length };
+      });
+    },
+
+    dashboardPushUnsubscribe: function (p) {
+      requireKey(p && p.key, 'dashboard');
+      var ep = String((p && p.endpoint) || '').trim();
+      var dev = String((p && p.deviceId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+      return env.withLock(function () {
+        var subs = getPushSubs();
+        if (ep && env.subIdFor) delete subs[env.subIdFor(ep)];
+        if (dev) {
+          for (var k in subs) {
+            if (subs[k] && subs[k].deviceId === dev && (!ep || subs[k].endpoint === ep)) delete subs[k];
+          }
+        }
+        if (env.store.setPushSubs) env.store.setPushSubs(subs);
+        return { subscribed: false, subscriberCount: Object.keys(subs).length };
+      });
+    },
+
+    dashboardPushTest: function (p) {
+      requireKey(p && p.key, 'dashboard');
+      return env.withLock(function () {
+        var subs = getPushSubs();
+        var ep = String((p && p.endpoint) || '').trim();
+        var sid = (ep && env.subIdFor) ? env.subIdFor(ep) : '';
+        if (!sid || !subs[sid]) throw err('input', 'Turn on alerts on this device first');
+        if (env.queuePush) {
+          env.queuePush({
+            onlySubId: sid,
+            payload: {
+              title: '💰 Ka-ching! Test payment alert',
+              body: 'Flat A123 · ₹798 (2 plates) — push notifications are working!',
+              tag: 'pgl-test-' + Date.now(),
+              kind: 'test',
+              url: '/dashboard'
+            }
+          });
+        }
+        return { sent: true };
       });
     },
 
@@ -412,8 +527,14 @@ function pglCore(env) {
       return env.withLock(function () {
         var o = env.store.getOrder(str(p.ref, 8).toUpperCase());
         if (!o || o.viewKey !== p.viewKey || o.status !== 'pending') return {};
-        env.store.updateOrder(o.ref, { saidPaidAt: env.now() });
+        var now = env.now();
+        var shouldNotify = !o.saidPaidAt || (Date.parse(now) - Date.parse(o.saidPaidAt) > 60000);
+        env.store.updateOrder(o.ref, { saidPaidAt: now });
+        o.saidPaidAt = now;
         log(o, 'saidpaid', 0, 'web', o.name);
+        if (shouldNotify && env.queuePush) {
+          env.queuePush({ payload: saidPaidPushPayload(o) });
+        }
         return {};
       });
     },

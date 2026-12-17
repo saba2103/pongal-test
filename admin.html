@@ -83,10 +83,11 @@ dialog.wide-dlg{max-width:min(560px,95vw)}
 .tpl-prev-box{background:#eef5ec;border:1px solid #cfe0cb;border-radius:12px;padding:11px 13px}
 .tpl-prev-lbl{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--olive);margin:0 0 6px}
 .tpl-prev{margin:0;font:400 13.5px/1.48 var(--sans);color:var(--ink);white-space:pre-line;word-break:break-word}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2e8540;margin-right:5px;vertical-align:1px;box-shadow:0 0 0 3px rgba(46,133,64,.16)}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small>Payment desk</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
+<header class="top"><div class="in"><a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a><span class="sp"></span><small id="live-stamp">Payment desk</small><button class="btn line small hidden" id="logout">Lock</button></div></header>
 <main>
   <section id="login" class="card" style="max-width:420px;margin:40px auto">
     <h2>Payment desk</h2>
@@ -97,7 +98,7 @@ dialog.wide-dlg{max-width:min(560px,95vw)}
   </section>
 
   <section id="app" class="hidden">
-    <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="tpl-btn" type="button">Templates</button><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
+    <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="snd-btn" type="button" aria-pressed="true">🔊 Sound: ON</button><button class="btn line small" id="tpl-btn" type="button">Templates</button><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
     <div class="top-cards">
       <div class="top-card" id="inst-bar">
         <span class="nb-lbl">Dashboard app</span>
@@ -151,6 +152,48 @@ const sentAt = o => section === 'coupons' ? o.waSentAt : o.thanksSentAt;
 const send = o => section === 'coupons' ? showCoupon(o) : showThanks(o);
 let key = localStorage.getItem('pgl-admin') || '', by = localStorage.getItem('pgl-by') || '', orders = [], log = [], tab = 'pending', view = 'review';
 let nextCouponNo = '001';
+
+const KACHING_URL = '/assets/audio/kaching.mp3';
+let admAudioCtx = null, admKachingBuf = null, admKachingLoad = null, admLastRing = 0;
+let admSoundOn = localStorage.getItem('pgl-admin-sound') !== '0';
+const syncAdmSoundBtn = () => {
+  const b = $('#snd-btn');
+  if (!b) return;
+  b.setAttribute('aria-pressed', String(admSoundOn));
+  b.textContent = admSoundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+};
+syncAdmSoundBtn();
+function unlockAdmAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!admAudioCtx) admAudioCtx = new Ctx();
+    if (admAudioCtx.state === 'suspended') admAudioCtx.resume().catch(() => {});
+    if (!admKachingBuf && !admKachingLoad) {
+      admKachingLoad = fetch(KACHING_URL).then(r => r.arrayBuffer()).then(ab => admAudioCtx.decodeAudioData(ab)).then(b => { admKachingBuf = b; }).catch(() => {}).finally(() => { admKachingLoad = null; });
+    }
+  } catch (_) {}
+}
+document.addEventListener('pointerdown', unlockAdmAudio, { passive: true });
+async function playAdmKaching(force) {
+  if (!force && !admSoundOn) return;
+  const now = Date.now();
+  if (!force && now - admLastRing < 1400) return;
+  admLastRing = now;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      if (!admAudioCtx) admAudioCtx = new Ctx();
+      if (admAudioCtx.state === 'suspended') await admAudioCtx.resume();
+      if (!admKachingBuf) admKachingBuf = await admAudioCtx.decodeAudioData(await fetch(KACHING_URL).then(r => r.arrayBuffer()));
+      const src = admAudioCtx.createBufferSource();
+      src.buffer = admKachingBuf; src.connect(admAudioCtx.destination); src.start(0);
+      return;
+    }
+  } catch (_) {}
+  try { new Audio(KACHING_URL).play().catch(() => {}); } catch (_) {}
+}
+
 const setNextNo = r => {
   if (r && r.nextCouponNo) nextCouponNo = r.nextCouponNo;
   else if (r && r.nextTokenNo) nextCouponNo = String(r.nextTokenNo).padStart(3, '0');
@@ -199,35 +242,83 @@ $('#nb-form').onsubmit = async e => {
 };
 
 $('#login-f').onsubmit = async e => {
-  e.preventDefault(); key = $('#pin').value.trim(); by = $('#by').value.trim();
+  e.preventDefault(); unlockAdmAudio(); key = $('#pin').value.trim(); by = $('#by').value.trim();
   localStorage.setItem('pgl-by', by);
   await load(true);
 };
 $('#logout').onclick = () => { localStorage.removeItem('pgl-admin'); location.reload(); };
 $('#reload').onclick = () => load();
+$('#snd-btn').onclick = () => {
+  admSoundOn = !admSoundOn;
+  localStorage.setItem('pgl-admin-sound', admSoundOn ? '1' : '0');
+  syncAdmSoundBtn();
+  if (admSoundOn) { playAdmKaching(true); toast('💰 Ka-ching sound ON'); }
+  else toast('Sound muted in Payment desk');
+};
 $('#tpl-btn').onclick = () => openTemplates();
 $('#search').oninput = render;
 $('#sections').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; section = b.dataset.sec; localStorage.setItem('pgl-sec', section); render(); };
 $('#views').onclick = e => { const b = e.target.closest('[data-view]'); if (!b) return; view = b.dataset.view; if (view === 'table' && tab === 'pending') tab = 'all'; render(); if (view === 'log') loadLog(); };
-async function loadLog() { try { log = (await api('adminLog', { key })).log; render(); } catch (e) { toast(e.message, 'bad'); } }
+async function loadLog(silent) { try { log = (await api('adminLog', { key })).log; render(); } catch (e) { if (!silent) toast(e.message, 'bad'); } }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; render(); } };
 
-async function load(fromLogin) {
+let admLoading = false, admLastSig = '', admLastFetch = 0, admSeeded = false;
+const admKnownSaidPaid = new Set();
+
+async function load(fromLogin, silent) {
+  if (admLoading) return;
+  admLoading = true;
   try {
-    api('config').then(c => { if (c.mealPrice) C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; }).catch(() => {});
+    if (!silent) api('config').then(c => { if (c.mealPrice) C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; }).catch(() => {});
     const res = await api('adminList', { key });
-    orders = res.orders;
+    admLastFetch = Date.now();
+    const incoming = res.orders || [];
+    if (!admSeeded) {
+      incoming.forEach(o => { if (o.saidPaidAt || o.status === 'paid') admKnownSaidPaid.add(o.ref); });
+      admSeeded = true;
+    } else {
+      const newlySaid = [];
+      incoming.forEach(o => {
+        if (o.saidPaidAt && !admKnownSaidPaid.has(o.ref)) {
+          admKnownSaidPaid.add(o.ref);
+          newlySaid.push(o);
+        } else if (o.status === 'paid') {
+          admKnownSaidPaid.add(o.ref);
+        }
+      });
+      if (newlySaid.length) {
+        playAdmKaching(false);
+        const latest = newlySaid[0];
+        toast(`💰 Flat ${latest.door} · ${latest.name} tapped “Yes, I’ve paid” (${rupees(latest.amount)})`);
+      }
+    }
+    const sig = JSON.stringify([incoming, res.nextCouponNo || res.nextTokenNo, res.dashInstalls]);
+    const changed = sig !== admLastSig;
+    orders = incoming;
     setNextNo(res);
     setDashInstalls(res);
-    if (res.templates && window.PGLMessages) PGLMessages.setOverrides(res.templates);
+    if (res.templates && window.PGLMessages && (!dlg.open)) PGLMessages.setOverrides(res.templates);
     localStorage.setItem('pgl-admin', key);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
-    render(); if (view === 'log') loadLog();
+    $('#live-stamp').innerHTML = '<i class="live-dot" aria-hidden="true"></i>Live · ' + new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' });
+    if (!silent || changed) {
+      admLastSig = sig;
+      render();
+      if (view === 'log') loadLog(silent);
+    }
   } catch (e) {
-    if (e.code === 'auth') { localStorage.removeItem('pgl-admin'); $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#login-err').textContent = fromLogin ? e.message : ''; }
-    else toast(e.message, 'bad');
+    if (e.code === 'auth') { localStorage.removeItem('pgl-admin'); $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#live-stamp').textContent = 'Payment desk'; $('#login-err').textContent = fromLogin ? e.message : ''; }
+    else if (!silent) toast(e.message, 'bad');
+  } finally {
+    admLoading = false;
   }
 }
+
+const canAutoSyncAdmin = () => key && !$('#app').classList.contains('hidden') && document.visibilityState === 'visible' && !dlg.open && !$('#next-bar').classList.contains('editing');
+setInterval(() => { if (canAutoSyncAdmin()) load(false, true); }, 10000);
+const syncAdmOnWake = () => { if (canAutoSyncAdmin() && Date.now() - admLastFetch > 3000) load(false, true); };
+document.addEventListener('visibilitychange', syncAdmOnWake);
+window.addEventListener('focus', syncAdmOnWake);
 
 function render() {
   const mine = orders.filter(inSec);

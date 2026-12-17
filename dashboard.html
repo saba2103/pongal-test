@@ -31,11 +31,17 @@
 .top{position:sticky;top:0;z-index:40;height:var(--nav-h);background:rgba(253,248,236,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top .in{max-width:1040px;height:100%;padding:0 16px;min-height:0}
 @media(min-width:640px){.top .in{padding:0 22px}}
-.stamp{font-size:12.5px;color:var(--muted);white-space:nowrap}
-@media(max-width:420px){.stamp{display:none}}
-#refresh svg{width:15px;height:15px;flex:none;transition:transform .45s}
+.stamp{font-size:12.5px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.stamp::before{content:"";width:7px;height:7px;border-radius:50%;background:#3a8a42;box-shadow:0 0 0 3px rgba(58,138,66,.16)}
+@media(max-width:520px){.stamp{display:none}}
+@media(max-width:460px){#refresh span{display:none}#refresh{padding:0 10px;min-width:38px}}
+#refresh svg,#alerts-btn svg{width:15px;height:15px;flex:none;transition:transform .45s}
 #refresh.spin svg{animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+#alerts-btn{position:relative}
+.al-dot{width:7px;height:7px;border-radius:50%;background:#b9b2a2;flex:none}
+#alerts-btn.on{border-color:#4a7a3d;background:#eef6ec;color:#214d26}
+#alerts-btn.on .al-dot{background:#2e8540;box-shadow:0 0 0 3px rgba(46,133,64,.18)}
 
 /* Fixed 3-tab bar right below the sticky navbar */
 .tabbar{position:sticky;top:var(--nav-h);z-index:35;background:rgba(253,248,236,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -116,6 +122,7 @@ main{max-width:1040px;padding:18px 16px 72px}
 .hc-badge.ok{background:#dff0dd;color:#1b5e2b}
 .hc.contrib .hc-badge.ok{background:#f3dfd5;color:#7a3a25}
 .hc-badge.pend{background:#fbe9c3;color:#875300}
+.hc-badge.claimed{background:#fde2b8;color:#7c3800;border:1px solid #ecc07e}
 
 .hc-amt{flex:none;font:600 22px/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .hc.feast .hc-amt{color:var(--feast-ink)}
@@ -226,13 +233,15 @@ main{max-width:1040px;padding:18px 16px 72px}
 .empty{font-size:15px;color:var(--muted);padding:24px 0;text-align:center}
 .demo-tag{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn);font:700 12px/1.2 var(--sans);vertical-align:middle}
 
-/* ---------- Post-PIN mobile "Install Dashboard as an app" bottom sheet ---------- */
+/* ---------- Post-PIN mobile "Install Dashboard as an app" & "Payment Alerts" sheets ---------- */
 .a2hs-ov{position:fixed;inset:0;z-index:90;background:rgba(20,30,20,.48);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;animation:a2hsFade .2s ease}
 .a2hs-ov.hidden{display:none!important}
+@media(min-width:640px){.a2hs-ov.center-desk{align-items:center;padding:20px}.a2hs-ov.center-desk .a2hs-sheet{border-radius:22px;border:1px solid var(--line);padding-bottom:20px}}
 @keyframes a2hsFade{from{opacity:0}to{opacity:1}}
 @keyframes a2hsUp{from{transform:translateY(28px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .a2hs-sheet{width:100%;max-width:460px;background:#fdf8ec;border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 40px rgba(20,30,20,.22);animation:a2hsUp .24s cubic-bezier(.2,.8,.2,1)}
 .a2hs-grip{width:38px;height:4px;border-radius:99px;background:#dcd3c0;margin:0 auto 14px}
+@media(min-width:640px){.center-desk .a2hs-grip{display:none}}
 .a2hs-hd{display:flex;align-items:flex-start;gap:13px}
 .a2hs-ico{width:54px;height:54px;border-radius:14px;flex:none;border:1px solid #e4dac5;box-shadow:0 4px 12px rgba(48,67,51,.12);background:#fdf8ec;object-fit:cover}
 .a2hs-hg{flex:1;min-width:0}
@@ -252,6 +261,22 @@ main{max-width:1040px;padding:18px 16px 72px}
 .a2hs-cta svg{width:18px;height:18px}
 .a2hs-later{display:block;width:100%;margin-top:9px;min-height:36px;border:0;background:none;color:var(--muted);font:600 13.5px/1 var(--sans);text-align:center}
 .a2hs-ok{width:100%;margin-top:12px;min-height:44px;border:1.5px solid var(--olive);border-radius:13px;background:var(--olive);color:#fff;font:700 14.5px/1 var(--sans)}
+
+.al-stack{display:grid;gap:11px;margin-top:15px}
+.al-box{background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px 14px;display:grid;gap:10px}
+.al-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.al-lbl{font:700 14.5px/1.25 var(--sans);color:var(--ink)}
+.al-hint{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.al-pill{flex:none;padding:3px 9px;border-radius:999px;font:700 11.5px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;background:var(--soft);color:var(--muted)}
+.al-pill.on{background:#dff0dd;color:#1b5e2b}
+.al-pill.warn{background:#fbe9c3;color:#875300}
+#al-snd-btn{flex:none;white-space:nowrap}
+.al-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.al-2 .btn{justify-content:center;gap:5px;min-height:42px;font-size:13px;padding:0 8px;white-space:nowrap}
+.al-2 .btn svg{width:15px;height:15px;flex:none}
+.al-dl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid #e2d9c5;color:var(--olive);font:600 13px/1.3 var(--sans);text-decoration:none}
+.al-dl:hover{background:#ece4d3}
+.al-dl svg{width:16px;height:16px;flex:none}
 </style>
 </head>
 <body>
@@ -260,7 +285,12 @@ main{max-width:1040px;padding:18px 16px 72px}
     <a class="brand" href="/" aria-label="Sankranti Sangamam 2027 home"><img src="assets/img/logo-sangamam-720.webp" alt="Sankranti Sangamam 2027" width="97" height="44"></a>
     <span class="sp"></span>
     <small id="stamp" class="stamp hidden"></small>
-    <button class="btn line small hidden" type="button" id="refresh">
+    <button class="btn line small hidden" type="button" id="alerts-btn" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Alerts</span>
+      <i class="al-dot" id="alerts-dot" aria-hidden="true"></i>
+    </button>
+    <button class="btn line small hidden" type="button" id="refresh" aria-label="Refresh">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span>Refresh</span>
     </button>
@@ -409,6 +439,60 @@ main{max-width:1040px;padding:18px 16px 72px}
   </div>
 </div>
 
+<div id="alerts-ov" class="a2hs-ov center-desk hidden" role="dialog" aria-modal="true" aria-labelledby="al-h">
+  <div class="a2hs-sheet">
+    <div class="a2hs-grip" aria-hidden="true"></div>
+    <div class="a2hs-hd">
+      <img class="a2hs-ico" src="/assets/img/apple-touch-icon.png" alt="SS27 Dashboard icon" width="54" height="54">
+      <div class="a2hs-hg">
+        <p class="a2hs-eyebrow">Payment Alerts · Ka-ching</p>
+        <h2 class="a2hs-title" id="al-h">Instant <em>payment alerts</em></h2>
+        <p class="a2hs-sub">Get notified as soon as a resident taps “Yes, I’ve paid” on a feast booking or contribution.</p>
+      </div>
+      <button type="button" class="a2hs-x" id="al-x" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="al-stack">
+      <div class="al-box">
+        <div class="al-row">
+          <div>
+            <div class="al-lbl">Push notifications</div>
+            <p class="al-hint" id="al-push-desc">Alerts this device even when Dashboard is closed.</p>
+          </div>
+          <span class="al-pill" id="al-push-pill">Off</span>
+        </div>
+        <button type="button" class="btn primary wide" id="al-push-btn">Turn on alerts</button>
+      </div>
+
+      <div class="al-box">
+        <div class="al-row">
+          <div>
+            <div class="al-lbl">Live Ka-ching sound</div>
+            <p class="al-hint">Rings cash-register ka-ching while Dashboard is open.</p>
+          </div>
+          <button type="button" class="btn line small" id="al-snd-btn" aria-pressed="true">Sound: ON</button>
+        </div>
+        <div class="al-2">
+          <button type="button" class="btn line small" id="al-preview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <span>Preview sound</span>
+          </button>
+          <button type="button" class="btn line small" id="al-test">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Test notification</span>
+          </button>
+        </div>
+      </div>
+
+      <a class="al-dl" href="/assets/audio/kaching.mp3" download="ss27-kaching.mp3">
+        <span>Download Ka-ching (.mp3) for Android lock-screen sound</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+      </a>
+    </div>
+  </div>
+</div>
+
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
@@ -478,6 +562,7 @@ main{max-width:1040px;padding:18px 16px 72px}
           used: +o.used || 0,
           togetherContrib: +o.contribution || 0,
           status: o.status,
+          saidPaidAt: o.saidPaidAt || '',
           createdAt: o.createdAt || '',
           paidAt: o.paidAt || '',
           day: istDayKey(o.createdAt)
@@ -499,6 +584,7 @@ main{max-width:1040px;padding:18px 16px 72px}
           used: 0,
           togetherMeals: +o.meals || 0,
           status: o.status,
+          saidPaidAt: o.saidPaidAt || '',
           createdAt: o.createdAt || '',
           paidAt: o.paidAt || '',
           day: istDayKey(o.createdAt)
@@ -526,7 +612,7 @@ main{max-width:1040px;padding:18px 16px 72px}
       const tokCls = isPaid && it.tokenNo ? 'hc-tok' : 'hc-tok wait';
       const statusPill = isPaid
         ? `<span class="hc-badge ok">${it.used >= it.meals ? 'Completed' : it.used > 0 ? `${it.used}/${it.meals} entered` : 'Booked'}</span>`
-        : `<span class="hc-badge pend">To be confirmed</span>`;
+        : (it.saidPaidAt ? `<span class="hc-badge claimed">Said paid · Verify</span>` : `<span class="hc-badge pend">To be confirmed</span>`);
       const split = guestSplitText(it);
       return `<article class="hc feast" aria-label="Feast booking, Flat ${esc(it.door)}, ${esc(it.name)}">
         <div class="hc-stub">
@@ -552,7 +638,7 @@ main{max-width:1040px;padding:18px 16px 72px}
     }
     const statusPill = isPaid
       ? `<span class="hc-badge ok">Confirmed</span>`
-      : `<span class="hc-badge pend">To be confirmed</span>`;
+      : (it.saidPaidAt ? `<span class="hc-badge claimed">Said paid · Verify</span>` : `<span class="hc-badge pend">To be confirmed</span>`);
     return `<article class="hc contrib" aria-label="Contribution, Flat ${esc(it.door)}, ${esc(it.name)}">
       <div class="hc-stub">
         <span class="hc-st-top">Festival</span>
@@ -920,9 +1006,59 @@ main{max-width:1040px;padding:18px 16px 72px}
     }
   }
 
-  // ---------- Mobile "Install Dashboard as an app" (post-PIN only) ----------
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/dashboard-sw.js', { scope: '/dashboard' }).catch(() => {});
+  // ---------- Service Worker, Ka-ching Audio & Mobile Install ----------
+  const swPromise = ('serviceWorker' in navigator)
+    ? navigator.serviceWorker.register('/dashboard-sw.js', { scope: '/dashboard' }).catch(() => null)
+    : Promise.resolve(null);
+
+  const KACHING_URL = '/assets/audio/kaching.mp3';
+  let audioCtx = null, kachingBuf = null, kachingLoading = null, lastRingMs = 0;
+  let soundOn = localStorage.getItem('pgl-dash-sound') !== '0';
+
+  function unlockAudio() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (!kachingBuf && !kachingLoading) {
+        kachingLoading = fetch(KACHING_URL)
+          .then(r => r.arrayBuffer())
+          .then(ab => audioCtx.decodeAudioData(ab))
+          .then(buf => { kachingBuf = buf; })
+          .catch(() => {})
+          .finally(() => { kachingLoading = null; });
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('keydown', unlockAudio, { passive: true });
+
+  async function playKaching(force) {
+    if (!force && !soundOn) return;
+    const now = Date.now();
+    if (!force && now - lastRingMs < 1400) return;
+    lastRingMs = now;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (!kachingBuf) {
+          const ab = await fetch(KACHING_URL).then(r => r.arrayBuffer());
+          kachingBuf = await audioCtx.decodeAudioData(ab);
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = kachingBuf;
+        src.connect(audioCtx.destination);
+        src.start(0);
+        return;
+      }
+    } catch (_) {}
+    try {
+      const a = new Audio(KACHING_URL);
+      a.play().catch(() => {});
+    } catch (_) {}
   }
 
   let deferredPrompt = null;
@@ -1089,15 +1225,252 @@ main{max-width:1040px;padding:18px 16px 72px}
   $('#a2hs-x').addEventListener('click', () => closeA2hs(true));
   $('#a2hs').addEventListener('click', e => { if (e.target === $('#a2hs')) closeA2hs(true); });
 
-  // ---------- Lock / Unlock & Data loading ----------
+  // ---------- Web Push Alerts Panel ----------
+  let curPushSub = null;
+  let pushBusy = false;
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function renderSoundToggle() {
+    const b = $('#al-snd-btn');
+    b.setAttribute('aria-pressed', String(soundOn));
+    b.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+  }
+  renderSoundToggle();
+
+  function setAlertsNavState(on) {
+    $('#alerts-btn').classList.toggle('on', !!on);
+  }
+
+  async function syncPushStatus() {
+    if (!unlocked || !key) return;
+    const pill = $('#al-push-pill'), desc = $('#al-push-desc'), btn = $('#al-push-btn');
+    const iosBrowser = dashPlatform() === 'ios' && !isStandaloneDisplay() && !('PushManager' in window);
+    if (iosBrowser) {
+      curPushSub = null;
+      setAlertsNavState(false);
+      pill.className = 'al-pill warn';
+      pill.textContent = 'Install first';
+      desc.textContent = 'Add Dashboard to your iPhone Home Screen first to receive background push alerts.';
+      btn.disabled = false;
+      btn.textContent = 'How to install on iPhone';
+      btn.dataset.mode = 'install-ios';
+      return;
+    }
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      curPushSub = null;
+      setAlertsNavState(false);
+      pill.className = 'al-pill';
+      pill.textContent = 'Unavailable';
+      desc.textContent = 'Push notifications are not supported in this browser. Live sound still works while open.';
+      btn.disabled = true;
+      btn.textContent = 'Not supported in this browser';
+      btn.dataset.mode = 'unsupported';
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      curPushSub = null;
+      setAlertsNavState(false);
+      pill.className = 'al-pill warn';
+      pill.textContent = 'Blocked';
+      desc.textContent = 'Notifications are blocked for this app. Allow notifications in your device/browser settings.';
+      btn.disabled = true;
+      btn.textContent = 'Blocked in settings';
+      btn.dataset.mode = 'denied';
+      return;
+    }
+    btn.dataset.mode = '';
+    btn.disabled = false;
+    try {
+      const reg = await swPromise;
+      const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+      curPushSub = sub;
+      if (sub) {
+        const cfg = await api('dashboardPushConfig', { key, endpoint: sub.endpoint });
+        if (!cfg.subscribed) {
+          await api('dashboardPushSubscribe', {
+            key,
+            subscription: sub.toJSON(),
+            deviceId: dashDevId(),
+            platform: isMobilePhoneOrTablet() ? dashPlatform() : 'desktop'
+          });
+        }
+        setAlertsNavState(true);
+        pill.className = 'al-pill on';
+        pill.textContent = 'On';
+        desc.textContent = 'Active on this device — you’ll get a notification whenever someone taps “Yes, I’ve paid”.';
+        btn.className = 'btn line wide';
+        btn.textContent = 'Turn off alerts';
+      } else {
+        setAlertsNavState(false);
+        pill.className = 'al-pill';
+        pill.textContent = 'Off';
+        desc.textContent = 'Alerts this device even when Dashboard is closed.';
+        btn.className = 'btn primary wide';
+        btn.textContent = 'Turn on alerts';
+      }
+    } catch (_) {}
+  }
+
+  async function enablePushOnDevice() {
+    const reg = await swPromise;
+    if (!reg || !reg.pushManager) throw new Error('Service worker not ready yet — try again in a moment');
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      await syncPushStatus();
+      throw new Error('Please allow notification permission to turn on alerts');
+    }
+    const cfg = await api('dashboardPushConfig', { key });
+    if (!cfg.publicKey) throw new Error('Could not load push key');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(cfg.publicKey)
+      });
+    }
+    await api('dashboardPushSubscribe', {
+      key,
+      subscription: sub.toJSON(),
+      deviceId: dashDevId(),
+      platform: isMobilePhoneOrTablet() ? dashPlatform() : 'desktop'
+    });
+    curPushSub = sub;
+    await syncPushStatus();
+    return sub;
+  }
+
+  $('#alerts-btn').addEventListener('click', () => {
+    unlockAudio();
+    syncPushStatus();
+    $('#alerts-ov').classList.remove('hidden');
+  });
+  const closeAlerts = () => $('#alerts-ov').classList.add('hidden');
+  $('#al-x').addEventListener('click', closeAlerts);
+  $('#alerts-ov').addEventListener('click', e => { if (e.target === $('#alerts-ov')) closeAlerts(); });
+
+  $('#al-snd-btn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    localStorage.setItem('pgl-dash-sound', soundOn ? '1' : '0');
+    renderSoundToggle();
+    if (soundOn) playKaching(true);
+  });
+
+  $('#al-preview').addEventListener('click', () => {
+    playKaching(true);
+    toast('💰 Ka-ching!');
+  });
+
+  $('#al-push-btn').addEventListener('click', async () => {
+    if (pushBusy) return;
+    const btn = $('#al-push-btn');
+    if (btn.dataset.mode === 'install-ios') {
+      closeAlerts();
+      renderA2hsBody();
+      $('#a2hs').classList.remove('hidden');
+      return;
+    }
+    pushBusy = true;
+    btn.disabled = true;
+    try {
+      if (curPushSub) {
+        const ep = curPushSub.endpoint;
+        try { await curPushSub.unsubscribe(); } catch (_) {}
+        await api('dashboardPushUnsubscribe', { key, endpoint: ep, deviceId: dashDevId() }).catch(() => {});
+        curPushSub = null;
+        await syncPushStatus();
+        toast('Push alerts turned off on this device');
+      } else {
+        btn.textContent = 'Turning on…';
+        await enablePushOnDevice();
+        playKaching(true);
+        toast('💰 Payment alerts turned ON!');
+      }
+    } catch (e) {
+      toast(e.message || 'Could not update alerts', 'bad');
+      await syncPushStatus();
+    } finally {
+      pushBusy = false;
+      btn.disabled = ['unsupported', 'denied'].includes(btn.dataset.mode);
+    }
+  });
+
+  $('#al-test').addEventListener('click', async () => {
+    const btn = $('#al-test');
+    btn.disabled = true;
+    playKaching(true);
+    try {
+      let sub = curPushSub;
+      if (!sub && 'Notification' in window && 'PushManager' in window && Notification.permission !== 'denied') {
+        sub = await enablePushOnDevice();
+      }
+      if (sub) {
+        await api('dashboardPushTest', { key, endpoint: sub.endpoint });
+        toast('📲 Test notification sent!');
+      } else if ('Notification' in window && Notification.permission === 'granted') {
+        const reg = await swPromise;
+        if (reg && reg.showNotification) {
+          await reg.showNotification('💰 Ka-ching! Test payment alert', {
+            body: 'Flat A123 · ₹798 (2 plates) — alerts are working!',
+            icon: '/assets/img/dashboard-icon-192.png',
+            tag: 'pgl-test-local'
+          });
+        } else {
+          new Notification('💰 Ka-ching! Test payment alert', { body: 'Flat A123 · ₹798 (2 plates)' });
+        }
+        toast('📲 Test notification shown!');
+      } else {
+        toast('Turn on push notifications above to test phone banner alerts', 'bad');
+      }
+    } catch (e) {
+      toast(e.message || 'Could not send test notification', 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => {
+      const msg = e.data || {};
+      if (!unlocked) return;
+      if (msg.type === 'pgl-push') {
+        if (msg.payload && msg.payload.ref) knownSaidPaid.add(msg.payload.ref);
+        playKaching(false);
+        loadOrders({ silent: true });
+      } else if (msg.type === 'pgl-focus-refresh') {
+        loadOrders({ silent: true });
+      }
+    });
+  }
+
+  // ---------- Lock / Unlock & Realtime Data loading ----------
+  const LIVE_MS = 10000; // 10s foreground sync for Bookings & Accounts (never Stats)
+  let loadingOrders = false;
+  let lastOrdersSig = '';
+  let lastFetchMs = 0;
+  let seededSaidPaid = false;
+  const knownSaidPaid = new Set();
+
   function setLocked(locked) {
     $('#login').classList.toggle('hidden', !locked);
-    ['#app', '#tabbar', '#refresh', '#logout', '#stamp'].forEach(s => $(s).classList.toggle('hidden', locked));
+    ['#app', '#tabbar', '#alerts-btn', '#refresh', '#logout', '#stamp'].forEach(s => $(s).classList.toggle('hidden', locked));
     if (locked) {
       closeA2hs(false);
+      closeAlerts();
       orders = [];
       ordersLoaded = false;
       statsLoaded = false;
+      lastOrdersSig = '';
+      seededSaidPaid = false;
+      knownSaidPaid.clear();
       Object.keys(stMem).forEach(k => delete stMem[k]);
       $('#stamp').textContent = '';
       $('#b-list').innerHTML = '';
@@ -1110,22 +1483,54 @@ main{max-width:1040px;padding:18px 16px 72px}
     }
   }
 
-  async function loadOrders() {
+  async function loadOrders(opts) {
+    const silent = !!(opts && opts.silent);
+    if (loadingOrders) return false;
+    loadingOrders = true;
     try {
       const r = await api('dashboardList', { key });
+      const firstUnlock = !unlocked;
       unlocked = true;
+      lastFetchMs = Date.now();
       localStorage.setItem('pgl-dash', key);
       $('#login-err').textContent = '';
       setLocked(false);
-      orders = r.orders || [];
+
+      const incoming = r.orders || [];
+      if (!seededSaidPaid) {
+        incoming.forEach(o => { if (o.saidPaidAt || o.status === 'paid') knownSaidPaid.add(o.ref); });
+        seededSaidPaid = true;
+      } else {
+        const newlySaid = [];
+        incoming.forEach(o => {
+          if (o.saidPaidAt && !knownSaidPaid.has(o.ref)) {
+            knownSaidPaid.add(o.ref);
+            newlySaid.push(o);
+          } else if (o.status === 'paid') {
+            knownSaidPaid.add(o.ref);
+          }
+        });
+        if (newlySaid.length) {
+          playKaching(false);
+          const latest = newlySaid[0];
+          toast(`💰 Flat ${latest.door} · ${latest.name} tapped “Yes, I’ve paid” (${rupees(latest.amount)})`);
+        }
+      }
+
+      const sig = JSON.stringify(incoming);
+      const changed = sig !== lastOrdersSig || r.mealPrice !== mealPrice || r.teenPrice !== teenPrice;
+      orders = incoming;
       if (r.mealPrice) mealPrice = r.mealPrice;
       if (r.teenPrice != null) teenPrice = r.teenPrice;
       ordersLoaded = true;
       if (r.fetchedAt) {
-        $('#stamp').textContent = 'Updated ' + new Date(r.fetchedAt).toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', minute: '2-digit' });
+        $('#stamp').textContent = 'Live · ' + new Date(r.fetchedAt).toLocaleTimeString('en-IN', { ...TZ, hour: 'numeric', minute: '2-digit' });
       }
-      renderBookings();
-      renderAccounts();
+      if (!silent || changed) {
+        lastOrdersSig = sig;
+        renderBookings();
+        renderAccounts();
+      }
       if (curTab === 'stats' && !statsLoaded) loadStats(false);
       if (pendingAppPing) {
         pingDashApp(pendingAppPing);
@@ -1134,7 +1539,10 @@ main{max-width:1040px;padding:18px 16px 72px}
         localStorage.setItem('pgl-dash-ever', '1');
         pingDashApp('active');
       }
-      scheduleA2hs();
+      if (firstUnlock) {
+        syncPushStatus();
+        scheduleA2hs();
+      }
       return true;
     } catch (e) {
       if (e.code === 'auth') {
@@ -1142,12 +1550,26 @@ main{max-width:1040px;padding:18px 16px 72px}
         localStorage.removeItem('pgl-dash');
         setLocked(true);
         $('#login-err').textContent = e.message;
-      } else {
+      } else if (!silent) {
         toast(e.message, 'bad');
       }
       return false;
+    } finally {
+      loadingOrders = false;
     }
   }
+
+  setInterval(() => {
+    if (!unlocked || document.visibilityState !== 'visible') return;
+    loadOrders({ silent: true });
+  }, LIVE_MS);
+
+  const syncOnWake = () => {
+    if (!unlocked || document.visibilityState !== 'visible') return;
+    if (Date.now() - lastFetchMs > 3000) loadOrders({ silent: true });
+  };
+  document.addEventListener('visibilitychange', syncOnWake);
+  window.addEventListener('focus', syncOnWake);
 
   async function refreshAll(manual) {
     if (!unlocked) return;
@@ -1180,6 +1602,7 @@ main{max-width:1040px;padding:18px 16px 72px}
 
   $('#login-f').addEventListener('submit', async e => {
     e.preventDefault();
+    unlockAudio();
     const v = $('#pin').value.trim();
     if (!v) { $('#login-err').textContent = 'Enter the PIN'; $('#pin').focus(); return; }
     const btn = $('#login-btn');
@@ -1233,7 +1656,12 @@ main{max-width:1040px;padding:18px 16px 72px}
     renderBookings();
   });
   document.addEventListener('click', e => { if (!e.target.closest('.sort-wrap')) closeSort(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSort(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeSort();
+      closeAlerts();
+    }
+  });
 
   // Accounts date strip
   $('#acc-dates').addEventListener('click', e => {
