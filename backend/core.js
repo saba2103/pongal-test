@@ -124,6 +124,27 @@ function pglCore(env) {
     return out;
   }
 
+  function getDashInstalls() {
+    var raw = (env.store.getDashInstalls && env.store.getDashInstalls()) || {}, out = {};
+    for (var id in raw) {
+      if (Object.prototype.hasOwnProperty.call(raw, id) && raw[id] && typeof raw[id] === 'object') out[id] = raw[id];
+    }
+    return out;
+  }
+
+  function dashInstallSummary() {
+    var map = getDashInstalls(), ids = Object.keys(map);
+    var cutoff = Date.parse(env.now()) - 7 * 86400000;
+    var active7d = 0, android = 0, ios = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var d = map[ids[i]] || {};
+      if (d.platform === 'ios') ios++;
+      else android++;
+      if (d.lastActiveAt && Date.parse(d.lastActiveAt) >= cutoff) active7d++;
+    }
+    return { installed: ids.length, active7d: active7d, android: android, ios: ios };
+  }
+
   var actions = {
     config: function () {
       var out = { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode, templates: getTemplates() };
@@ -135,6 +156,26 @@ function pglCore(env) {
       requireKey(p && p.key, 'dashboard');
       var list = env.store.listOrders().filter(function (o) { return o.status !== 'cancelled'; });
       return { orders: list.map(dashboardOrder).reverse(), mealPrice: S.mealPrice, teenPrice: tp(), fetchedAt: env.now() };
+    },
+
+    dashboardAppPing: function (p) {
+      requireKey(p && p.key, 'dashboard');
+      var id = String((p && p.deviceId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+      var ev = String((p && p.event) || '');
+      if (id.length < 6) throw err('input', 'Bad device ID');
+      if (['installed', 'active', 'uninstalled'].indexOf(ev) < 0) throw err('input', 'Bad event');
+      var plat = (p && p.platform) === 'ios' ? 'ios' : 'android';
+      return env.withLock(function () {
+        var map = getDashInstalls();
+        if (ev === 'uninstalled') {
+          delete map[id];
+        } else {
+          var prev = map[id] || {}, now = env.now();
+          map[id] = { platform: plat, installedAt: prev.installedAt || now, lastActiveAt: now };
+        }
+        if (env.store.setDashInstalls) env.store.setDashInstalls(map);
+        return { dashInstalls: dashInstallSummary() };
+      });
     },
 
     createOrder: function (p) {
@@ -199,7 +240,7 @@ function pglCore(env) {
     adminList: function (p) {
       requireKey(p.key, 'admin');
       var info = nextTokenInfo();
-      return { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo, templates: getTemplates() };
+      return { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo, templates: getTemplates(), dashInstalls: dashInstallSummary() };
     },
 
     adminSetTemplates: function (p) {

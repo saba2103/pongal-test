@@ -47,13 +47,18 @@ dialog::backdrop{background:rgba(20,30,20,.5)}
 .ed-f input,.ed-f select{width:100%;min-height:42px;padding:8px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:500 15px/1.2 var(--sans);color:var(--ink);box-sizing:border-box}
 .ed-f input:focus,.ed-f select:focus{outline:none;border-color:var(--terra)}
 .ed-sub{font-size:12.5px;color:var(--muted);margin:0}
-.next-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:14px;padding:11px 15px;border-radius:14px;background:#fff;border:1px solid var(--line)}
-.next-bar .nb-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.next-bar .nb-lbl{font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-t)}
-.next-bar .nb-val{font:700 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--olive);background:var(--soft);padding:4px 10px;border-radius:8px}
-.next-bar .nb-sub{font-size:13.5px;color:var(--muted)}
-.next-bar .nb-ed{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.next-bar .nb-ed input{width:96px;min-height:38px;padding:6px 10px;font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:9px}
+.top-cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px;align-items:stretch}
+.top-card{display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);min-width:0}
+.top-card .nb-lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-t)}
+.top-card .tc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top-card .tc-val{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.top-card .nb-val{font:700 21px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--olive);background:var(--soft);padding:5px 10px;border-radius:8px}
+.top-card .tc-unit{font-size:13.5px;font-weight:600;color:var(--ink)}
+.top-card .nb-sub{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.top-card .nb-ed{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.top-card .nb-ed input{width:92px;min-height:36px;padding:5px 9px;font:700 15.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:9px}
+.top-card.editing #nb-val{display:none}
+@media(max-width:620px){.top-cards:has(.editing) .top-card,.top-card.editing{grid-column:1/-1}}
 .tok-pill{display:inline-block;padding:2px 9px;border-radius:8px;background:#eef3ea;color:var(--olive);font:700 13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;vertical-align:1px}
 .clip-ok{margin:10px auto 0;padding:8px 12px;border-radius:10px;background:var(--okbg);color:var(--ok);font-size:13.5px;font-weight:700;text-align:center}
 dialog.wide-dlg{max-width:min(560px,95vw)}
@@ -93,14 +98,25 @@ dialog.wide-dlg{max-width:min(560px,95vw)}
 
   <section id="app" class="hidden">
     <div class="row between"><h1 style="font-size:32px">Bookings</h1><div class="row"><button class="btn line small" id="tpl-btn" type="button">Templates</button><button class="btn line small" id="reload">Refresh</button><button class="btn line small" id="csv">Export CSV</button></div></div>
-    <div class="next-bar" id="next-bar">
-      <div class="nb-l"><span class="nb-lbl">Next coupon no.</span><b class="nb-val" id="nb-val">001</b><span class="nb-sub">Assigned when a feast booking is marked paid</span></div>
-      <div class="nb-ed" id="nb-view"><button class="btn line small" type="button" id="nb-edit">Edit</button></div>
-      <form class="nb-ed hidden" id="nb-form">
-        <input id="nb-in" type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" aria-label="Next coupon number" placeholder="001">
-        <button class="btn primary small" type="submit" id="nb-save">Save</button>
-        <button class="btn line small" type="button" id="nb-cancel">Cancel</button>
-      </form>
+    <div class="top-cards">
+      <div class="top-card" id="inst-bar">
+        <span class="nb-lbl">Dashboard app</span>
+        <div class="tc-row"><div class="tc-val"><b class="nb-val" id="inst-val">0</b><span class="tc-unit">installed</span></div></div>
+        <span class="nb-sub" id="inst-sub">No installs yet</span>
+      </div>
+      <div class="top-card" id="next-bar">
+        <span class="nb-lbl">Next coupon no.</span>
+        <div class="tc-row">
+          <b class="nb-val" id="nb-val">001</b>
+          <div class="nb-ed" id="nb-view"><button class="btn line small" type="button" id="nb-edit">Edit</button></div>
+          <form class="nb-ed hidden" id="nb-form">
+            <input id="nb-in" type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" aria-label="Next coupon number" placeholder="001">
+            <button class="btn primary small" type="submit" id="nb-save">Save</button>
+            <button class="btn line small" type="button" id="nb-cancel">Cancel</button>
+          </form>
+        </div>
+        <span class="nb-sub">Assigned when marked paid</span>
+      </div>
     </div>
     <div class="views" role="tablist" id="sections" style="margin:14px 0 0"><button role="tab" data-sec="coupons">🍽️ Coupons</button><button role="tab" data-sec="contrib">🙏 Contributions</button></div>
     <div class="stats" id="stats"></div>
@@ -140,10 +156,24 @@ const setNextNo = r => {
   else if (r && r.nextTokenNo) nextCouponNo = String(r.nextTokenNo).padStart(3, '0');
   $('#nb-val').textContent = nextCouponNo;
 };
+const setDashInstalls = r => {
+  const d = (r && r.dashInstalls) || {};
+  const inst = Number(d.installed || 0), act = Number(d.active7d || 0), andr = Number(d.android || 0), ios = Number(d.ios || 0);
+  $('#inst-val').textContent = String(inst);
+  if (!inst) {
+    $('#inst-sub').textContent = 'No installs yet';
+    return;
+  }
+  const parts = [`${act} active (7d)`];
+  if (andr) parts.push(`${andr} Android`);
+  if (ios) parts.push(`${ios} iPhone`);
+  $('#inst-sub').textContent = parts.join(' · ');
+};
 $('#by').value = by;
 
 $('#nb-edit').onclick = () => {
   $('#nb-in').value = nextCouponNo;
+  $('#next-bar').classList.add('editing');
   $('#nb-view').classList.add('hidden');
   $('#nb-form').classList.remove('hidden');
   $('#nb-in').focus(); $('#nb-in').select();
@@ -151,6 +181,7 @@ $('#nb-edit').onclick = () => {
 $('#nb-cancel').onclick = () => {
   $('#nb-form').classList.add('hidden');
   $('#nb-view').classList.remove('hidden');
+  $('#next-bar').classList.remove('editing');
 };
 $('#nb-form').onsubmit = async e => {
   e.preventDefault();
@@ -160,6 +191,7 @@ $('#nb-form').onsubmit = async e => {
     setNextNo(r);
     $('#nb-form').classList.add('hidden');
     $('#nb-view').classList.remove('hidden');
+    $('#next-bar').classList.remove('editing');
     toast(`Next coupon number set to ${nextCouponNo}`);
     if (view === 'log') loadLog();
   } catch (x) { toast(x.message, 'bad'); }
@@ -186,6 +218,7 @@ async function load(fromLogin) {
     const res = await api('adminList', { key });
     orders = res.orders;
     setNextNo(res);
+    setDashInstalls(res);
     if (res.templates && window.PGLMessages) PGLMessages.setOverrides(res.templates);
     localStorage.setItem('pgl-admin', key);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden');
