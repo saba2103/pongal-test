@@ -82,7 +82,7 @@ http.createServer((req, res) => {
   }
   let url = decodeURIComponent(pathname);
   if (url === '/contribute') url = '/pay';
-  if (/^\/(pay|status|admin|scan|stats)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
+  if (/^\/(pay|status|admin|scan|stats|dashboard)$/.test(url)) url += '.html'; // clean URLs, same as vercel.json
   const file = path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404, {'content-type': 'text/html; charset=utf-8'}); return res.end(fs.readFileSync(path.join(ROOT, '404.html'))); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });

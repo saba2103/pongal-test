@@ -103,6 +103,7 @@ async function run(body, internal) {
     const handle = pglCore({
       settings: {
         adminKey: process.env.ADMIN_KEY, scannerKey: process.env.SCANNER_KEY,
+        dashboardKey: process.env.DASHBOARD_KEY || '',
         upiId: process.env.UPI_ID || '',
         mealPrice: num('MEAL_PRICE', 250), teenPrice: num('TEEN_PRICE', 199), minContribution: num('MIN_CONTRIBUTION', 100),
         maxMeals: num('MAX_MEALS', 12), eventCode: process.env.EVENT_CODE || 'PGL',
@@ -232,7 +233,7 @@ async function whatsappIncoming(req, body) {
 // ---------- Public visitor analytics (/stats -> GET /api/pgl?stats=1&range=7d) ----------
 const VA_PROJECT_DEFAULT = 'prj_iG624VSV0nPs7EW3yHhGg586CS4P';
 const VA_TEAM_DEFAULT = 'team_HPBTN3UV7CdOjvRiGxpGdGdL';
-const VA_EXCLUDED_PATHS = new Set(['/stats', '/stats.html', '/admin', '/admin.html', '/scan', '/scan.html']);
+const VA_EXCLUDED_PATHS = new Set(['/stats', '/stats.html', '/admin', '/admin.html', '/scan', '/scan.html', '/dashboard', '/dashboard.html']);
 
 async function vaRequest(path, params, token, teamId) {
   const call = async tid => {

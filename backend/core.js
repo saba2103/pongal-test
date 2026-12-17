@@ -94,6 +94,15 @@ function pglCore(env) {
     if (o.status === 'paid' && +o.meals > 0) p.token = tokenFor(o);
     return p;
   }
+  function dashboardOrder(o) {
+    return {
+      ref: o.ref, tokenNo: o.tokenNo || '', door: o.door, name: o.name,
+      meals: +o.meals || 0, kids: +o.kids || 0, teens: +o.teens || 0,
+      contribution: +o.contribution || 0, amount: +o.amount || 0,
+      status: o.status, createdAt: o.createdAt, paidAt: o.paidAt || null,
+      used: +o.used || 0, lastUsedAt: o.lastUsedAt || null
+    };
+  }
   function log(o, action, count, method, by, detail, extra) {
     var e = { time: env.now(), ref: o.ref, door: o.door, action: action, count: count || 0, method: method || '', by: str(by, 30) };
     if (detail) e.detail = str(detail, 200);
@@ -106,6 +115,12 @@ function pglCore(env) {
       var out = { mealPrice: S.mealPrice, teenPrice: tp(), minContribution: S.minContribution, eventCode: S.eventCode };
       if (upi()) out.upiId = upi();
       return out;
+    },
+
+    dashboardList: function (p) {
+      if (S.dashboardKey && (!p || p.key !== S.dashboardKey)) throw err('auth', 'Invalid dashboard key');
+      var list = env.store.listOrders().filter(function (o) { return o.status !== 'cancelled'; });
+      return { orders: list.map(dashboardOrder).reverse(), mealPrice: S.mealPrice, teenPrice: tp(), fetchedAt: env.now() };
     },
 
     createOrder: function (p) {
