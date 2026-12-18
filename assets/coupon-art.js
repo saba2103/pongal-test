@@ -203,15 +203,135 @@
     return { cv, blob, file: new File([blob], name, { type: 'image/png' }) };
   }
 
+  // =====================================================================================
+  // Payment QR card ("Not received" follow-up from /admin). Same look as the coupons
+  // (buti pattern, paper, logos, Sangamam lettering, DM Sans + Space Mono, leaf / hands art)
+  // but a plain rounded panel, not the ticket shape. 1272 x 2160.
+  // link = the upi://pay link (amount + note prefilled). The QR uses plain square modules for gallery scans.
+  // =====================================================================================
+  const ART = {
+    pattern: url('../coupon/assets/img/pattern-buti.png'),
+    logo: url('../coupon/assets/img/logo-sankranti-sangamam.png'),
+    assetz: url('../coupon/assets/img/logo-assetz-canvas-cove.png'),
+    sangamam: url('../coupon/assets/svg/the-sangamam.svg'),
+    feast: url('../coupon/assets/svg/feast.svg'),
+    leaf: url('../coupon/assets/img/feast-leaf-photo-top.webp'),
+    hands: url('../coupon/assets/img/thank-you-hands.webp'),
+  };
+  const PAPER = '#f3e4d4', STUB = '#e9d8c5', RULE = '#bcad98', RUSTL = '#9b4a29';
+  function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function label(ctx, s, x, y, color, align) { return text(ctx, { text: s, x, y, size: 26, weight: 700, ls: 4.2, color, align }); }
+  function labelC(ctx, s, cx, y, color, size) {
+    const sz = size || 26; ctx.font = `700 ${sz}px "${SANS}"`; const w = measure(ctx, s, 4.2 * sz / 26);
+    return text(ctx, { text: s, x: cx - w / 2, y, size: sz, weight: 700, ls: 4.2 * sz / 26, color });
+  }
+
+  async function payQr(o, link, upiId) {
+    const feastBk = (+o.meals || 0) > 0;
+    const [pat, logo, assetz, sang, feastW, photo] = await Promise.all([
+      loadImg(ART.pattern), loadImg(ART.logo), loadImg(ART.assetz), loadImg(ART.sangamam),
+      feastBk ? loadImg(ART.feast) : null, loadImg(feastBk ? ART.leaf : ART.hands), loadFonts(),
+      document.fonts.load('italic 500 120px Lora').catch(() => {}),
+    ]);
+    const W = 1272, H = 2160, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#2b3f1d'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(pat, 0, 0, 1272, 2112); ctx.drawImage(pat, 0, 2112, 1272, 2112);
+
+    // plain rounded paper panel with a soft drop shadow
+    const PX = 116, PY = 116, PW = W - 2 * PX, PH = H - 2 * PY;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30;
+    ctx.fillStyle = PAPER; rrect(ctx, PX, PY, PW, PH, 44); ctx.fill();
+    ctx.restore();
+    ctx.save(); rrect(ctx, PX, PY, PW, PH, 44); ctx.clip();
+    ctx.translate(PX, PY);
+
+    // header: logos + tagline + rule (positions as on the coupons)
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(logo, 82, 58, 232, 108);
+    ctx.drawImage(assetz, PW - 82 - 255, 76, 255, 87);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#013e25'; ctx.font = 'italic 500 18px Lora, Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Celebrating the harvest together', 62, 186);
+    ctx.fillStyle = RULE; ctx.fillRect(60, 222, PW - 120, 2);
+
+    // eyebrow
+    label(ctx, feastBk ? 'FEAST BOOKING' : 'FESTIVAL CONTRIBUTION', 62, 262, RUSTL);
+    label(ctx, 'PAYMENT DUE', PW - 62, 262, RUSTL, 'right');
+
+    // art on the right (drawn first so the lettering sits on top, like the coupons)
+    if (feastBk) ctx.drawImage(photo, PW - 600, 400, 640, 640 * 617 / 754);
+    else { ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(photo, PW - 470, 470, 440, 440 * 763 / 1017); ctx.globalCompositeOperation = 'source-over'; }
+
+    // "The Sangamam" + "Feast" lettering (Argent CF outlines) / "Contribution" in Lora italic
+    ctx.drawImage(sang, 60, 326, 470, 470 * 64 / 441);
+    if (feastBk) ctx.drawImage(feastW, 34, 408, 640, 640 * 224 / 697);
+    else {
+      ctx.fillStyle = '#202221'; ctx.font = 'italic 500 132px Lora, Georgia, serif';
+      ctx.fillText('Contribution', 52, 530, 640);
+    }
+
+    // stats row: FLAT NO. | ADMIT | AMOUNT DUE (rules like the coupon)
+    const sy = 840;
+    ctx.fillStyle = PAPER; ctx.fillRect(0, sy - 30, PW, 300);     // keep the photo out of the stats
+    ctx.fillStyle = RULE; ctx.fillRect(60, sy - 30, PW - 120, 2);
+    const cols = feastBk ? [62, 372, 690] : [62, 520];
+    cols.slice(1).forEach(x => { ctx.fillStyle = RULE; ctx.fillRect(x - 36, sy + 20, 2, 170); });
+    label(ctx, 'FLAT NO.', cols[0], sy + 24, INK);
+    text(ctx, { text: flat(o), x: cols[0] - 4, y: sy + 76, size: 104, weight: 700, ls: -4, color: INK, maxW: cols[1] - cols[0] - 60 });
+    if (feastBk) {
+      const g = guests(o);
+      label(ctx, 'ADMIT', cols[1], sy + 24, RUSTL);
+      const n = text(ctx, { text: g.count, x: cols[1] - 4, y: sy + 76, size: 104, weight: 500, ls: -6, color: INK });
+      const gx = cols[1] + n.w + 18;
+      text(ctx, { text: g.label, x: gx, y: sy + 96, size: 40, weight: 600, color: INK, maxW: cols[2] - 50 - gx });
+      text(ctx, { text: g.breakdown, x: gx, y: sy + 148, size: 28, weight: 400, color: INK, maxW: cols[2] - 50 - gx });
+    }
+    const ac = cols[cols.length - 1];
+    label(ctx, 'AMOUNT DUE', ac, sy + 24, RUSTL);
+    text(ctx, { text: inr(o.amount), x: ac, y: sy + 84, size: 92, weight: 700, ls: -3, color: RUSTL, maxW: PW - 60 - ac });
+    if (feastBk && +o.contribution) text(ctx, { text: `incl. ${inr(o.contribution)} contribution`, x: ac, y: sy + 190, size: 28, weight: 400, color: INK, maxW: PW - 60 - ac });
+
+    // lower band (stub colour, straight edge: no perforation or notches)
+    const by = 1090;
+    ctx.fillStyle = STUB; ctx.fillRect(0, by, PW, PH - by);
+    ctx.fillStyle = RULE; ctx.fillRect(0, by, PW, 2);
+
+    // white QR card, integer-pixel square modules
+    const card = 500, cx = (PW - card) / 2, cy = by + 56;
+    ctx.save(); ctx.shadowColor = 'rgba(60,40,20,.12)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#ffffff'; rrect(ctx, cx, cy, card, card, 30); ctx.fill(); ctx.restore();
+    const q = qrcode(0, 'M'); q.addData(link); q.make();
+    const nMod = q.getModuleCount(), cell = Math.floor(424 / nMod), qs = cell * nMod;
+    const qx = Math.round(PX + cx + (card - qs) / 2), qy = Math.round(PY + cy + (card - qs) / 2);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = INK;
+    for (let r = 0; r < nMod; r++) for (let c = 0; c < nMod; c++) if (q.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, cell, cell);
+    ctx.restore();
+
+    labelC(ctx, 'SCAN TO PAY', PW / 2, cy + card + 40, INK, 30);
+    ctx.fillStyle = INK; ctx.font = `400 28px "${SANS}"`; ctx.textAlign = 'center';
+    ctx.fillText('or open this image from gallery in GPay, PhonePe or Paytm', PW / 2, cy + card + 120, PW - 120);
+    ctx.font = `700 27px "${MONO}"`;
+    ctx.fillText(`UPI ID  ${upiId}`, PW / 2, cy + card + 178, PW - 120);
+    ctx.fillStyle = '#793b26';
+    if (o.note) ctx.fillText(`NOTE  ${o.note}`, PW / 2, cy + card + 222, PW - 120);
+    ctx.textAlign = 'left';
+    ctx.restore();
+    return cv;
+  }
+
   window.CouponArt = {
     variant: 'qr-centre',          // change to 'photo-top' to use the other Figma layout
-    feast, thanks,
+    feast, thanks, payQr,
     awaitingSrc: PLATE.awaiting,
     couponFile: async (o, token, opts) => {
       const v = (opts && opts.variant) || window.CouponArt.variant;
       return toFile(await feast(o, token, opts), `feast-coupon-${o.door}${v === 'photo-top' ? '' : '-' + (o.tokenNo || o.ref)}.png`);
     },
     thanksFile: async o => toFile(await thanks(o), `thank-you-${o.door}-${o.ref}.png`),
+    payQrFile: async (o, link, upiId) => toFile(await payQr(o, link, upiId), `payment-qr-${o.door}-${o.ref}.png`),
     preload: () => Promise.all([loadFonts(), ...Object.values(PLATE).map(loadImg)]),
   };
 })();

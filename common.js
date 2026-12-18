@@ -229,6 +229,7 @@
   }
 
   async function payQrFile(o) {
+    if (window.CouponArt && CouponArt.payQrFile) { try { return await CouponArt.payQrFile(o, upiLink(o), C.upiId); } catch (e) { console.warn('CouponArt', e); } }
     const cv = await payQrCanvas(o);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     return { cv, blob, file: new File([blob], `payment-qr-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
