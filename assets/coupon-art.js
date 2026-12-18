@@ -206,7 +206,7 @@
   // =====================================================================================
   // Payment QR card ("Not received" follow-up from /admin). Same look as the coupons
   // (buti pattern, paper, logos, Argent CF "Awaiting payment" lettering from the success screens,
-  // DM Sans + Space Mono) on a plain rounded panel, not the ticket shape. 1272 x 2160.
+  // DM Sans + Space Mono) on a plain rounded panel, not the ticket shape. 1272 x 1942.
   // Turmeric yellow background = awaiting payment (paid coupons keep green / brown).
   // link = the upi://pay link (amount + note prefilled). The QR uses plain square modules for gallery scans.
   // opts.bw = true draws a black-and-white version (preview only).
@@ -232,11 +232,11 @@
       loadImg(ART.pattern), loadImg(ART.logo), loadImg(ART.assetz), loadImg(ART.awaiting), loadImg(ART.payment),
       loadFonts(), document.fonts.load('italic 500 18px Lora').catch(() => {}),
     ]);
-    const W = 1272, H = 2160, cv = document.createElement('canvas');
+    const W = 1272, H = 1942, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     ctx.fillStyle = YELLOW; ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(pat, 0, 0, 1272, 2112); ctx.drawImage(pat, 0, 2112, 1272, 2112);
+    ctx.drawImage(pat, 0, 0, 1272, 2112);
 
     // plain rounded paper panel with a soft drop shadow
     const PX = 116, PY = 116, PW = W - 2 * PX, PH = H - 2 * PY;
@@ -262,20 +262,34 @@
 
     // "Awaiting / payment" lettering, centred (same artwork and scale ratio as the success screen)
     const k = 1.55;
-    const aw = 441 * k, ah = 108 * k;
-    ctx.drawImage(awaitW, (PW - aw) / 2, 352, aw, ah);
+    const aw = 441 * k, ah = 108 * k, ay = 340;
+    ctx.drawImage(awaitW, (PW - aw) / 2, ay, aw, ah);
     const pw = 646 * k, ph = 68 * k, payOnly = 272 * k;                // crop "payment" out of "payment verification!"
-    const px = (PW - payOnly) / 2, py = 352 + ah + 14;
+    const px = (PW - payOnly) / 2, py = ay + ah + 14;
     ctx.save(); ctx.beginPath(); ctx.rect(px - 4, py - 10, payOnly + 8, ph + 20); ctx.clip();
     ctx.drawImage(payW, px, py, pw, ph); ctx.restore();
-    ctx.fillStyle = INK; ctx.font = `400 32px "${SANS}"`; ctx.textAlign = 'center';
-    ctx.fillText(feastBk ? 'Scan the QR below to pay. Your coupon arrives on' : 'Scan the QR below to complete your', PW / 2, 712);
-    ctx.fillText(feastBk ? 'WhatsApp once payment is verified.' : 'contribution to the festival.', PW / 2, 756);
+
+    // QR in the middle: white card, integer-pixel square modules
+    const card = 500, cx = (PW - card) / 2, cy = 680;
+    ctx.save(); ctx.shadowColor = 'rgba(60,40,20,.12)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#ffffff'; rrect(ctx, cx, cy, card, card, 30); ctx.fill(); ctx.restore();
+    const q = qrcode(0, 'M'); q.addData(link); q.make();
+    const nMod = q.getModuleCount(), cell = Math.floor(424 / nMod), qs = cell * nMod;
+    const qx = Math.round(PX + cx + (card - qs) / 2), qy = Math.round(PY + cy + (card - qs) / 2);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = INK;
+    for (let r = 0; r < nMod; r++) for (let c = 0; c < nMod; c++) if (q.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, cell, cell);
+    ctx.restore();
+    labelC(ctx, 'SCAN TO PAY', PW / 2, cy + card + 40, INK, 30);
+    ctx.fillStyle = INK; ctx.font = `400 28px "${SANS}"`; ctx.textAlign = 'center';
+    ctx.fillText('or open this image from gallery in GPay, PhonePe or Paytm', PW / 2, cy + card + 120, PW - 120);
+    ctx.font = `700 27px "${MONO}"`;
+    ctx.fillText(`UPI ID  ${upiId}`, PW / 2, cy + card + 175, PW - 120);
     ctx.textAlign = 'left';
 
-    // stats row: FLAT NO. | ADMIT | AMOUNT DUE (rules like the coupon)
-    const sy = 840;
-    ctx.fillStyle = RULE; ctx.fillRect(60, sy - 30, PW - 120, 2);
+    // details strip at the bottom (stub colour, straight edge): FLAT NO. | ADMIT | AMOUNT DUE
+    const by = 1410, sy = by + 22;
+    ctx.fillStyle = STUB; ctx.fillRect(0, by, PW, PH - by);
+    ctx.fillStyle = RULE; ctx.fillRect(0, by, PW, 2);
     const cols = feastBk ? [62, 372, 690] : [62, 520];
     cols.slice(1).forEach(x => { ctx.fillStyle = RULE; ctx.fillRect(x - 36, sy + 20, 2, 170); });
     label(ctx, 'FLAT NO.', cols[0], sy + 24, INK);
@@ -292,30 +306,6 @@
     label(ctx, 'AMOUNT DUE', ac, sy + 24, RUSTL);
     text(ctx, { text: inr(o.amount), x: ac, y: sy + 84, size: 92, weight: 700, ls: -3, color: RUSTL, maxW: PW - 60 - ac });
     if (feastBk && +o.contribution) text(ctx, { text: `incl. ${inr(o.contribution)} contribution`, x: ac, y: sy + 190, size: 28, weight: 400, color: INK, maxW: PW - 60 - ac });
-
-    // lower band (stub colour, straight edge: no perforation or notches)
-    const by = 1090;
-    ctx.fillStyle = STUB; ctx.fillRect(0, by, PW, PH - by);
-    ctx.fillStyle = RULE; ctx.fillRect(0, by, PW, 2);
-
-    // white QR card, integer-pixel square modules
-    const card = 500, cx = (PW - card) / 2, cy = by + 56;
-    ctx.save(); ctx.shadowColor = 'rgba(60,40,20,.12)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
-    ctx.fillStyle = '#ffffff'; rrect(ctx, cx, cy, card, card, 30); ctx.fill(); ctx.restore();
-    const q = qrcode(0, 'M'); q.addData(link); q.make();
-    const nMod = q.getModuleCount(), cell = Math.floor(424 / nMod), qs = cell * nMod;
-    const qx = Math.round(PX + cx + (card - qs) / 2), qy = Math.round(PY + cy + (card - qs) / 2);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = INK;
-    for (let r = 0; r < nMod; r++) for (let c = 0; c < nMod; c++) if (q.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, cell, cell);
-    ctx.restore();
-
-    labelC(ctx, 'SCAN TO PAY', PW / 2, cy + card + 40, INK, 30);
-    ctx.fillStyle = INK; ctx.font = `400 28px "${SANS}"`; ctx.textAlign = 'center';
-    ctx.fillText('or open this image from gallery in GPay, PhonePe or Paytm', PW / 2, cy + card + 120, PW - 120);
-    ctx.font = `700 27px "${MONO}"`;
-    ctx.fillText(`UPI ID  ${upiId}`, PW / 2, cy + card + 178, PW - 120);
-    ctx.fillStyle = '#793b26';
-    if (o.note) ctx.fillText(`NOTE  ${o.note}`, PW / 2, cy + card + 222, PW - 120);
     ctx.textAlign = 'left';
     ctx.restore();
     if (opts && opts.bw) {   // black-and-white preview: luminance only
