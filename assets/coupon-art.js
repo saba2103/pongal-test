@@ -205,20 +205,20 @@
 
   // =====================================================================================
   // Payment QR card ("Not received" follow-up from /admin). Same look as the coupons
-  // (buti pattern, paper, logos, Sangamam lettering, DM Sans + Space Mono, leaf / hands art)
-  // but a plain rounded panel, not the ticket shape. 1272 x 2160.
+  // (buti pattern, paper, logos, Argent CF "Awaiting payment" lettering from the success screens,
+  // DM Sans + Space Mono) on a plain rounded panel, not the ticket shape. 1272 x 2160.
+  // Turmeric yellow background = awaiting payment (paid coupons keep green / brown).
   // link = the upi://pay link (amount + note prefilled). The QR uses plain square modules for gallery scans.
+  // opts.bw = true draws a black-and-white version (preview only).
   // =====================================================================================
   const ART = {
     pattern: url('../coupon/assets/img/pattern-buti.png'),
     logo: url('../coupon/assets/img/logo-sankranti-sangamam.png'),
     assetz: url('../coupon/assets/img/logo-assetz-canvas-cove.png'),
-    sangamam: url('../coupon/assets/svg/the-sangamam.svg'),
-    feast: url('../coupon/assets/svg/feast.svg'),
-    leaf: url('../coupon/assets/img/feast-leaf-photo-top.webp'),
-    hands: url('../coupon/assets/img/thank-you-hands.webp'),
+    awaiting: url('../coupon/assets/svg/awaiting.svg'),            // "Awaiting"  441 x 108
+    payment: url('../coupon/assets/svg/payment-confirmation.svg'), // "payment verification!"  646 x 68 (only "payment" is used)
   };
-  const PAPER = '#f3e4d4', STUB = '#e9d8c5', RULE = '#bcad98', RUSTL = '#9b4a29';
+  const PAPER = '#f3e4d4', STUB = '#e9d8c5', RULE = '#bcad98', RUSTL = '#9b4a29', YELLOW = '#e5b45a';
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function label(ctx, s, x, y, color, align) { return text(ctx, { text: s, x, y, size: 26, weight: 700, ls: 4.2, color, align }); }
   function labelC(ctx, s, cx, y, color, size) {
@@ -226,23 +226,22 @@
     return text(ctx, { text: s, x: cx - w / 2, y, size: sz, weight: 700, ls: 4.2 * sz / 26, color });
   }
 
-  async function payQr(o, link, upiId) {
+  async function payQr(o, link, upiId, opts) {
     const feastBk = (+o.meals || 0) > 0;
-    const [pat, logo, assetz, sang, feastW, photo] = await Promise.all([
-      loadImg(ART.pattern), loadImg(ART.logo), loadImg(ART.assetz), loadImg(ART.sangamam),
-      feastBk ? loadImg(ART.feast) : null, loadImg(feastBk ? ART.leaf : ART.hands), loadFonts(),
-      document.fonts.load('italic 500 120px Lora').catch(() => {}),
+    const [pat, logo, assetz, awaitW, payW] = await Promise.all([
+      loadImg(ART.pattern), loadImg(ART.logo), loadImg(ART.assetz), loadImg(ART.awaiting), loadImg(ART.payment),
+      loadFonts(), document.fonts.load('italic 500 18px Lora').catch(() => {}),
     ]);
     const W = 1272, H = 2160, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#2b3f1d'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = YELLOW; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(pat, 0, 0, 1272, 2112); ctx.drawImage(pat, 0, 2112, 1272, 2112);
 
     // plain rounded paper panel with a soft drop shadow
     const PX = 116, PY = 116, PW = W - 2 * PX, PH = H - 2 * PY;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30;
+    ctx.shadowColor = 'rgba(80,50,0,.22)'; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30;
     ctx.fillStyle = PAPER; rrect(ctx, PX, PY, PW, PH, 44); ctx.fill();
     ctx.restore();
     ctx.save(); rrect(ctx, PX, PY, PW, PH, 44); ctx.clip();
@@ -261,21 +260,21 @@
     label(ctx, feastBk ? 'FEAST BOOKING' : 'FESTIVAL CONTRIBUTION', 62, 262, RUSTL);
     label(ctx, 'PAYMENT DUE', PW - 62, 262, RUSTL, 'right');
 
-    // art on the right (drawn first so the lettering sits on top, like the coupons)
-    if (feastBk) ctx.drawImage(photo, PW - 600, 400, 640, 640 * 617 / 754);
-    else { ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(photo, PW - 470, 470, 440, 440 * 763 / 1017); ctx.globalCompositeOperation = 'source-over'; }
-
-    // "The Sangamam" + "Feast" lettering (Argent CF outlines) / "Contribution" in Lora italic
-    ctx.drawImage(sang, 60, 326, 470, 470 * 64 / 441);
-    if (feastBk) ctx.drawImage(feastW, 34, 408, 640, 640 * 224 / 697);
-    else {
-      ctx.fillStyle = '#202221'; ctx.font = 'italic 500 132px Lora, Georgia, serif';
-      ctx.fillText('Contribution', 52, 530, 640);
-    }
+    // "Awaiting / payment" lettering, centred (same artwork and scale ratio as the success screen)
+    const k = 1.55;
+    const aw = 441 * k, ah = 108 * k;
+    ctx.drawImage(awaitW, (PW - aw) / 2, 352, aw, ah);
+    const pw = 646 * k, ph = 68 * k, payOnly = 272 * k;                // crop "payment" out of "payment verification!"
+    const px = (PW - payOnly) / 2, py = 352 + ah + 14;
+    ctx.save(); ctx.beginPath(); ctx.rect(px - 4, py - 10, payOnly + 8, ph + 20); ctx.clip();
+    ctx.drawImage(payW, px, py, pw, ph); ctx.restore();
+    ctx.fillStyle = INK; ctx.font = `400 32px "${SANS}"`; ctx.textAlign = 'center';
+    ctx.fillText(feastBk ? 'Scan the QR below to pay. Your coupon arrives on' : 'Scan the QR below to complete your', PW / 2, 712);
+    ctx.fillText(feastBk ? 'WhatsApp once payment is verified.' : 'contribution to the festival.', PW / 2, 756);
+    ctx.textAlign = 'left';
 
     // stats row: FLAT NO. | ADMIT | AMOUNT DUE (rules like the coupon)
     const sy = 840;
-    ctx.fillStyle = PAPER; ctx.fillRect(0, sy - 30, PW, 300);     // keep the photo out of the stats
     ctx.fillStyle = RULE; ctx.fillRect(60, sy - 30, PW - 120, 2);
     const cols = feastBk ? [62, 372, 690] : [62, 520];
     cols.slice(1).forEach(x => { ctx.fillStyle = RULE; ctx.fillRect(x - 36, sy + 20, 2, 170); });
@@ -319,6 +318,11 @@
     if (o.note) ctx.fillText(`NOTE  ${o.note}`, PW / 2, cy + card + 222, PW - 120);
     ctx.textAlign = 'left';
     ctx.restore();
+    if (opts && opts.bw) {   // black-and-white preview: luminance only
+      const d = ctx.getImageData(0, 0, W, H), a = d.data;
+      for (let i = 0; i < a.length; i += 4) { const l = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; a[i] = a[i + 1] = a[i + 2] = l; }
+      ctx.putImageData(d, 0, 0);
+    }
     return cv;
   }
 
@@ -331,7 +335,7 @@
       return toFile(await feast(o, token, opts), `feast-coupon-${o.door}${v === 'photo-top' ? '' : '-' + (o.tokenNo || o.ref)}.png`);
     },
     thanksFile: async o => toFile(await thanks(o), `thank-you-${o.door}-${o.ref}.png`),
-    payQrFile: async (o, link, upiId) => toFile(await payQr(o, link, upiId), `payment-qr-${o.door}-${o.ref}.png`),
+    payQrFile: async (o, link, upiId, opts) => toFile(await payQr(o, link, upiId, opts), `payment-qr-${o.door}-${o.ref}${opts && opts.bw ? '-bw' : ''}.png`),
     preload: () => Promise.all([loadFonts(), ...Object.values(PLATE).map(loadImg)]),
   };
 })();
