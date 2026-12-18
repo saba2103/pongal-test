@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "Sankranti Sangamam · Payment desk",
+  "short_name": "SS27 Desk",
+  "description": "Payment desk for Sankranti Sangamam 2027: mark paid, send coupons and reminders.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf8ec",
+  "theme_color": "#fdf8ec",
+  "icons": [
+    { "src": "/assets/img/admin-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/admin-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/admin-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

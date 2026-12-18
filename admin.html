@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png"><link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/admin-icon-192.png"><link rel="apple-touch-icon" href="/assets/img/admin-apple-touch-icon.png">
+<link rel="manifest" href="/admin-manifest.json"><meta name="theme-color" content="#fdf8ec"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SS27 Desk">
 <link rel="stylesheet" href="app.css">
 <style>
 main{max-width:1000px}
@@ -669,23 +670,40 @@ async function showCoupon(o, reminder) {
 }
 
 const thanksMessage = o => PGLMessages.format('thanks', o);
-// Same two steps as the coupon, with the thank-you creative instead.
+// Same two steps as the coupon, with the thank-you creative instead. The image is auto-copied on open.
 async function showThanks(o) {
   dlgFoot(true);
   const msg = thanksMessage(o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
-  const { blob, file, cv } = await thanksFile(o);
+  const tProm = thanksFile(o);
+  let copyAttempt = null, autoCopied = false;
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+    copyAttempt = navigator.clipboard.write([new ClipboardItem({ 'image/png': tProm.then(t => t.blob) })])
+      .then(() => true)
+      .catch(async () => {
+        try { const t = await tProm; await navigator.clipboard.write([new ClipboardItem({ 'image/png': t.blob })]); return true; }
+        catch (e) { return false; }
+      });
+  }
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">Preparing the thank-you image…</p>`;
+  if (!dlg.open) dlg.showModal();
+  const { blob, file, cv } = await tProm;
+  if (copyAttempt) autoCopied = await copyAttempt;
+  if (autoCopied) toast('Thank-you image copied — paste directly in WhatsApp');
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
   const canCopy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
   const step2 = canShare ? '<button class="btn primary small" id="t-share">2 · Share thank-you image</button>'
-    : canCopy ? '<button class="btn primary small" id="t-copyimg">2 · Copy thank-you image</button>' : '<button class="btn primary small" id="t-dl2">2 · Download thank-you image</button>';
+    : canCopy ? `<button class="btn ${autoCopied ? 'line' : 'primary'} small" id="t-copyimg">${autoCopied ? 'Copy image again' : '2 · Copy thank-you image'}</button>` : '<button class="btn primary small" id="t-dl2">2 · Download thank-you image</button>';
   const how = canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
+    : autoCopied ? `The thank-you image is already copied! Click <b>Open chat with ${esc(o.name)}</b>, send the message, then paste the image (Ctrl+V / ⌘V) and send.`
     : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the image: paste it into the chat (Ctrl+V) and send.`;
   $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)}</h3><p class="muted">${rupees(o.contribution)} contribution · ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
     <img class="coupon-img" alt="Thank-you card" src="${cv.toDataURL('image/png')}" style="max-width:260px">
+    ${autoCopied ? '<p class="clip-ok">✓ Thank-you image copied to clipboard — ready to paste in WhatsApp</p>' : ''}
     <p class="muted" style="margin-top:10px;font-size:14px">${how}</p>
-    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="t-wa" target="_blank" rel="noopener" href="${esc(wa)}">1 · Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
+    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="t-wa" target="_blank" rel="noopener" href="${esc(wa)}">${autoCopied && !canShare ? '' : '1 · '}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
     <div class="row" style="margin-top:8px;justify-content:center"><button class="btn line small" id="t-dl">Download</button><button class="btn line small" id="t-copy">Copy message</button></div>`;
   const sent = () => api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'thanks' }).then(r => { o.thanksSentAt = r.at; render(); }).catch(() => {});
+  if (autoCopied && !canShare && $('#t-wa')) $('#t-wa').addEventListener('click', sent);
   $('#t-dl').onclick = () => download(blob, file.name);
   if ($('#t-dl2')) $('#t-dl2').onclick = () => { download(blob, file.name); sent(); };
   if ($('#t-share')) $('#t-share').onclick = async () => { try { await navigator.share({ files: [file], text: `Thank you, ${o.name} · Sankranti Sangamam 2027` }); sent(); } catch (e) { } };
@@ -694,7 +712,6 @@ async function showThanks(o) {
     catch (e) { download(blob, file.name); toast('Could not copy, downloaded instead'); }
   };
   $('#t-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(msg); } };
-  dlg.showModal();
 }
 
 // "Not received": the follow-up message plus a payment QR card (prefilled UPI amount + note).
