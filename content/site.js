@@ -299,7 +299,7 @@ window.SITE = {
         ]
       },
       registration: { type: "site", url: null, closes: null, cta: "Register your child" },
-      pocs: [{ name: "Roma", phone: "+91 91370 64407", whatsapp: null, consent: true }, { name: "Shreya", phone: "+91 63602 63265", whatsapp: null, consent: true }, { name: "Nirmala", phone: "+91 91106 45960", whatsapp: null, consent: true }],
+      pocs: [{ name: "Roma", phone: "+91 91370 64407", whatsapp: null, consent: true }, { name: "Shreya", phone: "+91 63602 63265", whatsapp: null, consent: true }, { name: "Nirmala", phone: "+91 91106 45960", whatsapp: null, consent: true }, { name: "Sumitha", phone: "+91 98800 43735", whatsapp: null, consent: true }],
       alt: "Two children painting a kite on an easel. The pencil sketch fills with colour as you scroll."
     },
     {
