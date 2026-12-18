@@ -355,7 +355,9 @@ function pglCore(env) {
     adminList: function (p) {
       requireKey(p.key, 'admin');
       var info = nextTokenInfo();
-      return { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo, templates: getTemplates(), dashInstalls: dashInstallSummary() };
+      var res = { orders: env.store.listOrders().map(adminOrder).reverse(), nextTokenNo: info.nextTokenNo, nextCouponNo: info.nextCouponNo, templates: getTemplates(), dashInstalls: dashInstallSummary() };
+      if (upi()) res.upiId = upi();
+      return res;
     },
 
     adminSetTemplates: function (p) {
