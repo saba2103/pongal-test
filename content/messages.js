@@ -41,8 +41,8 @@
       'Happy Pongal! 🌾',
 
     paymentFollowup:
-      'Vanakkam {name}! 🌾 We couldn\'t find your payment of {amount} for the Sankranti booking (flat {flat}, ref {ref}).\n\n' +
-      'If it didn\'t go through, please try again here: {payLink}\n\n' +
+      'Vanakkam {name}! 🌾 We couldn\'t find your payment of {amount} for your Sankranti Sangamam booking (Flat {flat}, ref {ref}).\n\n' +
+      'If it didn\'t go through, you can scan the payment QR shared here (prefilled with {amount}) or pay via: {payLink}\n\n' +
       'If you did pay, just reply with the 12-digit UPI ref from your payment app and we\'ll sort it out.',
 
     residentHelp:
@@ -71,7 +71,7 @@
     {
       id: 'paymentFollowup',
       label: 'Not received',
-      hint: 'Sent from /admin → Not received when a booking is still waiting for payment.',
+      hint: 'Sent from /admin → Not received when a booking is still waiting for payment (with the payment QR card).',
       tags: ['{name}', '{amount}', '{flat}', '{ref}', '{payLink}']
     },
     {
@@ -106,9 +106,12 @@
     const detail = String(C.mealDetail || 'Sat 9 Jan · 1–3 PM · Event area').replace('1 to 3 PM', '1–3 PM');
     const flat = String(ord.door || '').toUpperCase();
     const tokenNo = String(ord.tokenNo || ord.ref || '');
+    const payPath = mealsNum > 0
+      ? `?ref=${encodeURIComponent(ord.ref)}&k=${encodeURIComponent(ord.viewKey)}#event-feast`
+      : `contribute?ref=${encodeURIComponent(ord.ref)}&k=${encodeURIComponent(ord.viewKey)}`;
     const defaultPay = (typeof location !== 'undefined' && ord.ref && ord.viewKey)
-      ? new URL(`pay?ref=${ord.ref}&k=${ord.viewKey}#pay`, location.href).href
-      : 'https://sankrantisangamam2027.vercel.app/pay?ref=GBAB&k=SAMPLE#pay';
+      ? new URL(payPath, location.origin + '/').href
+      : 'https://sankrantisangamam2027.vercel.app/?ref=GBAB&k=SAMPLE#event-feast';
     return Object.assign({
       name: ord.name || '',
       flat,

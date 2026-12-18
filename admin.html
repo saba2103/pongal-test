@@ -135,12 +135,12 @@ dialog.wide-dlg{max-width:min(560px,95vw)}
 <dialog id="dlg"><div id="dlg-body"></div><div class="row" id="dlg-foot" style="margin-top:14px;justify-content:flex-end"><button class="btn line small" onclick="dlg.close()">Close</button></div></dialog>
 
 <script src="config.js"></script>
-<script src="content/messages.js"></script>
+<script src="content/messages.js?v=20261218b"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=20261218b"></script>
 <script src="assets/coupon-art.js"></script>
 <script>
-const { mix, C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, thanksFile, download, shareFile, toast } = P;
+const { mix, C, $, $$, esc, rupees, dateTime, time, api, statusUrl, couponFile, thanksFile, payQrFile, download, shareFile, toast } = P;
 const waNum = o => String(o.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1');
 const dlg = $('#dlg');
 let section = localStorage.getItem('pgl-sec') === 'contrib' ? 'contrib' : 'coupons';
@@ -269,8 +269,9 @@ async function load(fromLogin, silent) {
   if (admLoading) return;
   admLoading = true;
   try {
-    if (!silent) api('config').then(c => { if (c.mealPrice) C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; }).catch(() => {});
+    if (!silent) api('config').then(c => { if (c.upiId) C.upiId = c.upiId; if (c.mealPrice) C.mealPrice = c.mealPrice; if (c.teenPrice != null) C.teenPrice = c.teenPrice; }).catch(() => {});
     const res = await api('adminList', { key });
+    if (res.upiId) C.upiId = res.upiId;
     admLastFetch = Date.now();
     const incoming = res.orders || [];
     if (!admSeeded) {
@@ -589,13 +590,7 @@ $('#list').onclick = async e => {
   if (act === 'delete') return openDelete(o);
   if (act === 'send') return send(o);
   if (act === 'remindcoupon') return showCoupon(o, true);
-  if (act === 'remind') {
-    const pay = new URL(`pay?ref=${o.ref}&k=${o.viewKey}#pay`, location.href).href;
-    const msg = PGLMessages.format('paymentFollowup', o, { payLink: pay });
-    window.open(`https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    try { const r = await api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }); o.remindedAt = r.at; render(); } catch (e) { }
-    return;
-  }
+  if (act === 'remind') return showPayRemind(o);
   const ask = { paid: `Mark ${o.door} ${o.name} as PAID?\nLook for ${rupees(o.amount)} in the bank app${o.meals && o.contribution ? ` (${rupees(o.amount - o.contribution)} coupon + ${rupees(o.contribution)} contribution, paid together)` : ''}.`, cancelled: `Cancel booking ${o.ref} for ${o.door}?`, pending: `Move ${o.ref} back to waiting?` }[act];
   if (!confirm(ask)) return;
   b.disabled = true;
@@ -700,6 +695,54 @@ async function showThanks(o) {
   };
   $('#t-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(msg); } };
   dlg.showModal();
+}
+
+// "Not received": the follow-up message plus a payment QR card (prefilled UPI amount + note).
+// The QR image is copied to the clipboard on open (desktop / WhatsApp Web: paste after sending the text);
+// on phones step 2 shares the image straight into WhatsApp.
+async function showPayRemind(o) {
+  dlgFoot(true);
+  const msg = PGLMessages.format('paymentFollowup', o), wa = `https://wa.me/${waNum(o)}?text=${encodeURIComponent(msg)}`;
+  const qProm = payQrFile(o);
+  let copyAttempt = null, autoCopied = false;
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+    copyAttempt = navigator.clipboard.write([new ClipboardItem({ 'image/png': qProm.then(q => q.blob) })])
+      .then(() => true)
+      .catch(async () => {
+        try { const q = await qProm; await navigator.clipboard.write([new ClipboardItem({ 'image/png': q.blob })]); return true; }
+        catch (e) { return false; }
+      });
+  }
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)} · Not received</h3><p class="muted">Preparing the payment QR…</p>`;
+  if (!dlg.open) dlg.showModal();
+  const { blob, file, cv } = await qProm;
+  if (copyAttempt) autoCopied = await copyAttempt;
+  if (autoCopied) toast('Payment QR copied — paste directly in WhatsApp');
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  const canCopy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  const step2 = canShare ? '<button class="btn primary small" id="r-share">2 · Share payment QR</button>'
+    : canCopy ? `<button class="btn ${autoCopied ? 'line' : 'primary'} small" id="r-copyimg">${autoCopied ? 'Copy image again' : '2 · Copy payment QR'}</button>`
+    : '<button class="btn primary small" id="r-dl2">2 · Download payment QR</button>';
+  const how = canShare ? `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> opens the share menu: pick WhatsApp, then ${esc(o.name)}'s chat (now at the top) and send.`
+    : autoCopied ? `The payment QR is already copied! Click <b>Open chat with ${esc(o.name)}</b>, send the message, then paste the image (Ctrl+V / ⌘V) and send.`
+    : `<b>1</b> opens ${esc(o.name)}'s chat with the message typed in: tap send. <b>2</b> copies the payment QR: paste it into the chat (Ctrl+V) and send.`;
+  $('#dlg-body').innerHTML = `<h3>${esc(o.door)} · ${esc(o.name)} · Not received</h3><p class="muted">${rupees(o.amount)} · ref ${o.ref} · WhatsApp ${esc(o.phone || 'not given')}</p>
+    <img class="coupon-img" alt="Payment QR" src="${cv.toDataURL('image/png')}" style="max-width:260px">
+    ${autoCopied ? '<p class="clip-ok">✓ Payment QR copied to clipboard — ready to paste in WhatsApp</p>' : ''}
+    <p class="muted" style="margin-top:10px;font-size:13px;text-align:left;white-space:pre-line;background:#f4f1ea;border-radius:10px;padding:10px 12px">${esc(msg)}</p>
+    <p class="muted" style="margin-top:10px;font-size:14px">${how}</p>
+    <div class="row" style="margin-top:12px;justify-content:center">${waNum(o) ? `<a class="btn primary small" id="r-wa" target="_blank" rel="noopener" href="${esc(wa)}">${autoCopied && !canShare ? '' : '1 · '}Open chat with ${esc(o.name)}</a>` : '<span class="err">No WhatsApp number on this booking</span>'}${step2}</div>
+    <div class="row" style="margin-top:8px;justify-content:center"><button class="btn line small" id="r-dl">Download</button><button class="btn line small" id="r-copy">Copy message</button></div>`;
+  const sent = () => api('adminLogWhatsApp', { key, ref: o.ref, by, kind: 'remind' }).then(r => { o.remindedAt = r.at; render(); }).catch(() => {});
+  if ($('#r-wa')) $('#r-wa').addEventListener('click', sent);
+  $('#r-dl').onclick = () => download(blob, file.name);
+  if ($('#r-dl2')) $('#r-dl2').onclick = () => { download(blob, file.name); sent(); };
+  if ($('#r-share')) $('#r-share').onclick = async () => { try { await navigator.share({ files: [file], text: `Payment QR · ${rupees(o.amount)} · Flat ${o.door} · ref ${o.ref}` }); sent(); } catch (e) { } };
+  if ($('#r-copyimg')) $('#r-copyimg').onclick = async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Payment QR copied. Paste it in the chat.'); sent(); }
+    catch (e) { download(blob, file.name); toast('Could not copy, downloaded instead'); }
+  };
+  $('#r-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Message copied'); } catch (e) { toast(msg); } };
 }
 
 $('#csv').onclick = () => {

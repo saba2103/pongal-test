@@ -165,6 +165,75 @@
     ctx.fillStyle = COL.olive; ctx.font = `italic 400 44px ${serif}`; ctx.fillText('Happy Pongal!', W / 2, 1160);
     return cv;
   }
+  // Crisp UPI payment QR card (1080 x 1360) for sharing on WhatsApp from /admin → "Not received"
+  async function payQrCanvas(o) {
+    try { await Promise.all(['600 30px Figtree', '700 36px Figtree', '500 96px Lora'].map(f => document.fonts.load(f))); } catch (e) { }
+    const W = 1080, H = 1360, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), serif = 'Lora, Georgia, serif', sans = 'Figtree, system-ui, sans-serif', mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#fdf8ec'; ctx.fillRect(0, 0, W, H);
+    kolamBorder(ctx, W, H, 42);
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = '#8a6b3c'; ctx.font = `700 26px ${sans}`;
+    ctx.fillText(C.eventTitle.toUpperCase().split('').join(' '), W / 2, 146);
+
+    ctx.fillStyle = COL.terra; ctx.font = `500 94px ${serif}`;
+    ctx.fillText(`Pay ${rupees(o.amount)}`, W / 2, 246);
+
+    ctx.fillStyle = COL.olive; ctx.font = `700 36px ${sans}`;
+    let who = `${o.name} · Flat ${o.door}`;
+    while (ctx.measureText(who).width > W - 180 && who.length > 8) {
+      o = { ...o, name: o.name.slice(0, -2) + '…' };
+      who = `${o.name} · Flat ${o.door}`;
+    }
+    ctx.fillText(who, W / 2, 310);
+
+    const summary = [o.meals ? `${o.meals} feast plate${o.meals > 1 ? 's' : ''}` : '', o.contribution ? `${rupees(o.contribution)} contribution` : ''].filter(Boolean).join(' + ') + ` · Ref ${o.ref}`;
+    ctx.fillStyle = '#5f6359'; ctx.font = `500 28px ${sans}`;
+    ctx.fillText(summary, W / 2, 356);
+
+    // White QR card with crisp integer-aligned square modules so GPay / PhonePe / Paytm gallery scan works every time
+    const cw = 660, cx = (W - cw) / 2, cy = 400;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(48,67,51,.10)'; ctx.shadowBlur = 28;
+    rr(ctx, cx, cy, cw, cw, 38); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#e7dcc6'; ctx.lineWidth = 2.5;
+    rr(ctx, cx, cy, cw, cw, 38); ctx.stroke();
+
+    const qr = qrcode(0, 'M'); qr.addData(upiLink(o)); qr.make();
+    const n = qr.getModuleCount();
+    const cell = Math.floor(560 / n);
+    const qPx = cell * n;
+    const qx = Math.round((W - qPx) / 2), qy = Math.round(cy + (cw - qPx) / 2);
+    ctx.fillStyle = '#1f2a22';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, cell, cell);
+      }
+    }
+
+    ctx.fillStyle = '#262d26'; ctx.font = `700 30px ${sans}`;
+    ctx.fillText('Scan or open from gallery in GPay, PhonePe or Paytm', W / 2, 1126);
+
+    const meta = `UPI ID: ${C.upiId}${o.note ? '  ·  Note: ' + o.note : ''}`;
+    ctx.font = `600 24px ${mono}`;
+    const mw = Math.min(W - 150, ctx.measureText(meta).width + 64);
+    ctx.fillStyle = '#efe7d6';
+    rr(ctx, (W - mw) / 2, 1160, mw, 60, 18); ctx.fill();
+    ctx.fillStyle = COL.olive;
+    ctx.fillText(meta, W / 2, 1198, mw - 36);
+
+    return cv;
+  }
+
+  async function payQrFile(o) {
+    const cv = await payQrCanvas(o);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return { cv, blob, file: new File([blob], `payment-qr-${o.door}-${o.ref}.png`, { type: 'image/png' }) };
+  }
+
   // Ancy's Figma artwork (assets/coupon-art.js) when the page loads it; the older drawing stays as a fallback.
   // Feast coupons: variant 'photo-top' (first-time coupon, default) or 'qr-centre' (reminder coupon).
   // "Amount paid" on the coupon is the feast part only; a contribution paid together gets its own thank-you.
@@ -218,5 +287,5 @@
     };
     show();
   }
-  window.P = { mix, thanksFile, phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
+  window.P = { mix, thanksFile, payQrCanvas, payQrFile, phoneBox, waTicketLink, C, $, $$, esc, rupees, time, dateTime, api, isIOS, isMobile, upiLink, iosApps, statusUrl, mine, remember, qrCanvas, drawQR, couponCanvas, couponFile, download, shareFile, toast };
 })();
